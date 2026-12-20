@@ -25,10 +25,13 @@ MIN_CITE_LINK = 10       # a citation link needs at least this many cites to be 
 MAX_CITE_LINKS = 200
 TOPIC_INDEX_MAX_GZ = 200 * 1024
 RECENT56_MAX_GZ = 150 * 1024
+JS_MODULE_MAX_GZ = 25 * 1024
 MAX_EXPORT_FILES = 8000
 REPO_ROOT = paths.REPO_ROOT
 ROOT = paths.work_root()
 FILTER_JS = pathlib.Path(__file__).with_name("filter.js")
+LOOP_GRAPH_JS = pathlib.Path(__file__).with_name("loop_graph.js")
+ALBUMS_JS = pathlib.Path(__file__).with_name("albums.js")
 KIND_BIT = {"accepted": 1, "workshop": 2, "submitted": 4}
 
 
@@ -333,6 +336,11 @@ def check_dir(d):
     ti = d / "topic-index.json"
     if ti.exists(): line("topic-index.json gzip", gz(ti.read_bytes()) / 1024, TOPIC_INDEX_MAX_GZ // 1024, "KB")
     else: print("skip topic-index.json (absent)")
+    map_dir = d.parent / "map"
+    for js_name in ("loop_graph.js", "albums.js"):
+        jf = map_dir / js_name
+        if jf.exists(): line(f"map/{js_name} gzip", gz(jf.read_bytes()) / 1024, JS_MODULE_MAX_GZ // 1024, "KB")
+        else: print(f"skip map/{js_name} (absent)")
     line("total files", sum(1 for f in pathlib.Path(d).parent.rglob("*") if f.is_file()), MAX_EXPORT_FILES, "files")
     return ok
 
@@ -667,6 +675,8 @@ def export(out, n_ideas):
     w.put("data/points.bin", P["points"].read_bytes())
     D = "data/"
     if FILTER_JS.exists(): w.put("map/filter.js", FILTER_JS.read_bytes())
+    if LOOP_GRAPH_JS.exists(): w.put("map/loop_graph.js", LOOP_GRAPH_JS.read_bytes())
+    if ALBUMS_JS.exists(): w.put("map/albums.js", ALBUMS_JS.read_bytes())
     if S.n:   # always write flags/citpct/recent56 (defaults when a source table is absent): the page's filters need them
         w.put(f"{D}flags.bin", X.flags if X.flags is not None else flag_bytes(S.n, {}, {}, {}))
         w.put(f"{D}citpct.bin", X.citpct if X.citpct is not None else citpct_bytes(S.n, {}))
@@ -961,6 +971,17 @@ def selftest():
         assert cl["window"] == "28d" and cl["prev_snapshot_id"] == "T1" and cl["summary"]["n_matched_prev"] == 2
         assert len(cl["cross_area_links"]) == 1 and cl["cross_area_links"][0]["area1"] != cl["cross_area_links"][0]["area2"]
         assert check_dir(fx_out)
+        # Enforce <= 25 KB gz budget on map/loop_graph.js and map/albums.js when present
+        (fx_out / "map/loop_graph.js").write_bytes(b"window.UCLoopGraph={};\n")
+        (fx_out / "map/albums.js").write_bytes(b"window.UCAlbums={};\n")
+        assert check_dir(fx_out)
+        rng_bytes = np.random.default_rng(7).bytes(30 * 1024)
+        (fx_out / "map/loop_graph.js").write_bytes(rng_bytes)
+        assert not check_dir(fx_out)
+        (fx_out / "map/loop_graph.js").unlink()
+        (fx_out / "map/albums.js").write_bytes(rng_bytes)
+        assert not check_dir(fx_out)
+        (fx_out / "map/albums.js").unlink()
     finally:
         P.update(old_P)
     shutil.rmtree(d)

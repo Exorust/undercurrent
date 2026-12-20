@@ -743,6 +743,35 @@ button.fchip:hover:not(:disabled),button.fsel:hover:not(:disabled){background:va
 #caption{top:var(--legend-bottom,160px)}
 #hintWrap{left:380px}
 @media (max-width:900px){#hintWrap{left:10px;right:46px;top:var(--legend-bottom,160px)}}
+/* ---------- Phases 4 & 5: Import list (UCAlbums), Loop trace (UCLoop), Ephemeral Agent Lens ---------- */
+[data-i=import]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpolyline points='17 8 12 3 7 8'/%3E%3Cline x1='12' y1='3' x2='12' y2='15'/%3E%3C/svg%3E")}
+[data-i=trace]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='22 12 18 12 15 21 9 3 6 12 2 12'/%3E%3C/svg%3E")}
+.dlg textarea{width:100%;min-height:110px;padding:8px 10px;font:12px/1.45 "JetBrains Mono",ui-monospace,monospace;color:var(--color-text);background:var(--color-well);border:1px solid var(--color-hair);border-radius:10px;resize:vertical;display:block}
+.dlg textarea:focus-visible{outline:2px solid var(--color-accent)!important;outline-offset:2px}
+.dropzone{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;margin:8px 0;border:1px dashed var(--color-hair);border-radius:10px;background:var(--color-side);font-size:12px;color:var(--color-muted);transition:border-color .12s,background-color .12s}
+.dropzone.over{border-color:var(--color-text);background:var(--color-hover);color:var(--color-text)}
+.priv-note{display:inline-flex;align-items:center;gap:6px;margin:8px 0 4px;padding:3px 9px;border-radius:999px;background:var(--color-well);color:var(--color-secondary);font-size:12px}
+.priv-note::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--color-text);flex:none}
+.loop-spark{max-width:100%;height:auto;display:block;margin:8px 0}
+.loop-steps{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.loop-step{padding:6px 8px;margin:0 -8px;border-radius:8px;border-bottom:1px solid var(--color-hover);font-size:12px;line-height:1.45}
+.loop-step:hover{background:var(--color-side)}
+.loop-step.active{background:var(--color-selected);box-shadow:inset 2px 0 0 #c4501b}
+.loop-step-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.loop-st{display:inline-block;padding:0 6px;border-radius:999px;font:500 11px/16px "JetBrains Mono",ui-monospace,monospace;background:var(--color-well);color:var(--color-muted)}
+.loop-st[data-st=keep]{background:#fff4ec;color:#a44017}
+.loop-st[data-st=crash]{background:#fff1f0;color:#a44017}
+.loop-arxiv{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;margin:3px 4px 0 0;border-radius:999px!important;border:1px solid var(--color-hair)!important;background:var(--color-well);font:500 11px/16px "JetBrains Mono",ui-monospace,monospace!important;color:var(--color-text);text-decoration:none!important}
+.loop-arxiv:hover{background:var(--color-hover)}
+.loop-arxiv.mapped::before{content:"";width:5px;height:5px;border-radius:50%;background:#c4501b;flex:none}
+.loop-sample-row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.lens-note{margin:8px 0;font-size:13px;line-height:1.5;color:var(--color-text);white-space:pre-line}
+.lens-grp{margin:10px 0;padding:8px 10px;border:1px solid var(--color-hair);border-radius:10px;background:var(--color-side)}
+.lens-grp-head{display:flex;align-items:center;gap:7px;margin-bottom:4px;font-size:13px;font-weight:500}
+.lens-swatch{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.lens-grp-acts{margin-left:auto;display:flex;gap:4px}
+.lens-grp-acts button{padding:1px 6px;min-height:22px;font-size:11px!important}
+@media (max-width:700px){.dlg textarea{font-size:max(16px,1rem)!important}}
 </style>
 </head>
 <body>
@@ -758,6 +787,8 @@ button.fchip:hover:not(:disabled),button.fsel:hover:not(:disabled){background:va
     <button class="verb nu" id="lassoBtn" aria-label="Lasso" data-act="lasso" aria-pressed="false" title="Lasso (L)"><i data-i="lasso"></i><span class="vl">Lasso</span><kbd>L</kbd></button>
     <button class="verb nu" id="vCompare" aria-label="Compare A·B" data-act="compare" aria-pressed="false" title="Compare A·B (C)"><i data-i="compare"></i><span class="vl">Compare A·B</span><kbd>C</kbd></button>
     <button class="verb nu" id="vConnect" aria-label="Connections" data-act="connections" aria-pressed="false" title="Connections (2)"><i data-i="merge"></i><span class="vl">Connections</span><kbd>2</kbd></button>
+    <button class="verb nu" id="vImport" aria-label="Import list" data-act="albumDlg" aria-haspopup="dialog" title="Import paper list (BibTeX, RIS, CSV, Markdown — stays in browser)"><i data-i="import"></i><span class="vl">Import list</span><kbd></kbd></button>
+    <button class="verb nu" id="vLoop" aria-label="Loop trace" data-act="loopDlg" aria-haspopup="dialog" title="Replay autoresearch results.tsv / CSV / JSONL (stays in browser)"><i data-i="trace"></i><span class="vl">Loop trace</span><kbd></kbd></button>
     <button class="verb nu" id="tourBtn" aria-label="Tour" data-act="tour" title="Tour"><i data-i="help"></i><span class="vl">Tour</span><kbd></kbd></button>
   </div>
   <div id="selSec">
@@ -987,9 +1018,59 @@ button.fchip:hover:not(:disabled),button.fsel:hover:not(:disabled){background:va
   <section id="helpMore"><h3>More</h3>
     <div class="sbtnrow"><button data-act="agentDlg" aria-haspopup="dialog">Connect your agent…</button><button data-act="helpSettings">Settings</button><a id="helpGh" target="_blank" rel="noopener">undercurrent on GitHub</a></div></section>
 </dialog>
+<dialog id="albumDlg" class="dlg" aria-labelledby="albumDlgTitle">
+  <div class="sethead"><h2 id="albumDlgTitle" tabindex="-1">Import paper list</h2><button class="ib nu" data-act="dlgClose" aria-label="Close Import paper list" title="Close (Esc)"><i data-i="x"></i></button></div>
+  <div class="priv-note">100% in your browser — pasted lists and files are never uploaded.</div>
+  <p class="snote">Paste arXiv IDs, URLs, Markdown notes, BibTeX (<code>.bib</code>), RIS (<code>.ris</code>), CSV, or TSV. Mapped papers open directly in Selections so you can compare A·B or inspect growth.</p>
+  <label class="small muted" for="albumName" style="display:block;margin:8px 0 4px">List name (optional)</label>
+  <input type="text" id="albumName" placeholder="e.g. Speculative decoding reading list" autocomplete="off">
+  <div id="albumDrop" class="dropzone">
+    <input type="file" id="albumFile" accept=".bib,.ris,.csv,.tsv,.md,.txt,.json" hidden>
+    <button type="button" data-act="albumBrowse">Choose file…</button>
+    <span>or drop <code>.bib</code>, <code>.ris</code>, <code>.csv</code>, <code>.tsv</code>, <code>.md</code>, or <code>.txt</code> here</span>
+  </div>
+  <label class="sr-only" for="albumText">Paper list text</label>
+  <textarea id="albumText" rows="7" placeholder="Paste arXiv IDs (e.g. 2405.04434), URLs, BibTeX, RIS, CSV, or TSV…"></textarea>
+  <div id="albumStatus" class="snote" role="status" aria-live="polite"></div>
+  <div class="sbtnrow" style="margin-top:10px">
+    <button type="button" class="pri" data-act="albumImport">Map papers</button>
+    <button type="button" data-act="albumImport" data-slot="A">Load as A</button>
+    <button type="button" data-act="albumImport" data-slot="B">Load as B</button>
+    <button type="button" data-act="albumClear">Clear</button>
+  </div>
+</dialog>
+<dialog id="loopDlg" class="dlg" aria-labelledby="loopDlgTitle">
+  <div class="sethead"><h2 id="loopDlgTitle" tabindex="-1">Loop trace</h2><button class="ib nu" data-act="dlgClose" aria-label="Close Loop trace" title="Close (Esc)"><i data-i="x"></i></button></div>
+  <div class="priv-note">100% client-side replay — your logs never leave this browser.</div>
+  <p class="snote">Inspect an <code>autoresearch</code> metric ratchet and plot explicit <code>[arXiv:YYMM.NNNNN]</code> provenance papers across the 490k map.</p>
+  <h3>Built-in demo runs</h3>
+  <div id="loopSamples" class="loop-sample-row"></div>
+  <h3>Replay results.tsv, CSV, or JSONL</h3>
+  <label class="small muted" for="loopTitle" style="display:block;margin:6px 0 4px">Run title (optional)</label>
+  <input type="text" id="loopTitle" placeholder="e.g. nanoGPT overnight ratchet" autocomplete="off">
+  <div id="loopDrop" class="dropzone">
+    <input type="file" id="loopFile" accept=".tsv,.csv,.jsonl,.json,.txt" hidden>
+    <button type="button" data-act="loopBrowse">Choose file…</button>
+    <span>or drop <code>results.tsv</code>, <code>.csv</code>, or <code>.jsonl</code> here</span>
+  </div>
+  <label class="sr-only" for="loopText">Loop trace log text</label>
+  <textarea id="loopText" rows="6" placeholder="commit&#9;val_bpb&#9;memory_gb&#9;status&#9;description"></textarea>
+  <div id="loopStatus" class="snote" role="status" aria-live="polite"></div>
+  <div class="sbtnrow" style="margin-top:8px">
+    <button type="button" class="pri" data-act="loopParse">Visualize trace</button>
+    <button type="button" data-act="loopClear">Clear</button>
+  </div>
+  <h3>program.md MCP hook</h3>
+  <p class="snote">Drop one of these snippets into your loop instructions to query <code>find_experiment_evidence</code> at <code>https://undercurrent.sh/api/mcp/</code> on plateaus.</p>
+  <div id="loopTplTabs" class="seg" role="tablist" aria-label="Loop framework" style="margin:6px 0"></div>
+  <pre><code id="loopTplCode"></code></pre>
+  <div class="sbtnrow"><button type="button" data-act="copyLoopTpl">Copy snippet</button></div>
+</dialog>
 
 <script async id="deckjs" src="https://cdn.jsdelivr.net/npm/deck.gl@9.1.15/dist.min.js"></script>
 <script async id="animejs" src="https://cdn.jsdelivr.net/npm/animejs@4.5.0/dist/bundles/anime.umd.min.js"></script>
+<script defer src="loop_graph.js"></script>
+<script defer src="albums.js"></script>
 <script>
 'use strict';
 // ---------- constants ----------
@@ -1020,6 +1101,7 @@ const idMapPrefix = id => /^\d{4}/.test(id) ? id.slice(0, 4) : 'other';
 // deep links from the front page and stable share links: ?topic_anchor=, ?link_anchors=, ?paper=, ?topic=<level>-<c>, ?link=<level>-<c1>-<c2>
 const DEEP = (() => {
   const lvP = params.has('level') && [0, 1, 2].includes(+params.get('level')) ? +params.get('level') : 1;
+  const rn = (params.get('run') || '').trim(); if (rn) return {kind: 'run', id: rn};
   const ta = normArxivId(params.get('topic_anchor')); if (ta) return {kind: 'topic_anchor', anchor: ta, level: lvP};
   const la = (params.get('link_anchors') || '').trim();
   if (la) { const parts = la.split(',').map(normArxivId).filter(Boolean); if (parts.length >= 2) return {kind: 'link_anchors', a1: parts[0], a2: parts[1], level: lvP}; }
@@ -1037,7 +1119,7 @@ const ssSet = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} };
 const S = {
   meta: null, MS: [], E: 0, runId: null, level: 1, colour: 'growth', lightness: false, grey: false,
   nodes: false, bridges: false, phrases: false, edgeN: 40, tab: 'topics', win: {n: 6},
-  crossAreaOnly: ssGet('uc.crossAreaOnly') === '1', changelog: null, paper: null,
+  crossAreaOnly: ssGet('uc.crossAreaOnly') === '1', changelog: null, paper: null, run: null, lens: null,
   topics: {}, labels: {}, links: null, phraseList: null, saved: [], ideas: [], ideasLoaded: !ST,
   A: null, B: null, cur: null, focus: null, view: 'summary', ev: null, dist: null, distLut: null,
   sort: {col: 'default', dir: -1}, linkSort: {col: 'default', dir: -1}, phSort: {col: 'growth', dir: -1}, lowOpen: false, mode: 'pan', hoverEdge: null,
@@ -1366,8 +1448,15 @@ function recolour() {
   else if (mode === 'dist' && S.distLut) { lut = S.distLut; lv = P.lvl[0]; }
   else if (mode === 'topic') { lut = new Uint8Array(4 * 512 * 32); lv = null; }
   const grey = [207, 206, 203], dim = Math.round(base * 0.22), FM = FX.maskOn ? FX.mask : null;
+  const LM = S.lens && S.lens.mask ? S.lens.mask : null, lRgb = S.lens ? S.lens.groupRgb : null;
   for (let k = 0; k < N; k++) {
     const i = D ? D[k] : k, o = 4 * k;
+    if (LM) {
+      const gi = LM[i];
+      if (gi > 0 && lRgb[gi - 1]) { const c = lRgb[gi - 1]; out[o] = c[0]; out[o + 1] = c[1]; out[o + 2] = c[2]; out[o + 3] = 235; }
+      else { out[o] = 217; out[o + 1] = 217; out[o + 2] = 214; out[o + 3] = 24; }
+      continue;
+    }
     if (mode === 'grey' || !lut) { out[o] = grey[0]; out[o + 1] = grey[1]; out[o + 2] = grey[2]; }
     else if (mode === 'topic') { const c = areaHue(P.lvl[2][i], P.lvl[1][i]); out[o] = c[0]; out[o + 1] = c[1]; out[o + 2] = c[2]; }
     else { const c = 4 * lv[i]; out[o] = lut[c]; out[o + 1] = lut[c + 1]; out[o + 2] = lut[c + 2]; }
@@ -1557,6 +1646,17 @@ function render() {
     const pr = S.paper.row;
     layers.push(new deck.ScatterplotLayer({id: 'paperpin', data: [{pos: [P.xy[2 * pr], P.xy[2 * pr + 1]]}], getPosition: d => d.pos, radiusUnits: 'pixels', getRadius: 6, filled: true, stroked: true, getFillColor: [196, 80, 27, 255], getLineColor: [255, 255, 255, 255], lineWidthUnits: 'pixels', getLineWidth: 2}));
   }
+  if (S.lens && S.lens.points && S.lens.points.length) {
+    layers.push(new deck.ScatterplotLayer({id: 'lens-points', data: S.lens.points, getPosition: d => d.pos, radiusUnits: 'pixels', getRadius: 4.2, filled: true, stroked: true, getFillColor: d => [...d.rgb, 240], getLineColor: [255, 255, 255, 255], lineWidthUnits: 'pixels', getLineWidth: 1.2, pickable: true, updateTriggers: {getFillColor: S.lens.ver}}));
+  }
+  if (S.run && S.run.trail && S.run.trail.length) {
+    const tr = S.run.trail;
+    if (tr.length >= 2) {
+      layers.push(new deck.PathLayer({id: 'run-trail', data: [{path: tr.map(d => d.pos)}], getPath: d => d.path, widthUnits: 'pixels', getWidth: 2.5, getColor: [196, 80, 27, 215], pickable: false, updateTriggers: {getPath: S.run.key + ':' + tr.length}}));
+    }
+    layers.push(new deck.ScatterplotLayer({id: 'run-points', data: tr, getPosition: d => d.pos, radiusUnits: 'pixels', getRadius: d => d.step === S.run.activeStep ? 7.5 : 5.5, filled: true, stroked: true, getFillColor: d => d.status === 'keep' ? [196, 80, 27, 255] : [95, 95, 95, 235], getLineColor: [255, 255, 255, 255], lineWidthUnits: 'pixels', getLineWidth: 1.6, pickable: true, updateTriggers: {getRadius: S.run.activeStep, getFillColor: S.run.key}}));
+    layers.push(new deck.TextLayer({id: 'run-labels', data: tr, getPosition: d => d.pos, getText: d => String(d.step), getSize: 11, fontWeight: 600, fontFamily: 'JetBrains Mono, monospace', getColor: [28, 28, 28, 255], getPixelOffset: [0, -12], outlineWidth: 3, outlineColor: [255, 255, 255, 255], fontSettings: {sdf: true}, characterSet: 'auto', updateTriggers: {getText: S.run.key + ':' + tr.length}}));
+  }
   // edges and nodes
   const E = drawnEdges(); let edges = [];
   if (S.bridges && T) {
@@ -1739,6 +1839,8 @@ function nearestRow(x, y, maxPx) {
 function onMapClick(info) {
   if (S.mode === 'lasso' || !P.n) return;
   const id = info.layer && info.layer.id;
+  if (id === 'lens-points' && info.object) return openPaperDetail({id: info.object.id || '', row: info.object.row, l0: P.lvl ? P.lvl[0][info.object.row] : -1, l1: P.lvl ? P.lvl[1][info.object.row] : -1, l2: P.lvl ? P.lvl[2][info.object.row] : -1}, {fromLens: true});
+  if (id === 'run-points' && info.object) return openPaperDetail({id: info.object.id, row: info.object.row, l0: info.object.l0, l1: info.object.l1, l2: info.object.l2}, {fromRun: true});
   if ((id === 'nodes' || id === 'badges') && info.object) return selectTopic(S.level === 1 || id === 'nodes' ? S.level : 1, info.object.c);
   if ((id === 'edges' || id === 'edgebadges') && info.object) return openEvidence(info.object.ref || info.object);
   if (!info.coordinate) return;
@@ -1755,6 +1857,8 @@ function onMapHover(info) {
   if (id === 'phraseEdges' && info.object) return show(esc('shared rising phrases: ' + info.object.phrases.map(p => typeof p === 'string' ? p : `${p.phrase} (${p.n1} / ${p.n2} papers)`).join(', ')));
   if (id === 'badges' && info.object) return show(esc(lblOf(1, info.object.c)));
   if (id === 'edgebadges' && info.object) return show(esc(edgeTip(info.object.ref || info.object)));
+  if (id === 'lens-points' && info.object) { const o = info.object; return show(`<b>${esc(o.groupLabel)}</b>${o.title ? '<br>' + esc(o.title) : ''}${o.id ? '<br><span class="muted">arXiv:' + esc(o.id) + '</span>' : ''}`); }
+  if (id === 'run-points' && info.object) { const o = info.object; return show(`<b>Step ${esc(o.step)} (${esc(o.status)})</b> · arXiv:${esc(o.id)}${o.description ? '<br><span class="muted">' + esc(o.description.slice(0, 120)) + '</span>' : ''}`); }
   if (id === 'nodes' && info.object) { const o = info.object; return show(`${esc(o.label)} · ${fmt(o.n)} papers in window`); }
   if (zf() <= 4 || !info.coordinate || S.mode === 'lasso') { tip.style.display = 'none'; hoverRow = -1; return; }  // no point picking at low zoom (cost)
   const r = nearestRow(info.coordinate[0], info.coordinate[1], 6);
@@ -1872,6 +1976,7 @@ function selTo(who, to) {
 }
 function overview() {
   announce('Overview. Selections cleared.');
+  stopRunPoll(); S.run = null; S.lens = null;
   S.cmp = null; if (S.mode === 'lasso') setLasso(false);
   S.ev = null; S.paper = null; S.cur = S.B = S.A = null; S.dist = null; S.focus = null; S.view = 'summary'; S.ideasUI = null; closeViewPopover(false);
   if (S.colour === 'dist') S.colour = 'growth';
@@ -2371,9 +2476,9 @@ async function resolveArxivId(rawId) {
     return {id, row: r, l0: rec.l0 != null ? +rec.l0 : (P.lvl ? P.lvl[0][r] : -1), l1: rec.l1 != null ? +rec.l1 : (P.lvl ? P.lvl[1][r] : -1), l2: rec.l2 != null ? +rec.l2 : (P.lvl ? P.lvl[2][r] : -1)};
   } catch (e) { if (e.status === 404) return null; throw e; }
 }
-async function openPaperDetail(res) {
+async function openPaperDetail(res, opts = {}) {
   closeViewPopover(false);
-  const p = {id: res.id, row: res.row, l0: res.l0, l1: res.l1, l2: res.l2, data: null, loading: true, err: null};
+  const p = {id: res.id, row: res.row, l0: res.l0, l1: res.l1, l2: res.l2, data: null, loading: true, err: null, fromRun: !!opts.fromRun, fromLens: !!opts.fromLens};
   S.paper = p; S.ev = null; S.view = 'paper'; $('insp').scrollTop = 0;
   if (NARROW.matches) document.body.classList.add('drawer');
   if (P.xy && res.row >= 0 && res.row < P.n && VS && DK) {
@@ -2382,7 +2487,7 @@ async function openPaperDetail(res) {
   renderInspector(); render();
   try {
     const d = await api('/paper?row=' + res.row);
-    if (S.paper === p) { p.data = d; p.loading = false; renderInspector(); }
+    if (S.paper === p) { p.data = d; if (!p.id && d && d.id) p.id = d.id; p.loading = false; renderInspector(); }
   } catch (e) {
     if (S.paper === p) { p.err = e.message; p.loading = false; renderInspector(); }
   }
@@ -2390,7 +2495,10 @@ async function openPaperDetail(res) {
 function paperView() {
   const p = S.paper, d = p && p.data;
   if (!p) return '';
-  let bar = `<button data-act="copyPaperLink" data-id="${esc(p.id)}" title="Copy shareable link to this paper">Copy link</button>`;
+  let bar = '';
+  if (p.fromLens && S.lens) bar += '<button data-act="backToLens">← Back to lens</button> ';
+  if (p.fromRun && S.run) bar += '<button data-act="backToRun">← Back to trace</button> ';
+  bar += `<button data-act="copyPaperLink" data-id="${esc(p.id)}" title="Copy shareable link to this paper">Copy link</button>`;
   if (p.l1 >= 0) bar += ` <button data-act="topicLink" data-c="${p.l1}" data-l="1" data-zoom="1">Open topic</button>`;
   bar += ' <button data-act="overview">Overview</button>';
   let h = `<div id="selBar">${bar}</div><div class="section-label" style="margin-top:0" data-i="file">Paper</div>`;
@@ -2429,11 +2537,16 @@ function selHeader(s) {
     if (s.level === 0) return `Sub-topic, in topic ${esc(lblOf(1, l ? l.parent : -1))} (share ${Math.round(100 * ((l && l.parent_share) || 0))}%)`;
     return 'Area';
   }
-  return {lasso: 'Lasso selection', phrase: 'Phrase search', query: 'Title search', saved: 'Saved selection'}[s.kind] || '';
+  return {lasso: 'Lasso selection', phrase: 'Phrase search', query: 'Title search', saved: 'Saved selection', album: 'Imported paper list (browser-only)'}[s.kind] || '';
 }
 function selView(s) {
   const j = s.data, v = (j && j.growth && j.growth.window && j.growth.window.vol_ratio) || volOf() || 1;
   let h = `<h2 style="margin:0 0 2px;font-size:16px">${esc(s.label)}</h2><div class="sub2">${selHeader(s)}</div>`;
+  if (s.kind === 'album' && s.albumSummary) {
+    const a = s.albumSummary;
+    h += `<div class="def"><b>${fmt(a.mapped)} mapped</b> · ${fmt(a.duplicates)} duplicate${a.duplicates === 1 ? '' : 's'} · ${fmt(a.unmapped.length)} unmapped/pending` +
+      (a.unmapped.length ? `<details style="margin-top:4px"><summary style="text-decoration:underline">Show unmapped/pending IDs (${fmt(a.unmapped.length)})</summary><div class="mono" style="margin-top:4px;word-break:break-word">${esc(a.unmapped.slice(0, 60).join(', '))}${a.unmapped.length > 60 ? ' …' : ''}</div><div class="tiny muted" style="margin-top:2px">Unmapped IDs may be outside CS, very recent and awaiting embedding, or withdrawn.</div></details>` : '') + '</div>';
+  }
   const fm = filterMatchIn(s); if (fm != null) h += `<div class="small" id="fFromLine" style="margin:4px 0">From this filter: <b>${fmt(fm)}</b> papers <span class="muted">(${esc(filterLabels().join(', '))}; all months)</span></div>`;
   if (s.saveOpen) h += `<div style="margin:6px 0"><input type="text" id="saveName" aria-label="Name for the saved selection" value="${esc(s.label)}"><div id="saveMsg" class="tiny muted"></div></div>`;
   if (s.kind === 'saved' && s.savedWin) h += `<div class="small muted">saved with window ${esc(textOfWin(s.savedWin))}</div>`;
@@ -2574,7 +2687,9 @@ function evidenceView() {
 function renderInspector() {
   const el = $('inspBody'), prevKey = el.dataset.key, s = S.focus;
   let h = '', key = S.view;
-  if (S.view === 'evidence' && S.ev) { h = evidenceView(); key += S.ev.c1 + ':' + S.ev.c2; }
+  if (S.view === 'lens' && S.lens) { h = lensView(); key += 'lens:' + S.lens.ver; }
+  else if (S.view === 'run' && S.run) { h = runView(); key += 'run:' + S.run.key; }
+  else if (S.view === 'evidence' && S.ev) { h = evidenceView(); key += S.ev.c1 + ':' + S.ev.c2; }
   else if (S.view === 'paper' && S.paper) { h = paperView(); key += S.paper.id; }
   else if (S.view === 'msg') h = `<p>${esc(S.msg)}</p>`;
   else if (s && S.view === 'sel') { h = (s.loading ? '<div class="prog on"></div><p class="muted small" id="slowLine"></p>' : '') + (s.data && !s.err ? selButtons(s) : '') + selView(s); key += (s.sel_id || s.label); }
@@ -2976,6 +3091,25 @@ document.addEventListener('click', e => {
     case 'fClear': clearFilters(t); break;
     case 'fMore': openViewPopover('filter'); break;
     case 'fChipX': removeFilter(d.k, d.v, t); break;
+    case 'albumBrowse': $('albumFile')?.click(); break;
+    case 'albumImport': runAlbumImport(d.slot || null); break;
+    case 'albumClear': $('albumText').value = ''; $('albumName').value = ''; $('albumStatus').textContent = ''; break;
+    case 'loopBrowse': $('loopFile')?.click(); break;
+    case 'loopSample': loadLoopSample(d.id); break;
+    case 'loopParse': runClientLoopParse(); break;
+    case 'loopClear': $('loopText').value = ''; $('loopTitle').value = ''; $('loopStatus').textContent = ''; break;
+    case 'loopTpl': renderLoopTemplate(d.id); break;
+    case 'copyLoopTpl': copyAgentText($('loopTplCode')?.textContent || '', t, 'program.md hook copied'); break;
+    case 'runPaper': openRunPaper(d.id, d.step != null ? +d.step : null); break;
+    case 'zoomRunTrail': if (S.run && S.run.trailRows && S.run.trailRows.length) fitRows(S.run.trailRows); break;
+    case 'runToSelection': loadRunTrailAsSelection(); break;
+    case 'closeRun': closeRun(); break;
+    case 'backToRun': if (S.run) { S.paper = null; S.view = 'run'; renderInspector(); render(); } break;
+    case 'lensPaper': openLensPaper(+d.row, d.id || ''); break;
+    case 'lensGroupToSlot': loadLensGroupAsSlot(+d.g, d.slot || null); break;
+    case 'clearLens': clearLens(); break;
+    case 'zoomLens': if (S.lens && S.lens.allRows && S.lens.allRows.length) fitRows(S.lens.allRows); break;
+    case 'backToLens': if (S.lens) { S.paper = null; S.view = 'lens'; renderInspector(); render(); } break;
   }
 });
 document.addEventListener('change', e => {
@@ -3019,8 +3153,13 @@ function escLayer() {  // innermost first; F43.5: sheet -> lasso/compare -> curr
   if (S.mode === 'lasso') return setLasso(false);
   if (S.cmp) { S.cmp = null; return renderHint(); }
   if (NARROW.matches && document.body.classList.contains('drawer')) return document.body.classList.remove('drawer');
+  if (S.lens) return clearLens();
   if (S.view === 'evidence') return closeEvidence();
-  if (S.view === 'paper') { S.paper = null; S.view = S.focus ? 'sel' : 'summary'; renderInspector(); render(); return; }
+  if (S.view === 'paper') {
+    const fr = S.paper && S.paper.fromRun && S.run;
+    S.paper = null; S.view = fr ? 'run' : S.focus ? 'sel' : 'summary'; renderInspector(); render(); return;
+  }
+  if (S.view === 'run') return closeRun();
   if (S.view === 'msg' || S.view === 'ideas') { S.view = S.focus ? 'sel' : 'summary'; return renderInspector(); }
   if (S.cur) return clearSlot('cur');
   if (S.B) return clearSlot('B');
@@ -3277,6 +3416,14 @@ document.addEventListener('uc:tour', e => tourStart((e.detail && e.detail.tour) 
 })();
 async function applyDeepLink() {  // returns true when a valid deep link was applied (suppresses the first-visit tour)
   const d = DEEP; if (!d) return false;
+  if (d.kind === 'run') {
+    if (ST) {
+      toast('Live ?run= traces run in the local version; open Loop trace to replay results.tsv in your browser.');
+      return false;
+    }
+    await openLocalRun(d.id);
+    return true;
+  }
   if (d.kind === 'paper') {
     const res = await resolveArxivId(d.id).catch(() => null);
     if (!res) { toast(`Paper arXiv:${d.id} was not found in this snapshot.`); announce(`Paper arXiv:${d.id} not found.`); return false; }
@@ -3359,17 +3506,24 @@ async function applyDeepLink() {  // returns true when a valid deep link was app
 function ucState() {
   const s = x => x && {kind: x.kind, label: x.label, spec: x.kind === 'lasso' ? {n_rows: x.rows ? x.rows.length : 0} : x.spec, n: x.data ? x.data.n : undefined};
   const ev = S.ev && {level: S.ev.level, c1: S.ev.c1, c2: S.ev.c2, label1: lblOf(S.ev.level, S.ev.c1), label2: lblOf(S.ev.level, S.ev.c2)};
-  return {level: S.level, A: s(S.A), B: s(S.B), current: s(S.cur), evidence: ev || null, window: S.topics[S.level] && S.topics[S.level].window};
+  const run = S.run && {id: S.run.id || null, source: S.run.source, status: S.run.status || null, n_steps: S.run.parsed ? S.run.parsed.n_steps : 0};
+  const lens = S.lens && {title: S.lens.title, n_groups: S.lens.groups.length};
+  return {level: S.level, A: s(S.A), B: s(S.B), current: s(S.cur), evidence: ev || null, run: run || null, lens: lens || null, window: S.topics[S.level] && S.topics[S.level].window};
 }
 function ucCaption(t) { if (t) { S.note = 'Claude: ' + t; S.noteUntil = performance.now() + 15000; renderHint(); setTimeout(renderHint, 15050); } }
 async function ucLevel(l) { if (S.level !== l) await setLevel(l); }
 function ucClear() {
+  stopRunPoll(); S.run = null; S.lens = null;
   S.A = S.B = S.cur = S.focus = S.ev = S.paper = null; S.cmp = null; S.view = 'summary';
   updateMask(); recolour(); computeLabels(); renderSlots(); renderInspector(); renderTopicsHL(); renderLinks(); renderHint(); render();
 }
 async function ucRun(c) {
   closeSheet(); if (S.mode === 'lasso') setLasso(false);
   if (c.op === 'clear') return ucClear();
+  if (c.op === 'clear_lens') { clearLens(); ucCaption(c.caption); return; }
+  if (c.op === 'lens' || c.op === 'render_lens') { await applyAgentLens(c); ucCaption(c.caption); return; }
+  if (c.op === 'run') { await openLocalRun(c.experiment_id || c.id); ucCaption(c.caption); return; }
+  if (c.op === 'run_step') { await openLocalRun(c.experiment_id || c.id, c.step); ucCaption(c.caption); return; }
   if (c.op === 'topic') { await ucLevel(c.level); selectTopic(c.level, c.c, {zoom: c.zoom !== false, ...(c.slot ? {slot: c.slot} : {})}); }
   else if (c.op === 'compare') {
     await ucLevel(c.level); ucClear();
@@ -3552,6 +3706,8 @@ addEventListener('keydown', e => {  // capture: while Settings is open, page sho
 $('agentDlgBody').innerHTML = MCP_SETUP.map(([label, command], i) => `<p class="mcpl">${esc(label)}</p><pre><code>${esc(command)}</code></pre><button data-act="copyMcp" data-i="${i}" aria-label="Copy ${esc(label)} setup">Copy</button>`).join('');
 const DLG_FILL = {
   ideaDlg: () => { if (!(S.A && S.B)) return false; $('ideaDlgBody').innerHTML = agentIdeasHTML(); updateIdeaLinks(); },
+  albumDlg: () => { updateAlbumPreview(); },
+  loopDlg: () => { populateLoopDlg(); },
   helpDlg: () => {
     const sw = S.lightness ? LG : G;
     $('helpLegend').innerHTML = [0, 1, 2, 3, 4, 5, 6].map(i => `<li><s style="display:inline-block;width:12px;height:10px;border-radius:3px;background:${sw[i]};margin-right:6px"></s>${esc(STEP_TXT[i])}</li>`).join('');
@@ -3589,6 +3745,8 @@ document.addEventListener('click', e => {
   switch (d.act) {
     case 'agentDlg': openDlg('agentDlg', {opener: t}); break;
     case 'ideaDlg': openDlg('ideaDlg', {opener: t}); break;
+    case 'albumDlg': openDlg('albumDlg', {opener: t}); break;
+    case 'loopDlg': openDlg('loopDlg', {opener: t}); break;
     case 'helpDlg': e.preventDefault(); if (t.id === 'legendBox' && PHONE.matches) { const open = t.classList.toggle('m-open'); t.setAttribute('aria-expanded', String(open)); break; } openDlg('helpDlg', {opener: t, sec: d.sec}); break;
     case 'helpGo': { e.preventDefault(); const x = $('help' + d.sec[0].toUpperCase() + d.sec.slice(1)); if (x) x.scrollIntoView({block: 'start'}); break; }
     case 'helpTour': { const h = $('helpDlg'); h._prev = h._prevId = null; closeDlg(h); document.dispatchEvent(new CustomEvent('uc:tour', {detail: {tour: d.tour}})); break; }
@@ -3942,6 +4100,460 @@ if (FILTER_KEYS.some(k => params.has(k))) {  // a filter in the URL: restore it 
     applyFilter();
   }, 100);
 }
+
+// ---------- Phases 4 & 5: Client-side Album Import (UCAlbums), Loop Trace (UCLoop), Local ?run= Poll, Ephemeral Agent Lens ----------
+const LENS_COLORS = ['#c4501b', '#2c5f9e', '#2f7d57'];
+let loopLibP = null, albumLibP = null;
+function ensureLoopLib() {
+  if (window.UCLoop) return Promise.resolve(window.UCLoop);
+  return loopLibP || (loopLibP = new Promise((res, rej) => {
+    const sc = document.createElement('script'); sc.src = ST ? 'loop_graph.js' : '/loop_graph.js';
+    sc.onload = () => window.UCLoop ? res(window.UCLoop) : rej(new Error('loop_graph.js loaded without UCLoop'));
+    sc.onerror = () => { loopLibP = null; sc.remove(); rej(new Error('loop_graph.js unavailable')); };
+    document.head.append(sc);
+  }));
+}
+function ensureAlbumsLib() {
+  if (window.UCAlbums) return Promise.resolve(window.UCAlbums);
+  return albumLibP || (albumLibP = new Promise((res, rej) => {
+    const sc = document.createElement('script'); sc.src = ST ? 'albums.js' : '/albums.js';
+    sc.onload = () => window.UCAlbums ? res(window.UCAlbums) : rej(new Error('albums.js loaded without UCAlbums'));
+    sc.onerror = () => { albumLibP = null; sc.remove(); rej(new Error('albums.js unavailable')); };
+    document.head.append(sc);
+  }));
+}
+function wireDropzone(dropId, fileId, textId, nameId, onLoaded) {
+  const dz = $(dropId), fi = $(fileId), ta = $(textId);
+  if (!dz || !fi || !ta) return;
+  const readFile = file => {
+    if (!file) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      ta.value = String(rd.result || '');
+      if (nameId && $(nameId) && !$(nameId).value.trim()) $(nameId).value = file.name.replace(/\.[^.]+$/, '');
+      if (onLoaded) onLoaded();
+    };
+    rd.readAsText(file);
+  };
+  fi.addEventListener('change', () => { if (fi.files && fi.files[0]) readFile(fi.files[0]); fi.value = ''; });
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('over');
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
+  });
+}
+function updateAlbumPreview() {
+  const st = $('albumStatus'), text = ($('albumText')?.value || '').trim();
+  if (!st) return;
+  if (!text) { st.textContent = ''; return; }
+  if (!window.UCAlbums) { st.textContent = 'Ready to extract arXiv IDs in browser.'; return; }
+  const ex = window.UCAlbums.extract(text);
+  const non = ex.non_arxiv_entries ? ` · ${fmt(ex.non_arxiv_entries)} non-arXiv entr${ex.non_arxiv_entries === 1 ? 'y' : 'ies'} ignored` : '';
+  st.textContent = `Detected ${fmt(ex.unique_ids.length)} unique arXiv ID${ex.unique_ids.length === 1 ? '' : 's'} · ${fmt(ex.duplicate_count)} duplicate${ex.duplicate_count === 1 ? '' : 's'}${non}.`;
+}
+async function runAlbumImport(slot) {
+  const st = $('albumStatus'), text = ($('albumText')?.value || '').trim();
+  if (!text) { if (st) st.textContent = 'Paste a list or drop a file first.'; return; }
+  let lib;
+  try { lib = await ensureAlbumsLib(); } catch (e) { if (st) st.textContent = 'Import library unavailable in standalone mode.'; return; }
+  const ex = lib.extract(text);
+  if (!ex.unique_ids.length) {
+    if (st) st.textContent = `0 mapped · 0 duplicates · 0 arXiv IDs found${ex.non_arxiv_entries ? ` (${fmt(ex.non_arxiv_entries)} non-arXiv entries)` : ''}.`;
+    return;
+  }
+  if (st) st.textContent = `Resolving ${fmt(ex.unique_ids.length)} unique arXiv IDs locally…`;
+  const res = await lib.resolveAll(ex, id => resolveArxivId(id));
+  const summaryLine = `${fmt(res.mapped.length)} mapped · ${fmt(res.duplicate_count)} duplicate${res.duplicate_count === 1 ? '' : 's'} · ${fmt(res.pending_or_unmapped.length)} unmapped/pending`;
+  if (!res.mapped.length) {
+    if (st) st.innerHTML = `${esc(summaryLine)}.<br><span class="muted">Unmapped IDs may be outside CS, very recent and awaiting embedding, or withdrawn.</span>`;
+    return;
+  }
+  const rows = res.mapped.map(m => m.row);
+  const rowArr = Int32Array.from(rows);
+  const customName = ($('albumName')?.value || '').trim();
+  const label = customName || `Imported list (${fmt(rows.length)} papers)`;
+  if (st) st.textContent = summaryLine;
+  closeDlg($('albumDlg'));
+  const sel = {
+    kind: 'album',
+    rows: rowArr,
+    poly: rowArr.length >= 3 ? hullOf(rowArr) : null,
+    label,
+    albumSummary: {mapped: res.mapped.length, duplicates: res.duplicate_count, unmapped: res.pending_or_unmapped},
+  };
+  fitRows(rowArr);
+  makeSel({rows}, sel, slot ? {slot} : {});
+  toast(`Imported ${summaryLine}.`);
+}
+let loopTplActive = 'karpathy';
+function renderLoopTemplate(id) {
+  if (!window.UCLoop) return;
+  const list = window.UCLoop.programTemplates();
+  const chosen = list.find(x => x.id === id) || list[0];
+  if (!chosen) return;
+  loopTplActive = chosen.id;
+  const tabs = $('loopTplTabs');
+  if (tabs) tabs.innerHTML = list.map(t => `<button type="button" role="tab" data-act="loopTpl" data-id="${esc(t.id)}" aria-pressed="${t.id === chosen.id}" aria-selected="${t.id === chosen.id}">${esc(t.label)}</button>`).join('');
+  if ($('loopTplCode')) $('loopTplCode').textContent = chosen.code;
+}
+function populateLoopDlg() {
+  const box = $('loopSamples');
+  if (!window.UCLoop) {
+    ensureLoopLib().then(() => populateLoopDlg()).catch(() => {
+      if (box) box.innerHTML = '<span class="small muted">Loop library unavailable in standalone mode.</span>';
+    });
+    return;
+  }
+  if (box) {
+    box.innerHTML = window.UCLoop.SAMPLES.map(s => `<button type="button" data-act="loopSample" data-id="${esc(s.id)}">${esc(s.label)}</button>`).join('');
+  }
+  renderLoopTemplate(loopTplActive);
+}
+function stopRunPoll() {
+  if (S.run && S.run.pollTimer) { clearInterval(S.run.pollTimer); S.run.pollTimer = null; }
+}
+async function resolveRunProvenance(run) {
+  if (!run || !run.parsed) return;
+  const ids = run.parsed.explicit_arxiv_ids || [];
+  if (!run.resolved) run.resolved = new Map();
+  const missing = ids.filter(id => !run.resolved.has(id));
+  if (missing.length) {
+    if (window.UCAlbums) {
+      const r = await window.UCAlbums.resolveAll(missing, id => resolveArxivId(id));
+      for (const m of r.mapped) run.resolved.set(m.id, m);
+      for (const u of r.pending_or_unmapped) if (!run.resolved.has(u)) run.resolved.set(u, null);
+    } else {
+      for (const id of missing) {
+        const m = await resolveArxivId(id).catch(() => null);
+        run.resolved.set(id, m);
+      }
+    }
+  }
+  // Build chronological WebGL trail of resolved provenance papers (first appearance in step order)
+  const trail = [], seenRow = new Set(), trailRows = [];
+  for (const st of run.parsed.steps || []) {
+    for (const id of st.arxiv_ids || []) {
+      const m = run.resolved.get(id);
+      if (m && m.row >= 0 && m.row < P.n && !seenRow.has(m.row)) {
+        seenRow.add(m.row);
+        trailRows.push(m.row);
+        trail.push({
+          step: st.step, status: st.status, metric: st.metric, description: st.description,
+          id: m.id, row: m.row, l0: m.l0, l1: m.l1, l2: m.l2,
+          pos: P.xy ? [P.xy[2 * m.row], P.xy[2 * m.row + 1]] : [0, 0],
+        });
+      }
+    }
+  }
+  run.trail = trail;
+  run.trailRows = Int32Array.from(trailRows);
+}
+async function showParsedRun(parsed, meta = {}) {
+  stopRunPoll();
+  const prevResolved = meta.keepResolved && S.run && S.run.id === meta.id ? S.run.resolved : new Map();
+  const run = {
+    source: meta.source || 'client',
+    id: meta.id || '',
+    title: meta.title || parsed.title || 'Loop trace',
+    status: meta.status || parsed.status || (meta.source === 'local' ? 'active' : 'client'),
+    parsed,
+    resolved: prevResolved,
+    trail: [],
+    trailRows: new Int32Array(0),
+    activeStep: meta.focusStep != null ? meta.focusStep : null,
+    pollTimer: null,
+    key: (meta.id || 'client') + ':' + parsed.n_steps + ':' + (parsed.best_metric ?? '') + ':' + (meta.focusStep ?? ''),
+  };
+  S.run = run; S.ev = null; S.paper = null; S.view = 'run';
+  closeViewPopover(false);
+  if (NARROW.matches) document.body.classList.add('drawer');
+  renderInspector(); render();
+  await resolveRunProvenance(run);
+  if (S.run !== run) return;
+  renderInspector(); render();
+  if (meta.zoom !== false && run.trailRows.length) {
+    if (meta.focusStep != null) {
+      const hit = run.trail.find(t => t.step === meta.focusStep);
+      if (hit && VS && DK) flyTo({target: [hit.pos[0], hit.pos[1], 0], zoom: Math.max(Z0 + 4, VS.zoom)}, 300);
+      else fitRows(run.trailRows);
+    } else fitRows(run.trailRows);
+  }
+  if (meta.focusStep != null) {
+    const el = document.querySelector(`.loop-step[data-step="${CSS.escape(String(meta.focusStep))}"]`);
+    if (el) el.scrollIntoView({block: 'nearest'});
+  }
+}
+async function loadLoopSample(sampleId) {
+  let lib;
+  try { lib = await ensureLoopLib(); } catch (e) { $('loopStatus').textContent = 'Loop library unavailable.'; return; }
+  const sample = lib.SAMPLES.find(s => s.id === sampleId);
+  if (!sample) return;
+  const parsed = lib.parse(sample.tsv, {title: sample.label, metric_name: sample.metric_name, direction: sample.direction});
+  closeDlg($('loopDlg'));
+  await showParsedRun(parsed, {source: 'client', id: sample.id, title: sample.label, status: 'demo'});
+}
+async function runClientLoopParse() {
+  const st = $('loopStatus'), text = ($('loopText')?.value || '').trim();
+  if (!text) { if (st) st.textContent = 'Paste results.tsv, CSV, or JSONL (or pick a demo run) first.'; return; }
+  let lib;
+  try { lib = await ensureLoopLib(); } catch (e) { if (st) st.textContent = 'Loop library unavailable in standalone mode.'; return; }
+  const title = ($('loopTitle')?.value || '').trim() || 'Client-side run trace';
+  const parsed = lib.parse(text, {title});
+  if (!parsed.n_steps) { if (st) st.textContent = 'No experiment steps could be parsed from the input.'; return; }
+  if (st) st.textContent = `Parsed ${fmt(parsed.n_steps)} steps (${parsed.format.toUpperCase()}).`;
+  closeDlg($('loopDlg'));
+  await showParsedRun(parsed, {source: 'client', id: 'local-paste', title, status: 'client'});
+}
+async function openLocalRun(experimentId, focusStep = null) {
+  if (ST) return;  // HARD SAFETY RULE: zero remote 5-second polling; live ?run= polling runs ONLY in local mode (!ST)
+  const id = String(experimentId || '').trim();
+  if (!id) return;
+  let lib;
+  try { lib = await ensureLoopLib(); } catch (e) { toast('Loop library unavailable.'); return; }
+  const isRefresh = !!(S.run && S.run.source === 'local' && S.run.id === id);
+  try {
+    const payload = await api('/run?id=' + encodeURIComponent(id));
+    const parsed = lib.fromRunPayload(payload);
+    const expStatus = (payload && payload.experiment && payload.experiment.status) || payload.status || parsed.status || 'active';
+    const title = (payload && payload.experiment && (payload.experiment.title || payload.experiment.name)) || parsed.title || `Run ${id}`;
+    await showParsedRun(parsed, {
+      source: 'local', id, title, status: expStatus,
+      focusStep: focusStep != null ? focusStep : (isRefresh && S.run ? S.run.activeStep : null),
+      keepResolved: isRefresh,
+      zoom: !isRefresh || focusStep != null,
+    });
+    if (!ST && S.run && S.run.id === id && S.run.status === 'active') {
+      stopRunPoll();
+      S.run.pollTimer = setInterval(() => {
+        if (ST || !S.run || S.run.source !== 'local' || S.run.id !== id || S.run.status !== 'active') return stopRunPoll();
+        openLocalRun(id).catch(() => {});
+      }, 5000);
+    } else {
+      stopRunPoll();
+    }
+  } catch (e) {
+    if (!isRefresh) toast(`Could not load local run "${id}": ${e.message}`);
+  }
+}
+function closeRun() {
+  stopRunPoll();
+  S.run = null;
+  if (S.view === 'run') S.view = S.focus ? 'sel' : 'summary';
+  renderInspector(); render();
+}
+async function openRunPaper(rawId, stepNum) {
+  const id = normArxivId(rawId);
+  if (!id) return;
+  if (S.run && stepNum != null) S.run.activeStep = stepNum;
+  let rec = S.run && S.run.resolved ? S.run.resolved.get(id) : undefined;
+  if (rec === undefined) rec = await resolveArxivId(id).catch(() => null);
+  if (rec && rec.row >= 0 && rec.row < P.n) {
+    await openPaperDetail(rec, {fromRun: true});
+    return;
+  }
+  toast(`arXiv:${id} is not in this CS snapshot — opening on arXiv.org.`);
+  window.open(ARXIV + encodeURIComponent(id), '_blank', 'noopener');
+}
+function loadRunTrailAsSelection() {
+  if (!S.run || !S.run.trailRows || !S.run.trailRows.length) return;
+  const rows = Array.from(S.run.trailRows), rowArr = Int32Array.from(rows);
+  const sel = {kind: 'album', rows: rowArr, poly: rowArr.length >= 3 ? hullOf(rowArr) : null, label: `${S.run.title} (${fmt(rows.length)} provenance papers)`};
+  fitRows(rowArr);
+  makeSel({rows}, sel);
+}
+function fmtLoopVal(v) {
+  if (v == null || !Number.isFinite(v)) return '–';
+  const a = Math.abs(v);
+  return a >= 100 ? v.toFixed(1) : a >= 10 ? v.toFixed(2) : v.toFixed(4);
+}
+function runView() {
+  const run = S.run, p = run && run.parsed;
+  if (!run || !p) return '';
+  const nTrail = run.trailRows ? run.trailRows.length : 0;
+  const nExplicit = (p.explicit_arxiv_ids || []).length;
+  let bar = `<button data-act="loopDlg">Load another</button> `;
+  bar += `<button data-act="zoomRunTrail" ${nTrail ? '' : 'disabled'}>Zoom to trail</button> `;
+  bar += `<button data-act="runToSelection" ${nTrail ? '' : 'disabled'}>Select papers</button> `;
+  bar += `<button data-act="closeRun">Close</button>`;
+  const srcPill = run.source === 'local'
+    ? (run.status === 'active' ? '<span class="pill" data-status="new">Local live trace · polling 5s</span>' : `<span class="pill" data-status="steady">Local trace · ${esc(run.status)}</span>`)
+    : '<span class="pill" data-status="steady">Client-side trace · never uploaded</span>';
+  const dirTxt = p.direction === 'max' ? 'higher is better' : 'lower is better';
+  let deltaTxt = '';
+  if (p.baseline_metric != null && p.best_metric != null) {
+    const diff = p.best_metric - p.baseline_metric;
+    deltaTxt = ` (${diff >= 0 ? '+' : ''}${fmtLoopVal(diff)})`;
+  }
+  let h = `<div id="selBar">${bar}</div><div class="section-label" style="margin-top:0" data-i="trace">Run trace</div>`;
+  h += `<div style="margin-bottom:4px">${srcPill}</div>`;
+  h += `<h2 style="margin:0 0 2px;font-size:16px">${esc(run.title)}</h2>`;
+  h += `<div class="sub2 mono">${esc(p.metric_name)} · ${esc(dirTxt)}${run.id && run.source === 'local' ? ' · ' + esc(run.id) : ''}</div>`;
+  if (window.UCLoop) h += window.UCLoop.sparklineSVG(p.steps, p.direction, {metric_name: p.metric_name});
+  h += `<div class="kv">` +
+    `<span>steps</span><span class="num">${fmt(p.n_steps)} (${fmt(p.keeps)} keep · ${fmt(p.discards)} discard · ${fmt(p.crashes)} crash)</span>` +
+    `<span>baseline</span><span class="num">${esc(fmtLoopVal(p.baseline_metric))}</span>` +
+    `<span>best</span><span class="num"><b>${esc(fmtLoopVal(p.best_metric))}</b><span class="muted">${esc(deltaTxt)}</span></span>` +
+    `<span>provenance</span><span class="num">${fmt(nTrail)} of ${fmt(nExplicit)} arXiv ID${nExplicit === 1 ? '' : 's'} on map</span>` +
+    `</div>`;
+  h += `<h3 data-i="clock">Step ledger</h3><div class="loop-steps">`;
+  for (const st of p.steps || []) {
+    const act = run.activeStep === st.step ? ' active' : '';
+    const badges = (st.arxiv_ids || []).map(id => {
+      const mapped = !!(run.resolved && run.resolved.get(id));
+      const tip = mapped ? 'Click to fly to this paper on the map' : 'Not in this CS snapshot — click to open on arXiv';
+      return `<button type="button" class="loop-arxiv${mapped ? ' mapped' : ''}" data-act="runPaper" data-id="${esc(id)}" data-step="${esc(st.step)}" title="${esc(tip)}">[arXiv:${esc(id)}]</button>`;
+    }).join('');
+    h += `<div class="loop-step${act}" data-step="${esc(st.step)}">` +
+      `<div class="loop-step-head"><span class="mono muted">#${esc(st.step)}</span><span class="loop-st" data-st="${esc(st.status)}">${esc(st.status)}</span>` +
+      `<span class="mono">${st.metric != null ? esc(fmtLoopVal(st.metric)) : 'crash'}</span>` +
+      (st.memory_gb != null ? `<span class="mono muted">${esc(st.memory_gb.toFixed(1))} GB</span>` : '') +
+      (st.commit ? `<span class="mono muted">${esc(st.commit.slice(0, 8))}</span>` : '') +
+      `</div>` +
+      (st.description ? `<div style="margin-top:2px">${esc(st.description)}</div>` : '') +
+      (badges ? `<div>${badges}</div>` : '') +
+      `</div>`;
+  }
+  h += '</div>';
+  return h;
+}
+// ---------- Minimal Ephemeral Tier 1 Agent Lens (render_lens / clear_lens over /ui/poll) ----------
+function parseHexSafe(color, fallback) {
+  const s = String(color || '').trim();
+  if (/^#[0-9a-f]{6}$/i.test(s)) return s;
+  return fallback;
+}
+function captureLensSnapshot() {
+  return {
+    A: S.A, B: S.B, cur: S.cur, focus: S.focus, view: S.view, ev: S.ev, paper: S.paper,
+    vs: VS ? {...VS, target: [...VS.target]} : null,
+  };
+}
+async function applyAgentLens(cmd) {
+  if (!P.n) throw new Error('map points not loaded yet');
+  const snapshot = S.lens ? S.lens.snapshot : captureLensSnapshot();
+  const rawGroups = Array.isArray(cmd.groups) ? cmd.groups.slice(0, 3) : [];
+  if (!rawGroups.length) throw new Error('lens requires 1 to 3 groups');
+  const mask = new Uint8Array(P.n);
+  const groups = [], groupRgb = [], points = [], allRowsList = [], seenAll = new Set();
+
+  for (let gIdx = 0; gIdx < rawGroups.length; gIdx++) {
+    const rg = rawGroups[gIdx] || {};
+    const hex = parseHexSafe(rg.color, LENS_COLORS[gIdx % LENS_COLORS.length]);
+    const rgb = hex2rgb(hex);
+    groupRgb.push(rgb);
+    const label = String(rg.label || `Group ${gIdx + 1}`).trim();
+    const rowSet = new Set(), rowIdMap = new Map();
+    if (Array.isArray(rg.rows)) {
+      for (const r of rg.rows) {
+        const ri = +r;
+        if (Number.isInteger(ri) && ri >= 0 && ri < P.n) rowSet.add(ri);
+      }
+    }
+    const rawIds = Array.isArray(rg.ids) ? rg.ids : [];
+    for (const rawId of rawIds) {
+      const nid = normArxivId(rawId);
+      if (!nid) continue;
+      const resolved = await resolveArxivId(nid).catch(() => null);
+      if (resolved && resolved.row >= 0 && resolved.row < P.n) {
+        rowSet.add(resolved.row);
+        rowIdMap.set(resolved.row, resolved.id);
+      }
+    }
+    const rows = Array.from(rowSet);
+    const papers = rows.slice(0, 20).map(r => ({row: r, id: rowIdMap.get(r) || '', title: ''}));
+    for (const r of rows) {
+      mask[r] = gIdx + 1;
+      if (!seenAll.has(r)) {
+        seenAll.add(r);
+        allRowsList.push(r);
+      }
+      points.push({row: r, id: rowIdMap.get(r) || '', title: '', groupIdx: gIdx, groupLabel: label, rgb, pos: [P.xy[2 * r], P.xy[2 * r + 1]]});
+    }
+    groups.push({label, color: hex, rgb, rows: Int32Array.from(rows), ids: rawIds.map(normArxivId).filter(Boolean), papers});
+  }
+
+  const ver = (S.lens ? S.lens.ver : 0) + 1;
+  const lens = {
+    title: String(cmd.title || 'Agent lens').trim(),
+    note: String(cmd.note || '').trim(),
+    groups, groupRgb, mask, points,
+    allRows: Int32Array.from(allRowsList),
+    snapshot, ver,
+  };
+  S.lens = lens;
+  S.ev = null; S.paper = null; S.view = 'lens';
+  closeViewPopover(false);
+  if (NARROW.matches) document.body.classList.add('drawer');
+  $('insp').scrollTop = 0;
+  recolour(); renderInspector(); render();
+  if (lens.allRows.length) fitRows(lens.allRows);
+  announce(`Agent lens opened: ${lens.title}. Press Escape to clear.`);
+
+  // Lazily hydrate paper titles for the briefing card and tooltips
+  const toFetch = [];
+  for (const g of lens.groups) for (const p of g.papers.slice(0, 10)) toFetch.push(p);
+  Promise.all(toFetch.map(p => api('/paper?row=' + p.row).then(d => {
+    if (!d) return;
+    p.id = d.id || p.id; p.title = d.title || ''; p.month = d.month || ''; p.citations = d.citations;
+    for (const pt of lens.points) if (pt.row === p.row) { pt.id = p.id; pt.title = p.title; }
+  }).catch(() => {}))).then(() => {
+    if (S.lens === lens && S.view === 'lens') renderInspector();
+  });
+}
+function clearLens() {
+  if (!S.lens) return;
+  const snap = S.lens.snapshot;
+  S.lens = null;
+  if (snap) {
+    S.A = snap.A; S.B = snap.B; S.cur = snap.cur; S.focus = snap.focus;
+    S.ev = snap.ev; S.paper = snap.paper;
+    S.view = snap.view === 'lens' ? (S.focus ? 'sel' : 'summary') : snap.view;
+    if (snap.vs && DK) flyTo(snap.vs, 250);
+  } else {
+    S.view = S.focus ? 'sel' : 'summary';
+  }
+  updateMask(); recolour(); computeLabels(); renderSlots(); renderInspector(); renderTopicsHL(); render();
+  announce('Agent lens cleared.');
+}
+function openLensPaper(row, id) {
+  if (!Number.isInteger(row) || row < 0 || row >= P.n) return;
+  openPaperDetail({id: id || '', row, l0: P.lvl ? P.lvl[0][row] : -1, l1: P.lvl ? P.lvl[1][row] : -1, l2: P.lvl ? P.lvl[2][row] : -1}, {fromLens: true});
+}
+function loadLensGroupAsSlot(gIdx, slot) {
+  const g = S.lens && S.lens.groups[gIdx];
+  if (!g || !g.rows.length) return;
+  const rows = Array.from(g.rows), rowArr = Int32Array.from(rows), label = g.label;
+  S.lens = null;
+  fitRows(rowArr);
+  makeSel({rows}, {kind: 'album', rows: rowArr, poly: rowArr.length >= 3 ? hullOf(rowArr) : null, label}, slot ? {slot} : {});
+}
+function lensView() {
+  const L = S.lens;
+  if (!L) return '';
+  let h = `<div id="selBar"><button class="pri" data-act="clearLens">Clear lens (Esc)</button> <button data-act="zoomLens" ${L.allRows.length ? '' : 'disabled'}>Zoom to lens</button></div>`;
+  h += `<div style="margin-bottom:6px"><span class="pill" data-status="new">Agent lens · ephemeral</span></div>`;
+  h += `<h2 style="margin:0 0 4px;font-size:16px">${esc(L.title)}</h2>`;
+  if (L.note) h += `<div class="lens-note">${esc(L.note)}</div>`;
+  L.groups.forEach((g, idx) => {
+    h += `<div class="lens-grp"><div class="lens-grp-head"><span class="lens-swatch" style="background:${esc(g.color)}"></span><span>${esc(g.label)}</span><span class="mono muted">${fmt(g.rows.length)}</span>` +
+      `<span class="lens-grp-acts"><button type="button" data-act="lensGroupToSlot" data-g="${idx}" data-slot="A" title="Load group into A">A</button><button type="button" data-act="lensGroupToSlot" data-g="${idx}" data-slot="B" title="Load group into B">B</button></span></div>`;
+    if (g.papers.length) {
+      h += `<div class="plist">` + g.papers.slice(0, 10).map(p =>
+        `<div><a href="#" data-act="lensPaper" data-row="${p.row}" data-id="${esc(p.id)}">${esc(p.title || (p.id ? 'arXiv:' + p.id : 'Paper #' + p.row))}</a>` +
+        `<small>${p.id ? 'arXiv:' + esc(p.id) : ''}${p.month ? ' · ' + esc(monthName(p.month)) : ''}${p.citations != null ? ' · ' + fmt(p.citations) + ' citations' : ''}</small></div>`
+      ).join('') + `</div>`;
+      if (g.rows.length > 10) h += `<div class="tiny muted" style="margin-top:4px">Showing 10 of ${fmt(g.rows.length)} papers in this group.</div>`;
+    } else {
+      h += `<div class="small muted">No mapped papers in this group.</div>`;
+    }
+    h += `</div>`;
+  });
+  return h;
+}
+wireDropzone('albumDrop', 'albumFile', 'albumText', 'albumName', updateAlbumPreview);
+wireDropzone('loopDrop', 'loopFile', 'loopText', 'loopTitle', () => { const st = $('loopStatus'); if (st) st.textContent = 'File loaded in browser — click Visualize trace.'; });
+$('albumText')?.addEventListener('input', updateAlbumPreview);
 
 boot();
 </script>

@@ -31,6 +31,7 @@ globalThis.fetch = async (input, options) => {
   const rel = url.slice(base.length + 1);
   if (virtualFiles.has(rel)) {
     const val = virtualFiles.get(rel);
+    if (val === null) return new Response('', { status: 404 });
     return new Response(typeof val === 'string' ? val : JSON.stringify(val));
   }
   try {
@@ -128,7 +129,9 @@ try {
   assert.ok(allLinks.some(p => p.area1 != null && p.area1 === p.area2), 'unfiltered links include same-area pairs');
   assert.ok(crossLinks.length > 0 && crossLinks.every(p => p.area1 != null && p.area2 != null && p.area1 !== p.area2));
   ok(`links: cross_area_only (${crossLinks.length}/${allLinks.length})`);
-  // 28d fallback when 28d files are absent in snapshot
+  // 28d fallback when 28d files are absent in snapshot (simulate 404 even when site/ has 28d files)
+  virtualFiles.set('topics-1-28d.json', null);
+  virtualFiles.set(`topic/1-28d-${sampleId}.json`, null);
   const fb28Topics = await call('list_topics', { level: 1, window: '28d', limit: 5 });
   assert.equal(fb28Topics.length, 5);
   assert.ok(fb28Topics.every(t => t.window_used === '3m' && /28d.*3m/i.test(t.fallback_note)));

@@ -38,6 +38,10 @@ create table if not exists ideas (idea_id text primary key, created timestamp no
   status text not null check (status in ('ok', 'regenerated', 'dropped')), reason text,
   model text not null, run_id text not null, window_from text, window_to text);
 alter table ideas add column if not exists shown_sides JSON;
+create table if not exists experiments (experiment_id text primary key, name text, goal text, metric text,
+  direction text, status text, seed_ids text, created_at timestamp, updated_at timestamp);
+create table if not exists experiment_steps (experiment_id text, step int, status text, metric double,
+  description text, arxiv_ids text, files_touched text, created_at timestamp, primary key(experiment_id, step));
 """
 log = logging.getLogger("radar.serve")
 S = argparse.Namespace()            # server state, filled by load()
@@ -231,10 +235,11 @@ def load():
     S.tables = {r[0] for r in con.execute("select table_name from information_schema.tables").fetchall()}
     S.filterdata, S.countries = None, None
     if meta.get("links_run_id") != S.run_id: die(f"map run {S.run_id} has no links stage. Run: .venv/bin/python -m radar.links")
-    pi = con.execute("select row, id, month, cat, l0, l1, l2 from point_index order by row").fetchnumpy()
+    pi = con.execute("select row, id, month, cat, l0, l1, l2, x, y from point_index order by row").fetchnumpy()
     S.n = n = len(pi["row"]); assert (np.asarray(pi["row"]) == np.arange(n)).all(), "point_index.row must be 0..n-1"
     S.ids = np.array(pi["id"].tolist() if hasattr(pi["id"], "tolist") else list(pi["id"]), dtype=str)
     S.id_to_row = {str(pid): i for i, pid in enumerate(S.ids)}
+    S.x, S.y = np.asarray(pi["x"], np.float32), np.asarray(pi["y"], np.float32)
     S.month, S.cat = np.asarray(pi["month"], np.int32), np.asarray(pi["cat"], np.int32)
     S.L = [np.asarray(pi[f"l{k}"], np.int32) for k in range(3)]
     S.Lx = [np.append(l, -1) for l in S.L]          # index n (from a -1 neighbour) maps to "no cluster"
@@ -414,6 +419,18 @@ def normalize_arxiv_id(raw):
     s = re.sub(r"^arXiv:", "", s, flags=re.I)
     s = re.sub(r"\.pdf$", "", s, flags=re.I)
     return s.strip()
+
+
+def resolve_arxiv_id(raw):
+    """Normalize an arXiv ID and resolve it via S.id_to_row (falling back to stripping vN)."""
+    aid = normalize_arxiv_id(raw)
+    if not aid: return "", None
+    r = S.id_to_row.get(aid)
+    if r is None and re.search(r"v\d+$", aid):
+        stripped = re.sub(r"v\d+$", "", aid)
+        if stripped in S.id_to_row:
+            return stripped, int(S.id_to_row[stripped])
+    return aid, (int(r) if r is not None else None)
 
 
 def phrase_links(con, lv):
@@ -1102,10 +1119,226 @@ def h_fault(h, q, body, cur):
 ID_RE, CC_RE = re.compile(r"I\d+"), re.compile(r"[A-Z]{2}")
 
 
-def h_filterjs(h, q, body, cur):
-    f = REPO_ROOT / "radar/filter.js"
-    if not f.exists(): raise E(404, "not_found", "radar/filter.js is missing")
+def _serve_js(h, name):
+    f = REPO_ROOT / "radar" / name
+    if not f.exists(): raise E(404, "not_found", f"radar/{name} is missing")
     h.send_bytes(200, f.read_bytes(), "application/javascript; charset=utf-8", {"Cache-Control": "no-cache"})
+
+
+def h_filterjs(h, q, body, cur): _serve_js(h, "filter.js")
+def h_loop_graph_js(h, q, body, cur): _serve_js(h, "loop_graph.js")
+def h_albums_js(h, q, body, cur): _serve_js(h, "albums.js")
+
+
+def _json_list(val):
+    if not val: return []
+    try:
+        got = json.loads(val)
+        return list(got) if isinstance(got, list) else []
+    except Exception:
+        return []
+
+
+def exp_exists(experiment_id):
+    if not isinstance(experiment_id, str) or not experiment_id.strip(): return False
+    with WB_LOCK:
+        return bool(S.wb.execute("select 1 from experiments where experiment_id = ?", [experiment_id.strip()]).fetchone())
+
+
+def exp_start(name, goal, metric, direction=None, seed_arxiv_ids=None):
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 200:
+        raise ValueError("name must be a non-empty string (<= 200 chars)")
+    if not isinstance(goal, str) or not goal.strip() or len(goal.strip()) > 2000:
+        raise ValueError("goal must be a non-empty string (<= 2000 chars)")
+    if not isinstance(metric, str) or not metric.strip() or len(metric.strip()) > 120:
+        raise ValueError("metric must be a non-empty string (<= 120 chars)")
+    dir_val = "min" if direction in (None, "") else str(direction).strip().lower()
+    if dir_val not in ("min", "max", "lower", "higher"):
+        raise ValueError("direction must be one of min, max, lower, higher")
+    if seed_arxiv_ids is None:
+        seeds = []
+    else:
+        if not isinstance(seed_arxiv_ids, list) or len(seed_arxiv_ids) > 200:
+            raise ValueError("seed_arxiv_ids must be a list of up to 200 arXiv IDs")
+        seeds = list(dict.fromkeys(aid for raw in seed_arxiv_ids if (aid := normalize_arxiv_id(raw))))
+    eid = "exp_" + secrets.token_hex(6)
+    now = datetime.now()
+    with WB_LOCK:
+        S.wb.execute(
+            """insert into experiments (experiment_id, name, goal, metric, direction, status, seed_ids, created_at, updated_at)
+               values (?,?,?,?,?,?,?,?,?)""",
+            [eid, name.strip(), goal.strip(), metric.strip(), dir_val, "active", json.dumps(seeds), now, now],
+        )
+    return {
+        "experiment_id": eid,
+        "snapshot_id": S.run_id,
+        "trace_url": f"http://localhost:{CFG['port']}/?run={eid}",
+        "status": "active",
+    }
+
+
+def exp_log_step(experiment_id, step, status, metric=None, description="", arxiv_ids=None, files_touched=None, finish=False):
+    if not isinstance(experiment_id, str) or not experiment_id.strip():
+        raise ValueError("experiment_id is required")
+    eid = experiment_id.strip()
+    if not isinstance(step, int) or isinstance(step, bool) or step < 0:
+        raise ValueError("step must be a non-negative integer")
+    if not isinstance(status, str) or not status.strip() or len(status.strip()) > 40:
+        raise ValueError("status must be a non-empty string (<= 40 chars)")
+    st = status.strip()
+    if metric is not None:
+        if isinstance(metric, bool) or not isinstance(metric, (int, float)) or not math.isfinite(float(metric)):
+            raise ValueError("metric must be a finite number or null")
+        metric = float(metric)
+    if not isinstance(description, str) or not description.strip() or len(description) > 4000:
+        raise ValueError("description must be a non-empty string (<= 4000 chars)")
+    if arxiv_ids is None:
+        raw_ids = []
+    else:
+        if not isinstance(arxiv_ids, list) or len(arxiv_ids) > 200:
+            raise ValueError("arxiv_ids must be a list of up to 200 arXiv IDs")
+        raw_ids = arxiv_ids
+    if files_touched is None:
+        files = []
+    else:
+        if not isinstance(files_touched, list) or len(files_touched) > 200:
+            raise ValueError("files_touched must be a list of up to 200 paths")
+        files = [str(f).strip() for f in files_touched if str(f).strip()]
+    resolved_ids, unmapped_ids, stored_ids = [], [], []
+    seen_ids = set()
+    for raw in raw_ids:
+        aid, row = resolve_arxiv_id(raw)
+        if not aid or aid in seen_ids: continue
+        seen_ids.add(aid); stored_ids.append(aid)
+        if row is not None: resolved_ids.append(aid)
+        else: unmapped_ids.append(aid)
+    now = datetime.now()
+    with WB_LOCK:
+        row_exp = S.wb.execute("select status from experiments where experiment_id = ?", [eid]).fetchone()
+        if not row_exp:
+            raise E(404, "not_found", f"experiment {eid} not found")
+        cur_exp_status = "completed" if finish else row_exp[0]
+        S.wb.execute("begin")
+        try:
+            S.wb.execute(
+                """insert into experiment_steps (experiment_id, step, status, metric, description, arxiv_ids, files_touched, created_at)
+                   values (?,?,?,?,?,?,?,?)
+                   on conflict (experiment_id, step) do update set
+                     status = excluded.status,
+                     metric = excluded.metric,
+                     description = excluded.description,
+                     arxiv_ids = excluded.arxiv_ids,
+                     files_touched = excluded.files_touched,
+                     created_at = excluded.created_at""",
+                [eid, step, st, metric, description.strip(), json.dumps(stored_ids), json.dumps(files), now],
+            )
+            if finish:
+                S.wb.execute("update experiments set status = 'completed', updated_at = ? where experiment_id = ?", [now, eid])
+            else:
+                S.wb.execute("update experiments set updated_at = ? where experiment_id = ?", [now, eid])
+            S.wb.execute("commit")
+        except Exception:
+            S.wb.execute("rollback"); raise
+    return {
+        "experiment_id": eid,
+        "step": step,
+        "status": st,
+        "experiment_status": cur_exp_status,
+        "trace_url": f"http://localhost:{CFG['port']}/?run={eid}",
+        "resolved_arxiv_ids": resolved_ids,
+        "unmapped_arxiv_ids": unmapped_ids,
+    }
+
+
+def exp_list():
+    with WB_LOCK:
+        rows = S.wb.execute(
+            """select e.experiment_id, e.name, e.goal, e.metric, e.direction, e.status,
+                      count(s.step) as n_steps, e.created_at, e.updated_at
+               from experiments e left join experiment_steps s using (experiment_id)
+               group by e.experiment_id, e.name, e.goal, e.metric, e.direction, e.status, e.created_at, e.updated_at
+               order by e.updated_at desc, e.created_at desc"""
+        ).fetchall()
+    return {
+        "runs": [
+            {
+                "experiment_id": r[0], "name": r[1], "goal": r[2], "metric": r[3],
+                "direction": r[4], "status": r[5], "n_steps": int(r[6] or 0),
+                "created_at": iso(r[7]), "updated_at": iso(r[8]),
+            }
+            for r in rows
+        ]
+    }
+
+
+def exp_get(cur, experiment_id):
+    if not isinstance(experiment_id, str) or not experiment_id.strip():
+        raise bad("id is required")
+    eid = experiment_id.strip()
+    with WB_LOCK:
+        erow = S.wb.execute(
+            """select experiment_id, name, goal, metric, direction, status, seed_ids, created_at, updated_at
+               from experiments where experiment_id = ?""",
+            [eid],
+        ).fetchone()
+        if not erow:
+            raise E(404, "not_found", f"experiment {eid} not found")
+        srows = S.wb.execute(
+            """select step, status, metric, description, arxiv_ids, files_touched, created_at
+               from experiment_steps where experiment_id = ? order by step asc""",
+            [eid],
+        ).fetchall()
+    all_mapped = set()
+    parsed_steps = []
+    for st_num, st_status, st_metric, st_desc, st_aids, st_files, st_created in srows:
+        aids = _json_list(st_aids)
+        files = _json_list(st_files)
+        pairs = []
+        for raw in aids:
+            aid, r = resolve_arxiv_id(raw)
+            if r is not None:
+                pairs.append((aid, r)); all_mapped.add(aid)
+        parsed_steps.append((st_num, st_status, st_metric, st_desc, aids, files, st_created, pairs))
+    titles = {}
+    if all_mapped:
+        own_cur = cur is None
+        c = S.con.cursor() if own_cur else cur
+        try:
+            for pid, title in c.execute("select id, title from papers where id in (select unnest(?::varchar[]))",
+                                        [sorted(all_mapped)]).fetchall():
+                titles[str(pid)] = title
+        finally:
+            if own_cur: c.close()
+    steps_out = [
+        {
+            "step": int(st_num),
+            "status": st_status,
+            "metric": float(st_metric) if st_metric is not None else None,
+            "description": st_desc,
+            "arxiv_ids": aids,
+            "files_touched": files,
+            "created_at": iso(st_created),
+            "resolved": [
+                {"id": aid, "row": r, "x": float(S.x[r]), "y": float(S.y[r]),
+                 "l1": int(S.L[1][r]), "title": titles.get(aid)}
+                for aid, r in pairs
+            ],
+        }
+        for st_num, st_status, st_metric, st_desc, aids, files, st_created, pairs in parsed_steps
+    ]
+    return {
+        "experiment": {
+            "experiment_id": erow[0], "name": erow[1], "goal": erow[2], "metric": erow[3],
+            "direction": erow[4], "status": erow[5], "seed_ids": _json_list(erow[6]),
+            "created_at": iso(erow[7]), "updated_at": iso(erow[8]),
+        },
+        "steps": steps_out,
+        "snapshot_id": S.run_id,
+    }
+
+
+def h_runs(h, q, body, cur): return exp_list()
+def h_run(h, q, body, cur): return exp_get(cur, q.get("id"))
 
 
 def h_filterdata(h, q, body, cur):
@@ -1163,7 +1396,9 @@ ROUTES = {("GET", "/"): h_index, ("GET", "/points.bin"): h_points, ("GET", "/met
           ("POST", "/select"): h_select, ("GET", "/distance"): h_distance, ("GET", "/colour/dist"): h_colour_dist,
           ("GET", "/selections"): h_selections_get, ("POST", "/selections"): h_selections_post,
           ("POST", "/selections/delete"): h_selections_delete, ("POST", "/ideas"): h_ideas_post, ("GET", "/ideas"): h_ideas_get,
-          ("GET", "/fault"): h_fault, ("GET", "/topic"): h_topic, ("GET", "/filter.js"): h_filterjs, ("GET", "/filterdata"): h_filterdata,
+          ("GET", "/runs"): h_runs, ("GET", "/run"): h_run,
+          ("GET", "/fault"): h_fault, ("GET", "/topic"): h_topic, ("GET", "/filter.js"): h_filterjs,
+          ("GET", "/loop_graph.js"): h_loop_graph_js, ("GET", "/albums.js"): h_albums_js, ("GET", "/filterdata"): h_filterdata,
           ("GET", "/institutions"): h_institutions, ("GET", "/countries"): h_countries, ("GET", "/rows"): h_rows}
 from . import mcp_local
 mcp_local.sv = sys.modules[__name__]; ROUTES.update(mcp_local.ROUTES)
@@ -1209,7 +1444,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(body, dict): raise bad("body must be a JSON object")
             fn = ROUTES.get((method, url.path))
             if fn is None: raise E(404, "not_found", f"no route {method} {url.path}")
-            if CFG["slow"] and url.path not in ("/", "/meta", "/points.bin", "/filter.js"): time.sleep(CFG["slow"])
+            if CFG["slow"] and url.path not in ("/", "/meta", "/points.bin", "/filter.js", "/loop_graph.js", "/albums.js"): time.sleep(CFG["slow"])
             cur = S.con.cursor()
             try: out = fn(self, q, body, cur)
             finally: cur.close()
@@ -1546,7 +1781,11 @@ def selftest():
        and len(lk["cites"]["top"]) == 30 and lk["cites"]["top"][0]["n"] == 14, "both citation orientations summed, top 30")
     # local MCP: JSON-RPC without Origin, data tool, aliases, multi-tab & per-command acks
     rpc = lambda m, p=None, origin=None: req("/mcp", {"jsonrpc": "2.0", "id": 1, "method": m, "params": p or {}}, origin=origin)[1]
-    ok(rpc("initialize")["result"]["serverInfo"]["name"] == "undercurrent-local" and len(rpc("tools/list")["result"]["tools"]) == 10, "/mcp initialize and tools/list")
+    tools_listed = rpc("tools/list")["result"]["tools"]
+    ok(rpc("initialize")["result"]["serverInfo"]["name"] == "undercurrent-local" and len(tools_listed) == 17, "/mcp initialize and tools/list (17 tools)")
+    ro_expected = {"list_topics", "get_topic", "links", "map_state", "find_experiment_evidence", "get_run"}
+    ok(all(isinstance(t.get("annotations"), dict) and t["annotations"]["readOnlyHint"] == (t["name"] in ro_expected) for t in tools_listed),
+       "/mcp tools/list accurate readOnlyHint annotations on every tool")
     ok(req("/mcp", {"jsonrpc": "2.0", "method": "notifications/initialized"}, origin=None)[0] == 202, "/mcp notification gets 202")
     ok(req("/mcp", {"jsonrpc": "2.0", "id": 1, "method": "ping"}, origin="https://evil.example")[0] == 403, "/mcp refuses a foreign Origin")
     call = lambda n, a: json.loads(rpc("tools/call", {"name": n, "arguments": a})["result"]["content"][0]["text"])
@@ -1644,6 +1883,127 @@ def selftest():
     st, l28 = req("/links?level=1&win=28d&cross_area=1")
     ok(st == 200 and len(l28["bridge_links"]) == 1 and l28["bridge_links"][0]["n_bridge"] == 12 and l28["bridge_links"][0]["area1"] != l28["bridge_links"][0]["area2"],
        "bridge_days drives 28d /links with cross_area=1")
+
+    # Phase 4 & 5: static JS assets, /runs, /run, find_experiment_evidence, start_run/log_step/get_run/open_trace, render_lens/clear_lens
+    for js_mod in ("loop_graph.js", "albums.js"):
+        st_js, hd_js, _ = raw("/" + js_mod)
+        expected_st = 200 if (REPO_ROOT / "radar" / js_mod).exists() else 404
+        ok(st_js == expected_st and (st_js == 404 or hd_js["Content-Type"].startswith("application/javascript")), f"/{js_mod} served or 404 if absent")
+
+    # Populate tldr in s2_meta so find_experiment_evidence tests tldr + code_url + fallback_papers
+    S.con.close()
+    c = duckdb.connect(str(P["db"]))
+    c.execute("update s2_meta set tldr = 'Fast diffusion policy with sparse attention for robot manipulation' where id in (select id from point_index where l0 = 0)")
+    c.execute("update s2_meta set tldr = 'Graph algorithm speedup via randomized sparsification' where id in (select id from point_index where l0 = 2)")
+    c.close(); load()
+
+    ev = call("find_experiment_evidence", {"goal": "robot manipulation diffusion policy", "bottleneck": "sparse attention",
+                                           "seed_ids": [str(S.ids[0])], "limit": 5})
+    ok(ev["snapshot_id"] == "T1" and len(ev["papers"]) == 5 and all(p["id"] != str(S.ids[0]) for p in ev["papers"])
+       and all({"id", "title", "tldr", "code_url", "venue", "cit_pct", "topic_id", "topic_label", "map_url", "reason"} <= set(p) for p in ev["papers"])
+       and ev["insufficient_code_evidence"] is False, "mcp find_experiment_evidence returns ranked local evidence")
+    ev_code = call("find_experiment_evidence", {"goal": "graph algorithm sparsification", "require_code": True, "limit": 25})
+    ok(ev_code["insufficient_code_evidence"] is True and all(p["code_url"] for p in ev_code["papers"])
+       and len(ev_code.get("fallback_papers", [])) > 0 and "Insufficient code evidence" in (ev_code.get("note") or ""),
+       "mcp find_experiment_evidence require_code honest insufficient_code_evidence + fallback_papers")
+
+    # Run tracking with no open tab first
+    with mcp_local._cv: mcp_local._tabs.clear()
+    st, runs0 = req("/runs"); ok(st == 200 and runs0["runs"] == [], "GET /runs empty initially")
+    ok(req("/run")[0] == 400 and req("/run?id=exp_doesnotexist")[0] == 404, "GET /run 400 on missing param, 404 on unknown id")
+    sr = call("start_run", {"name": "Sparse Attention Loop", "goal": "Reduce val_bpb with sparse attention",
+                            "metric": "val_bpb", "direction": "min", "seed_arxiv_ids": [str(S.ids[0])]})
+    eid = sr["experiment_id"]
+    ok(eid.startswith("exp_") and len(eid) == 16 and sr["snapshot_id"] == "T1" and sr["status"] == "active"
+       and sr["trace_url"] == f"http://localhost:{port}/?run={eid}", "mcp start_run creates experiment")
+    ls1 = call("log_step", {"experiment_id": eid, "step": 1, "status": "keep", "metric": 1.234,
+                            "description": "Baseline sparse attention", "arxiv_ids": [str(S.ids[1]), "9999.99999"],
+                            "files_touched": ["train.py"]})
+    ok(ls1["experiment_id"] == eid and ls1["step"] == 1 and ls1["status"] == "keep"
+       and ls1["resolved_arxiv_ids"] == [str(S.ids[1])] and ls1["unmapped_arxiv_ids"] == ["9999.99999"],
+       "mcp log_step works without open tab and resolves/reports arXiv IDs")
+    # Idempotent upsert on (experiment_id, step)
+    ls1b = call("log_step", {"experiment_id": eid, "step": 1, "status": "discard", "metric": 1.250,
+                             "description": "Updated step 1 after re-eval", "arxiv_ids": [str(S.ids[2])]})
+    ok(ls1b["status"] == "discard" and ls1b["resolved_arxiv_ids"] == [str(S.ids[2])], "mcp log_step idempotent upsert")
+    ls2 = call("log_step", {"experiment_id": eid, "step": 2, "status": "keep", "metric": 1.180,
+                            "description": "Final winning step", "arxiv_ids": [str(S.ids[3])], "finish": True})
+    ok(ls2["experiment_status"] == "completed", "mcp log_step finish=True marks experiment completed")
+    st, runs1 = req("/runs")
+    ok(st == 200 and len(runs1["runs"]) == 1 and runs1["runs"][0]["experiment_id"] == eid
+       and runs1["runs"][0]["n_steps"] == 2 and runs1["runs"][0]["status"] == "completed", "GET /runs lists run with n_steps=2")
+    st, run_http = req(f"/run?id={eid}")
+    run_mcp = call("get_run", {"experiment_id": eid})
+    ok(st == 200 and run_http["snapshot_id"] == "T1" and run_http["experiment"]["status"] == "completed"
+       and len(run_http["steps"]) == 2 and run_http["steps"][0]["status"] == "discard"
+       and run_http["steps"][0]["resolved"][0]["id"] == str(S.ids[2])
+       and {"id", "row", "x", "y", "l1", "title"} <= set(run_http["steps"][0]["resolved"][0])
+       and run_mcp["steps"] == run_http["steps"], "GET /run and mcp get_run match with resolved coords")
+    ot_closed = call("open_trace", {"experiment_id": eid})
+    ok(ot_closed["experiment_id"] == eid and ot_closed["pushed"] is False and ot_closed["trace_url"] == sr["trace_url"],
+       "mcp open_trace returns pushed=False when no tab is open")
+
+    # Validation checks for render_lens (must reject >3 groups, 0 groups, bad colors, empty title, >500 IDs)
+    ok("error" in call("render_lens", {"title": "Too many", "groups": [
+        {"label": f"g{i}", "color": "#2563eb", "ids": [str(S.ids[i])]} for i in range(4)]}),
+       "mcp render_lens rejects >3 groups")
+    ok("error" in call("render_lens", {"title": "Empty groups", "groups": []}), "mcp render_lens rejects 0 groups")
+    ok("error" in call("render_lens", {"title": "Bad color", "groups": [{"label": "g0", "color": "javascript:alert(1)", "ids": [str(S.ids[0])]}]}),
+       "mcp render_lens rejects unsafe CSS color")
+    ok("error" in call("render_lens", {"title": "Bad hex len", "groups": [{"label": "g0", "color": "#12345", "ids": [str(S.ids[0])]}]}),
+       "mcp render_lens rejects malformed 5-digit hex color")
+    ok("error" in call("render_lens", {"title": "   ", "groups": [{"label": "g0", "ids": [str(S.ids[0])]}]}),
+       "mcp render_lens rejects empty title")
+    ok("error" in call("render_lens", {"title": "Too many IDs", "groups": [{"label": "g0", "ids": [str(S.ids[0])] * 501}]}),
+       "mcp render_lens rejects >500 total IDs")
+
+    # Open a live tab and test open_trace push, log_step opportunistic push, render_lens push, and clear_lens push
+    s_w3 = req("/ui/poll", {"tab_id": "tab-w3", "epoch": ep, "after": -1, "state": {"view": "map"}})[1]["seq"]
+    received_cmds = []
+    def page_w3_one(after_seq):
+        j = req("/ui/poll", {"tab_id": "tab-w3", "epoch": ep, "after": after_seq, "state": {"view": "map"}})[1]
+        c = j["cmds"][0]; received_cmds.append(c)
+        req("/ui/poll", {"tab_id": "tab-w3", "epoch": ep, "after": -1, "acks": [{"seq": c["seq"], "ok": True}],
+                         "state": {"view": c["op"], "last_seq": c["seq"]}})
+        return c["seq"]
+    th = threading.Thread(target=lambda: page_w3_one(s_w3)); th.start()
+    ot_open = call("open_trace", {"experiment_id": eid, "tab_id": "tab-w3"}); th.join()
+    ok(ot_open["pushed"] is True and ot_open["page_state"]["view"] == "run"
+       and received_cmds[-1]["op"] == "run" and received_cmds[-1]["experiment_id"] == eid,
+       "mcp open_trace pushes op=run to active tab")
+    s_w3 = received_cmds[-1]["seq"]
+
+    # Opportunistic log_step push arrives on next poll
+    call("log_step", {"experiment_id": eid, "step": 3, "status": "keep", "metric": 1.150,
+                      "description": "Live step", "tab_id": "tab-w3"})
+    j_step = req("/ui/poll", {"tab_id": "tab-w3", "epoch": ep, "after": s_w3, "state": {}})[1]
+    ok(len(j_step["cmds"]) == 1 and j_step["cmds"][0]["op"] == "run_step" and j_step["cmds"][0]["step"] == 3,
+       "mcp log_step opportunistically pushes op=run_step to open tab")
+    s_w3 = j_step["seq"]
+
+    # render_lens push (with explicit hex color + palette fallback + missing ID)
+    th = threading.Thread(target=lambda: page_w3_one(s_w3)); th.start()
+    rl = call("render_lens", {
+        "title": "Sparse Attention Comparison",
+        "note": "Comparing baseline vs sparse papers",
+        "groups": [
+            {"label": "Keep", "color": "#2563eb", "ids": [str(S.ids[0]), str(S.ids[1]), "9999.99999"]},
+            {"label": "Fallback color", "ids": [str(S.ids[2])]},
+        ],
+        "tab_id": "tab-w3",
+    }); th.join()
+    lens_cmd = received_cmds[-1]
+    ok(rl["pushed"] is True and rl["mapped_total"] == 3 and rl["missing_total"] == 1
+       and len(rl["groups_summary"]) == 2 and rl["groups_summary"][1]["color"] == "#ea580c"
+       and lens_cmd["op"] == "lens" and lens_cmd["groups"][0]["rows"] == [0, 1] and lens_cmd["groups"][0]["missing"] == ["9999.99999"],
+       "mcp render_lens resolves IDs, applies palette fallback, and pushes op=lens")
+    s_w3 = lens_cmd["seq"]
+
+    # clear_lens push
+    th = threading.Thread(target=lambda: page_w3_one(s_w3)); th.start()
+    cl_res = call("clear_lens", {"tab_id": "tab-w3"}); th.join()
+    ok(cl_res["pushed"] is True and received_cmds[-1]["op"] == "clear_lens", "mcp clear_lens pushes op=clear_lens")
+
     srv.shutdown(); srv.server_close(); S.wb.close(); S.con.close()
     import shutil; shutil.rmtree(tmp, ignore_errors=True)
     print(f"ok ({time.time() - t0:.1f} s)")
