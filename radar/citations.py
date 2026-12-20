@@ -11,10 +11,11 @@ signals are then NULL. Usage: python -m radar.citations [--selftest]
 """
 import sys, time, json, pathlib, tempfile, os
 import duckdb
-from radar.harvest import DB
+from radar.paths import db_path
 from radar.serve import month_window, last_complete_month as serve_last_complete_month
 
 WINDOWS = (0, 3, 6, 12)
+MIN_CIT_AGE_MONTHS = 2  # Mask cit_pct as NULL for months < 2 months old relative to current month (E + 1)
 
 
 
@@ -32,9 +33,13 @@ def last_complete_month(con):
     return con.execute("select max(month) from point_index").fetchone()[0]
 
 
-def build_cites(con):
+def build_cites(con, E, min_age_months=MIN_CIT_AGE_MONTHS):
+    # Current (partial) month is E + 1, so months with age < min_age_months are month > E + 1 - min_age_months.
+    # For min_age_months=2 this masks the partial month (E + 1) and the latest complete month (E), preventing
+    # 1-citation papers in young months from jumping to >=90th percentile due to 0-citation ties.
+    max_cit_month = int(E) + 1 - int(min_age_months)
     con.execute("drop table if exists _cites_new")
-    con.execute("""
+    con.execute(f"""
         create temp table _cites_new as
         with c as (
             select p.row, p.month, s.citations
@@ -43,7 +48,7 @@ def build_cites(con):
             select row, citations,
                    rank() over w as min_rank,
                    count(*) over (partition by month) as n_month
-            from c where citations is not null
+            from c where citations is not null and month <= {max_cit_month}
             window w as (partition by month order by citations)
         )
         select c.row,
@@ -112,7 +117,7 @@ def build_signals(con, E):
 def run(con, log=print):
     t0 = time.time()
     E = last_complete_month(con)
-    build_cites(con); log(f"paper_cites: {con.execute('select count(*) from _cites_new').fetchone()[0]:,} rows (E={E}) {time.time()-t0:.1f}s")
+    build_cites(con, E); log(f"paper_cites: {con.execute('select count(*) from _cites_new').fetchone()[0]:,} rows (E={E}) {time.time()-t0:.1f}s")
     t1 = time.time(); build_signals(con, E)
     con.execute("begin")
     try:
@@ -127,18 +132,24 @@ def run(con, log=print):
 def fixture(con):
     con.execute("create table point_index (row integer, id text, month smallint, cat smallint, l0 smallint, l1 smallint, l2 smallint, x real, y real)")
     con.execute("create table s2_meta (id text, s2_id text, citations integer, influential integer, tldr text, fetched_at timestamp)")
-    # month 35 = E (no papers table, so E = max(month)); topic 0 = rows 0-5, topic 1 = rows 6-10; l1 all topic 0; l2 none (-1)
+    # Mature month 34 (2 months old when E=35, inside the 3m window 33..35): topic 0 = rows 0-5, topic 1 = rows 6-10; l1 all topic 0; l2 none (-1)
     for r, c in enumerate([0, 0, 0, 1, 2, 2, 5, 10, 10, 50, None]):
-        con.execute("insert into point_index values (?,?,35,0,?,0,-1,0,0)", [r, f"p{r:02d}", 0 if r < 6 else 1])
+        con.execute("insert into point_index values (?,?,34,0,?,0,-1,0,0)", [r, f"p{r:02d}", 0 if r < 6 else 1])
         con.execute("insert into s2_meta values (?,?,?,0,null,null)", [f"p{r:02d}", "s", c])
+    # Young month 35 (= E, 1 month old -> < 2 months old): 1-citation paper must be masked NULL, not >=90th percentile
+    for i, c in enumerate([0, 0, 0, 0, 0, 0, 0, 0, 0, 1]):
+        r = 11 + i
+        con.execute("insert into point_index values (?,?,35,0,-1,-1,-1,0,0)", [r, f"y{i:02d}"])
+        con.execute("insert into s2_meta values (?,?,?,0,null,null)", [f"y{i:02d}", "s", c])
 
 
 def selftest():
     p = pathlib.Path(tempfile.mkdtemp(prefix="citations_")) / "test.duckdb"
     con = duckdb.connect(str(p)); fixture(con)
     run(con, log=lambda *_: None)   # extras tables absent: must not crash
-    # n=10: min ranks 1,4,5,7,8,10; round(100*(rank-1)/10) = 0,30,40,60,70,90.
-    exp = [0, 0, 0, 30, 40, 40, 60, 70, 70, 90, None]
+    # Mature month 34 (n=10): min ranks 1,4,5,7,8,10; round(100*(rank-1)/10) = 0,30,40,60,70,90.
+    # Young month 35 (rows 11..20): all masked NULL despite row 20 having 1 citation above nine 0-citation peers.
+    exp = [0, 0, 0, 30, 40, 40, 60, 70, 70, 90, None] + [None] * 10
     got = [r[0] for r in con.execute("select cit_pct from paper_cites order by row").fetchall()]
     assert got == exp, (got, exp)
     sg = {(r[0], r[1], r[2]): r for r in con.execute("select * from topic_signals").fetchall()}
@@ -178,4 +189,4 @@ def selftest():
 if __name__ == "__main__":
     if "--selftest" in sys.argv: selftest()
     else:
-        con = duckdb.connect(str(DB)); run(con); con.close()
+        con = duckdb.connect(str(db_path())); run(con); con.close()

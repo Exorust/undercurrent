@@ -12,7 +12,11 @@ entries matches the API's own totalResults (the API sometimes returns short page
 import argparse, datetime as dt, re, sys, time, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 import duckdb
-from .harvest import DB, RAW, SCHEMA
+from .harvest import SCHEMA
+from .paths import db_path, raw_dir
+
+DB = db_path()
+RAW = raw_dir()
 
 API = "https://export.arxiv.org/api/query"
 NS = {"a": "http://www.w3.org/2005/Atom", "o": "http://a9.com/-/spec/opensearch/1.1/", "x": "http://arxiv.org/schemas/atom"}
@@ -99,12 +103,15 @@ def main():
     ap.add_argument("--from", dest="frm", required=True); ap.add_argument("--until", default=None); ap.add_argument("--days", type=int, default=7)
     ap.add_argument("--cats", default=CATS, help="comma-separated arXiv categories")
     a = ap.parse_args()
-    RAW.mkdir(parents=True, exist_ok=True)
-    con = duckdb.connect(str(DB)); con.execute(SCHEMA); con.execute("alter table papers add column if not exists comment text")
+    raw = raw_dir()
+    db = db_path()
+    raw.mkdir(parents=True, exist_ok=True)
+    db.parent.mkdir(parents=True, exist_ok=True)
+    con = duckdb.connect(str(db)); con.execute(SCHEMA); con.execute("alter table papers add column if not exists comment text")
     d, stop, kept = dt.date.fromisoformat(a.frm), dt.date.fromisoformat(a.until) if a.until else dt.date.today(), 0
     while d <= stop:
         d1 = min(d + dt.timedelta(days=a.days - 1), stop)
-        mark = RAW / f"api_{'' if a.cats == 'cs.*' else a.cats.replace(',', '+').replace('*', 'x') + '_'}{d}_{d1}_done"
+        mark = raw / f"api_{'' if a.cats == 'cs.*' else a.cats.replace(',', '+').replace('*', 'x') + '_'}{d}_{d1}_done"
         if not mark.exists():
             total, rows = window(d, d1, a.cats)
             if rows:

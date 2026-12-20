@@ -19,6 +19,7 @@ referenceCount > 0 but an empty list while others are filled, splits the batch i
 """
 import argparse, glob, os, re, signal, sys, time
 import duckdb, pyarrow as pa, pyarrow.parquet as pq
+from .paths import db_path, raw_dir
 
 API = "https://api.semanticscholar.org/graph/v1/paper/batch?fields=externalIds,referenceCount,references.externalIds"
 UA = "undercurrent/0.1 (+https://charoori.com/undercurrent/)"
@@ -27,8 +28,8 @@ CHUNK = 2000
 TRUNC_REFS = 9000
 SPACING = 1.0
 TRIES = 6
-DEFAULT_DB = "data/radar.duckdb"
-DEFAULT_OUT = "data/raw/refs"
+DEFAULT_DB = str(db_path())
+DEFAULT_OUT = str(raw_dir() / "refs")
 _VER = re.compile(r"v\d+$")
 
 
@@ -155,14 +156,15 @@ def recent_papers(con):
     return {r[0] for r in con.execute("select id from papers where submitted >= date_trunc('month', current_date) - interval 2 month").fetchall()}
 
 
-def run(corpus, todo, out, http, chunk=CHUNK, batch=BATCH, log=print, recent=()):
+def run(corpus, todo, out, http, chunk=CHUNK, batch=BATCH, log=print, recent=(), max_minutes=None):
     """Fetch `todo` (ordered list) in batches; corpus is the filter set. Returns stats dict."""
     done, edges_total, num = load_state(out)
     todo = [i for i in todo if i not in done]
     total = len(done) + len(todo)
-    stats = {"splits": 0, "failed": 0, "fetched": 0, "found": 0, "edges": 0, "chunks": 0}
+    stats = {"splits": 0, "failed": 0, "fetched": 0, "found": 0, "edges": 0, "chunks": 0, "stopped_by_time": False}
     rows, chunk_done = [], []
     t0 = time.time()
+    deadline = (t0 + float(max_minutes) * 60.0) if max_minutes is not None else None
     failed_path = os.path.join(out, "failed.txt")
 
     def write_chunk():
@@ -184,6 +186,10 @@ def run(corpus, todo, out, http, chunk=CHUNK, batch=BATCH, log=print, recent=())
 
     try:
         for k in range(0, len(todo), batch):
+            if deadline is not None and time.time() >= deadline:
+                stats["stopped_by_time"] = True
+                log(f"time budget reached ({max_minutes:g} min); flushing partial chunk and exiting cleanly")
+                break
             ids = todo[k:k + batch]
             got = fetch(ids, http, stats)
             if got is None:
@@ -218,16 +224,20 @@ def _sigterm(*_):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--db", default=DEFAULT_DB)
-    ap.add_argument("--out", default=DEFAULT_OUT)
+    ap.add_argument("--db", default=None)
+    ap.add_argument("--out", default=None)
     ap.add_argument("--limit", type=int, help="fetch at most N not-yet-done papers this run")
+    ap.add_argument("--max-minutes", type=float, default=None,
+                    help="stop cleanly and checkpoint after this many minutes (exit 0 unless batches failed)")
     ap.add_argument("--ids-file", help="restrict citing papers to these ids (one per line)")
     ap.add_argument("--chunk", type=int, default=CHUNK)
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
     if a.selftest:
         return selftest()
-    con = duckdb.connect(a.db, read_only=True)
+    db = a.db or str(db_path())
+    out = a.out or str(raw_dir() / "refs")
+    con = duckdb.connect(db, read_only=True)
     corpus_list = [r[0] for r in con.execute("select id from papers order by id").fetchall()]
     recent = recent_papers(con)
     con.close()
@@ -237,7 +247,7 @@ def main(argv=None):
         want = {l.strip() for l in open(a.ids_file) if l.strip()}
         todo = [i for i in corpus_list if i in want]
         print(f"--ids-file: {len(todo):,} of {len(want):,} ids are in the corpus", flush=True)
-    done, _, _ = load_state(a.out)
+    done, _, _ = load_state(out)
     todo = [i for i in todo if i not in done]
     if a.limit is not None:
         todo = todo[:a.limit]
@@ -245,12 +255,14 @@ def main(argv=None):
     signal.signal(signal.SIGTERM, _sigterm)
     http = Http()
     try:
-        s = run(corpus, todo, a.out, http, chunk=a.chunk, log=lambda m: print(m, flush=True), recent=recent)
+        s = run(corpus, todo, out, http, chunk=a.chunk, log=lambda m: print(m, flush=True),
+                recent=recent, max_minutes=a.max_minutes)
     except KeyboardInterrupt:
         return 130
     print(f"done: fetched {s['fetched']:,} papers ({s['found']:,} known to S2), {s['edges']:,} edges "
           f"({s['edges'] / max(s['fetched'], 1):.2f}/paper), {http.calls} calls, {s['splits']} splits, "
-          f"{s['failed']} failed, {s['elapsed']:.0f} s", flush=True)
+          f"{s['failed']} failed, {s['elapsed']:.0f} s"
+          + (" (time budget reached)" if s.get("stopped_by_time") else ""), flush=True)
     if s["failed"]:  # successful chunks are already written; failed ids are in failed.txt and retried next run
         print(f"{s['failed']:,} ids failed after {TRIES} tries this run; exit 3", file=sys.stderr, flush=True)
         return 3
@@ -366,6 +378,19 @@ def selftest():
         finally:
             Http = real
         assert rc == 3, rc
+        # --max-minutes stops cleanly, checkpoints, and exits 0
+        class Fast:
+            calls = 0
+            def __call__(self, ids):
+                self.calls += 1
+                return [paper(i, []) for i in ids]
+        Http = Fast
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                rc0 = main(["--db", dbp, "--out", os.path.join(out, "m_time"), "--max-minutes", "0"])
+        finally:
+            Http = real
+        assert rc0 == 0, rc0
     print("ok")
     return 0
 

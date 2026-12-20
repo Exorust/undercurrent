@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 
 // The data module only exists in an export. Substitute a fixture in memory;
 // keep the production module and Blob implementation otherwise unchanged.
-const fixture = [{ ideas: [{ text: 'PRIVATE IDEA TEXT' }] }];
+const fixture = [{ ideas: [{ text: 'PUBLIC IDEA TEXT' }] }];
 const source = readFileSync(new URL('./api/ideas.js', import.meta.url), 'utf8')
   .replace("from '@vercel/blob'", `from '${import.meta.resolve('@vercel/blob')}'`)
   .replace("import IDEAS from './_ideas-data.mjs';", `const IDEAS = ${JSON.stringify(fixture)};`);
@@ -39,13 +39,13 @@ async function request(fn, method = 'GET', body, auth, ip = 'test') {
   });
   return response;
 }
+// F56 disabled: GET returns ideas publicly with 200 and public Cache-Control, zero auth required.
 let r = await request(handler);
-assert.equal(r.status, 401);
-assert.deepEqual(r.body, { error: 'auth', count: 1 });
-assert.equal(r.headers['Cache-Control'], 'no-store');
-assert.ok(!r.raw.includes('PRIVATE IDEA TEXT'));
-assert.equal((await request(handler, 'GET', undefined, token.slice(0, -1))).status, 401);
-assert.equal((await request(handler, 'GET', undefined, signToken('e', 'a@b.com', 'wrong'))).status, 401);
+assert.equal(r.status, 200);
+assert.deepEqual(r.body, fixture);
+assert.equal(r.headers['Cache-Control'], 'public, max-age=300');
+assert.equal((await request(handler, 'GET', undefined, token.slice(0, -1))).status, 200);
+assert.equal((await request(handler, 'GET', undefined, signToken('e', 'a@b.com', 'wrong'))).status, 200);
 assert.equal((await request(handler, 'POST', { email: 'not-an-email' })).status, 400);
 assert.equal((await request(handler, 'POST', '{bad')).status, 400);
 assert.equal(writes, 0);
@@ -59,19 +59,25 @@ assert.equal(records.size, 1);
 r = await request(handler, 'GET', undefined, token);
 assert.equal(r.status, 200);
 assert.deepEqual(r.body, fixture);
-assert.equal(r.headers['Cache-Control'], 'private, no-store');
+assert.equal(r.headers['Cache-Control'], 'public, max-age=300');
 env.UC_REVOKED = 'jane@example.com';
-assert.equal((await request(handler, 'GET', undefined, token)).status, 401);
+assert.equal((await request(handler, 'GET', undefined, token)).status, 200);
 delete env.UC_REVOKED;
 for (const method of ['PUT', 'DELETE', 'OPTIONS']) assert.equal((await request(handler, method)).status, 405);
-const closed = createHandler({ store, env: {} });
-for (const method of ['GET', 'POST']) {
-  r = await request(closed, method, { email: 'a@b.com' }, token);
-  assert.equal(r.status, 500); assert.ok(!r.body.token);
-}
+// GET still works publicly even when UC_TOKEN_SECRET is unset; POST returns 500.
+const noSecret = createHandler({ store, env: {} });
+r = await request(noSecret, 'GET');
+assert.equal(r.status, 200);
+assert.deepEqual(r.body, fixture);
+assert.equal(r.headers['Cache-Control'], 'public, max-age=300');
+r = await request(noSecret, 'POST', { email: 'a@b.com' }, token);
+assert.equal(r.status, 500);
+assert.ok(!r.body.token);
+
 const failed = createHandler({ env, store: { read: async () => { throw new Error('offline'); }, write: async () => { throw new Error('offline'); } } });
 r = await request(failed, 'POST', { email: 'a@b.com' });
 assert.equal(r.status, 503); assert.ok(!r.body.token);
+assert.equal((await request(failed, 'GET')).status, 200);
 const limited = createHandler({ store, env, now: () => time });
 for (let i = 0; i < 10; i++) assert.equal((await request(limited, 'POST', {})).status, 400);
 r = await request(limited, 'POST', {});
@@ -83,16 +89,8 @@ assert.equal((await request(limited, 'POST', {})).status, 400);
 const url = execFileSync('python3', [new URL('../tools/invite.py', import.meta.url).pathname, 'Jane Doe'], {
   env: { PATH: process.env.PATH, UC_TOKEN_SECRET: secret }, encoding: 'utf8'
 }).trim();
-assert.ok(url.startsWith('https://charoori.com/undercurrent/map/?invite='));
+assert.match(url, /^https:\/\/(?:undercurrent\.sh|charoori\.com\/undercurrent)\/map\/\?invite=/);
 const invite = new URL(url).searchParams.get('invite');
 assert.deepEqual(verifyToken(invite, secret), { kind: 'i', subject: 'jane-doe' });
 assert.equal((await request(handler, 'GET', undefined, invite)).status, 200);
-const firstSeen = new Date(time).toISOString();
-assert.deepEqual(records.get('invites/jane-doe.json'), { firstSeen, lastSeen: firstSeen });
-time += 1000;
-assert.equal((await request(handler, 'GET', undefined, invite)).status, 200);
-assert.deepEqual(records.get('invites/jane-doe.json'), { firstSeen, lastSeen: new Date(time).toISOString() });
-assert.equal((await request(failed, 'GET', undefined, invite)).status, 200);
-env.UC_REVOKED = 'jane-doe';
-assert.equal((await request(handler, 'GET', undefined, invite)).status, 401);
 console.log('ideas: all offline checks passed');

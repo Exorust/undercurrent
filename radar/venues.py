@@ -6,27 +6,56 @@ from collections import Counter
 VENUES = {
  "NeurIPS": "NeurIPS|NIPS|Neural Information Processing Systems", "ICML": "ICML|International Conference on Machine Learning",
  "ICLR": "ICLR|International Conference on Learning Representations", "CVPR": "CVPR|Computer Vision and Pattern Recognition",
- "ICCV": "ICCV", "ECCV": "ECCV", "WACV": "WACV|Winter Conference on Applications of Computer Vision",
- "ACL": "ACL", "EMNLP": "EMNLP|Empirical Methods in Natural Language Processing", "NAACL": "NAACL", "EACL": "EACL",
- "COLING": "COLING", "COLM": "COLM", "AAAI": "AAAI", "IJCAI": "IJCAI", "AISTATS": "AISTATS", "UAI": "UAI",
+ "ICCV": "ICCV|International Conference on Computer Vision", "ECCV": "ECCV|European Conference on Computer Vision",
+ "WACV": "WACV|Winter Conference on Applications of Computer Vision",
+ "NAACL": "NAACL|North American Chapter of the Association for Computational Linguistics",
+ "EACL": "EACL|European Chapter of the Association for Computational Linguistics",
+ "TACL": "TACL|Transactions of the Association for Computational Linguistics",
+ "ACL": "ACL|Association for Computational Linguistics",
+ "EMNLP": "EMNLP|Empirical Methods in Natural Language Processing",
+ "COLING": "COLING|International Conference on Computational Linguistics",
+ "COLM": "COLM|Conference on Language Modeling",
+ "AAAI": "AAAI|Association for the Advancement of Artificial Intelligence",
+ "IJCAI": "IJCAI|International Joint Conference on Artificial Intelligence",
+ "AISTATS": "AISTATS|Artificial Intelligence and Statistics",
+ "UAI": "UAI|Uncertainty in Artificial Intelligence",
  "COLT": "COLT", "KDD": "KDD|Knowledge Discovery and Data Mining", "WWW": "WWW|The Web Conference|TheWebConf",
- "WSDM": "WSDM", "SIGIR": "SIGIR", "CIKM": "CIKM", "RecSys": "RecSys", "CHI": "CHI", "UIST": "UIST", "CSCW": "CSCW",
- "ICRA": "ICRA", "IROS": "IROS", "CoRL": "CoRL", "RSS": "RSS", "Interspeech": "Interspeech", "ICASSP": "ICASSP",
- "MICCAI": "MICCAI", "SIGGRAPH Asia": "SIGGRAPH Asia", "SIGGRAPH": r"SIGGRAPH(?!\s+Asia)", "ICSE": "ICSE",
- "FSE": "FSE|ESEC/FSE", "ASE": "ASE", "ISSTA": "ISSTA", "PLDI": "PLDI", "POPL": "POPL", "OOPSLA": "OOPSLA",
- "OSDI": "OSDI", "SOSP": "SOSP", "NSDI": "NSDI", "EuroSys": "EuroSys", "ATC": "USENIX ATC|ATC",
- "USENIX Security": "USENIX Security", "CCS": "CCS|ACM CCS", "S&P": r"S&P|IEEE Symposium on Security and Privacy",
- "NDSS": "NDSS", "ISCA": "ISCA", "MICRO": "MICRO", "ASPLOS": "ASPLOS", "HPCA": "HPCA", "MLSys": "MLSys",
+ "WSDM": "WSDM|Web Search and Data Mining", "SIGIR": "SIGIR|Research and Development in Information Retrieval",
+ "CIKM": "CIKM|Information and Knowledge Management", "RecSys": "RecSys|Recommender Systems",
+ "CHI": "CHI|Human Factors in Computing Systems", "UIST": "UIST|User Interface Software and Technology", "CSCW": "CSCW",
+ "ICRA": "ICRA|International Conference on Robotics and Automation",
+ "IROS": "IROS|Intelligent Robots and Systems",
+ "CoRL": "CoRL|Conference on Robot Learning", "RSS": "RSS|Robotics: Science and Systems",
+ "Interspeech": "Interspeech", "ICASSP": "ICASSP|Acoustics, Speech,? and Signal Processing",
+ "MICCAI": "MICCAI|Medical Image Computing and Computer[- ]Assisted Intervention",
+ "SIGGRAPH Asia": "SIGGRAPH Asia", "SIGGRAPH": r"SIGGRAPH(?!\s+Asia)",
+ "ICSE": "ICSE|International Conference on Software Engineering",
+ "FSE": "FSE|ESEC/FSE", "ASE": "ASE", "ISSTA": "ISSTA",
+ "PLDI": "PLDI|Programming Language Design and Implementation", "POPL": "POPL", "OOPSLA": "OOPSLA",
+ "OSDI": "OSDI|Operating Systems Design and Implementation",
+ "SOSP": "SOSP|Symposium on Operating Systems Principles",
+ "NSDI": "NSDI|Networked Systems Design and Implementation", "EuroSys": "EuroSys", "ATC": "USENIX ATC|ATC",
+ "USENIX Security": "USENIX Security", "CCS": "CCS|ACM CCS|Computer and Communications Security",
+ "S&P": r"S&P|IEEE Symposium on Security and Privacy",
+ "NDSS": "NDSS|Network and Distributed System Security",
+ "ISCA": "ISCA", "MICRO": "MICRO", "ASPLOS": "ASPLOS", "HPCA": "HPCA",
+ "MLSys": "MLSys|Machine Learning and Systems",
  "SC": r"SC(?=\s*['’]?\s*(?:20)?\d\d)|Supercomputing", "SIGMOD": "SIGMOD", "VLDB": "VLDB|PVLDB", "ICDE": "ICDE",
- "STOC": "STOC", "FOCS": "FOCS", "SODA": "SODA", "ICALP": "ICALP", "LICS": "LICS", "CAV": "CAV", "TACL": "TACL",
- "TMLR": "TMLR", "JMLR": "JMLR", "TPAMI": "TPAMI|T-PAMI|Transactions on Pattern Analysis and Machine Intelligence",
- "TIP": "TIP|IEEE Transactions on Image Processing", "IJCV": "IJCV", "TNNLS": "TNNLS|T-NNLS|Transactions on Neural Networks and Learning Systems",
+ "STOC": "STOC|Symposium on Theory of Computing", "FOCS": "FOCS|Foundations of Computer Science",
+ "SODA": "SODA|Symposium on Discrete Algorithms", "ICALP": "ICALP", "LICS": "LICS", "CAV": "CAV",
+ "TMLR": "TMLR|Transactions on Machine Learning Research", "JMLR": "JMLR|Journal of Machine Learning Research",
+ "TPAMI": "TPAMI|T-PAMI|Transactions on Pattern Analysis and Machine Intelligence",
+ "TIP": "TIP|IEEE Transactions on Image Processing", "IJCV": "IJCV|International Journal of Computer Vision",
+ "TNNLS": "TNNLS|T-NNLS|Transactions on Neural Networks and Learning Systems",
  "TKDE": "TKDE|Transactions on Knowledge and Data Engineering", "TOG": "TOG|ACM Transactions on Graphics",
  "Nature Machine Intelligence": "Nature Machine Intelligence",
  "Nature": r"(?:published in|accepted (?:at|in|by|to|for publication in)|to appear in|appeared in)\s+(?:the\s+)?Nature(?!\s+[A-Za-z])",
  "Science": r"(?:published in|accepted (?:at|in|by|to|for publication in)|to appear in|appeared in)\s+(?:the\s+)?Science(?!\s+[A-Za-z])",
- "ACM Computing Surveys": "ACM Computing Surveys", "ECAI": "ECAI", "IJCNN": "IJCNN", "ICDM": "ICDM", "ICPR": "ICPR",
- "BMVC": "BMVC", "3DV": "3DV", "ACM MM": "ACM MM|ACMMM|ACM Multimedia", "MobiCom": "MobiCom", "INFOCOM": "INFOCOM",
+ "ACM Computing Surveys": "ACM Computing Surveys",
+ "ECAI": "ECAI|European Conference on Artificial Intelligence",
+ "IJCNN": "IJCNN|International Joint Conference on Neural Networks", "ICDM": "ICDM", "ICPR": "ICPR",
+ "BMVC": "BMVC|British Machine Vision Conference", "3DV": "3DV", "ACM MM": "ACM MM|ACMMM|ACM Multimedia",
+ "MobiCom": "MobiCom", "INFOCOM": "INFOCOM",
  "SIGCOMM": "SIGCOMM", "ISIT": "ISIT", "CDC": "CDC", "ACC": "ACC", "L4DC": "L4DC",
 }
 AMBIG = {"SC", "ATC", "ASE", "FSE", "CDC", "ACC", "RSS", "TOG", "TIP", "UAI", "CCS", "MICRO", "WWW", "CHI", "SODA",
@@ -91,6 +120,43 @@ def _mask_negated(text):
         out.append(text[last:m.start()]); out.append(" " * (end - m.start())); last, neg = end, True
     out.append(text[last:])
     return "".join(out), neg
+
+
+# Preprint repositories and non-selective venues rejected during S2 venue fallback canonicalization (B3).
+_REJECT_S2 = re.compile(
+    r"(?:^|\b)(?:arxiv(?:\.org)?|biorxiv|medrxiv|techrxiv|research\s+square|"
+    r"hal|zenodo|ssrn|osf|researchgate|ieee\s+access)(?:\b|$)",
+    re.I,
+)
+_EXACT_S2 = {
+    "nature": "Nature",
+    "the nature": "Nature",
+    "science": "Science",
+    "the science": "Science",
+}
+
+
+def canonicalize_s2_venue(raw):
+    """Canonicalize a Semantic Scholar venue string into (canonical_venue, kind) or (None, None).
+
+    Rejects preprint servers and IEEE Access, and returns (None, None) for unverified raw strings
+    so unknown venues are never marked kind='accepted' or leaked into top_venues.
+    """
+    if raw is None:
+        return None, None
+    s = re.sub(r"\s+", " ", str(raw)).strip()
+    if not s or _REJECT_S2.search(s):
+        return None, None
+    low = s.lower()
+    if low in _EXACT_S2:
+        return _EXACT_S2[low], "accepted"
+    hits = [(m.start(), -len(m.group(0)), i, n) for i, (n, p) in enumerate(_PATS) for m in [p.search(s)] if m]
+    if not hits:
+        return None, None
+    hits.sort()
+    venue = hits[0][3]
+    kind = "workshop" if re.search(r"work\s*shop", s, re.I) else "accepted"
+    return venue, kind
 
 
 def parse_comment(text):
@@ -201,6 +267,36 @@ EXTRA = [  # (comment, field, expected)
  ("Accepted to ICML 12 pages", "year", None),
 ]
 
+S2_CASES = [  # (raw_s2_venue, canonical_venue, kind)
+ ("Neural Information Processing Systems", "NeurIPS", "accepted"),
+ ("NeurIPS", "NeurIPS", "accepted"),
+ ("NeurIPS 2025 Workshop on Efficient Reasoning", "NeurIPS", "workshop"),
+ ("Conference on Empirical Methods in Natural Language Processing", "EMNLP", "accepted"),
+ ("EMNLP Findings", "EMNLP", "accepted"),
+ ("Annual Meeting of the Association for Computational Linguistics", "ACL", "accepted"),
+ ("North American Chapter of the Association for Computational Linguistics", "NAACL", "accepted"),
+ ("IEEE/RJS International Conference on Intelligent RObots and Systems", "IROS", "accepted"),
+ ("Nature", "Nature", "accepted"),
+ ("Science", "Science", "accepted"),
+ ("bioRxiv", None, None),
+ ("medRxiv", None, None),
+ ("Research Square", None, None),
+ ("HAL", None, None),
+ ("HAL (Le Centre pour la Communication Scientifique Directe)", None, None),
+ ("Zenodo", None, None),
+ ("arXiv.org", None, None),
+ ("ArXiv", None, None),
+ ("SSRN Electronic Journal", None, None),
+ ("OSF Preprints", None, None),
+ ("ResearchGate", None, None),
+ ("TechRxiv", None, None),
+ ("IEEE Access", None, None),
+ ("Journal of Things", None, None),
+ ("Unknown Proceedings 2026", None, None),
+ ("", None, None),
+ (None, None, None),
+]
+
 def selftest():
     for text in ("12 pages. Code: https://github.com/foo/neurips-bench", "Code at https://github.com/x/ICLR2025-baselines"):
         r = parse_comment(text)
@@ -213,6 +309,8 @@ def selftest():
     for text, f, e in EXTRA:
         assert parse_comment(text)[f] == e, (text, f, parse_comment(text))
         n += 1
+    for raw, v, k in S2_CASES:
+        assert canonicalize_s2_venue(raw) == (v, k), (raw, canonicalize_s2_venue(raw), (v, k))
     assert parse_comment(None) == dict(venue=None, kind=None, year=None, code_url=None, pages=None, withdrawn=False)
     assert parse_comment("") ["venue"] is None
     assert len(VENUES) >= 80

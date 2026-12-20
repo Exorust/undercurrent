@@ -9,16 +9,16 @@ paper showed created=2026-11-02), so the submission month is derived from the
 id (YYMM.NNNNN) into `submitted`, and only ids at or after --from's month are
 kept. Raw pages are saved gzipped in data/raw/ so the database can be rebuilt.
 """
-import argparse, gzip, pathlib, re, sys, time, urllib.parse, urllib.request
+import argparse, gzip, re, sys, time, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 import duckdb
+from .paths import data_dir, db_path, raw_dir, work_root
 
 OAI = "https://oaipmh.arxiv.org/oai"
 NS = {"o": "http://www.openarchives.org/OAI/2.0/", "a": "http://arxiv.org/OAI/arXiv/"}
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-DATA, RAW = ROOT / "data", ROOT / "data" / "raw"
-import os
-DB = pathlib.Path(os.environ.get("RADAR_DB", DATA / "radar.duckdb"))  # RADAR_DB lets a test run use a copy
+ROOT = work_root()
+DATA, RAW = data_dir(), raw_dir()
+DB = db_path()  # RADAR_DB / RADAR_ROOT lets a test run use an isolated workspace
 
 SCHEMA = """
 create table if not exists papers (
@@ -81,8 +81,11 @@ def main():
     ap.add_argument("--until", default=None)
     ap.add_argument("--set", default="cs")
     a = ap.parse_args()
-    RAW.mkdir(parents=True, exist_ok=True)
-    con = duckdb.connect(str(DB)); con.execute(SCHEMA)
+    raw = raw_dir()
+    db = db_path()
+    raw.mkdir(parents=True, exist_ok=True)
+    db.parent.mkdir(parents=True, exist_ok=True)
+    con = duckdb.connect(str(db)); con.execute(SCHEMA)
 
     # One request per calendar month of datestamps: a single multi-year `from`
     # never returned its first page (observed 2026-11-04), one month answers in <1s.
@@ -94,14 +97,14 @@ def main():
     while m0 <= stop:
         m1 = (m0.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)
         frm, until = max(m0, start).isoformat(), min(m1, stop).isoformat()
-        if (RAW / f"{a.set}_{frm}_done").exists():  # resumable per month
+        if (raw / f"{a.set}_{frm}_done").exists():  # resumable per month
             m0 = m1 + dt.timedelta(days=1); continue
         q = {"verb": "ListRecords", "metadataPrefix": "arXiv", "set": a.set, "from": frm, "until": until}
         url = f"{OAI}?{urllib.parse.urlencode(q)}"
         page, kept, seen = 0, 0, 0
         while url:
             xml = fetch(url)
-            (RAW / f"{a.set}_{frm}_{page:04d}.xml.gz").write_bytes(gzip.compress(xml))
+            (raw / f"{a.set}_{frm}_{page:04d}.xml.gz").write_bytes(gzip.compress(xml))
             rows, tok, size = parse(xml)
             seen += len(rows)
             rows = [r for r in rows if r[1] and r[1] >= a.frm[:7] + "-01"]
@@ -112,7 +115,7 @@ def main():
             url = f"{OAI}?verb=ListRecords&resumptionToken={urllib.parse.quote(tok)}" if tok else None
             time.sleep(3)  # ponytail: fixed polite delay, arXiv asks ~3s between requests
         kept_total += kept
-        (RAW / f"{a.set}_{frm}_done").touch()
+        (raw / f"{a.set}_{frm}_done").touch()
         print(f"{frm}: {page} pages, seen {seen}, kept {kept} (total {kept_total})", file=sys.stderr, flush=True)
         m0 = m1 + dt.timedelta(days=1)
     n = con.execute("select count(*) from papers").fetchone()[0]

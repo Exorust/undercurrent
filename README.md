@@ -1,11 +1,11 @@
 # undercurrent
 
-A map of every computer-science paper on arXiv since November 2023 (459,249 papers), built to answer two questions:
+A map of every computer-science paper on arXiv since November 2023 (490k+ CS papers, updated regularly), built to answer two questions:
 
-1. **What is arriving?** Which topics and sub-topics are growing faster than computer science as a whole over the last 3, 6 or 12 complete months.
+1. **What is arriving?** Which topics and sub-topics are growing faster than computer science as a whole over the last 3, 6 or 12 complete months (and rolling 28-day updates).
 2. **How do topics connect?** Which pairs of topics share papers whose nearest neighbours sit in both, and what those bridge papers are.
 
-Public snapshot: <https://charoori.com/undercurrent/> — a front page that explains the tool, with the map itself at <https://charoori.com/undercurrent/map/>. Refreshed when a month completes. The map has guided tours (the Tour row in the sidebar; `map/?tour=arriving|connect|compare`).
+Public snapshot: <https://undercurrent.sh/> — a front page that explains the tool, with the map itself at <https://undercurrent.sh/map/> and a free read-only MCP endpoint at <https://undercurrent.sh/api/mcp/>. The map has guided tours (the Tour row in the sidebar; `map/?tour=arriving|connect|compare`).
 
 ## How it works
 

@@ -1,4 +1,4 @@
-"""Static snapshot of the topic workbench for hosting with no server (charoori.com/undercurrent/).
+"""Static snapshot of the topic workbench for hosting with no server (https://undercurrent.sh).
 
 Usage: python -m radar.export [--out site] [--ideas N] [--db data/radar.duckdb]
        python -m radar.export --selftest | --check DIR (F50 size budgets on a finished export)
@@ -14,7 +14,7 @@ import argparse, gzip, json, math, pathlib, re, shutil, sys, tempfile, time
 from collections import Counter
 from datetime import datetime
 import numpy as np
-from . import serve
+from . import paths, serve
 from .serve import S, P, E
 
 WINDOWS = {"3m": 3, "6m": 6, "12m": 12}
@@ -23,7 +23,8 @@ DROP = ("summary", "abstract")
 MIN_INST = 30            # institutions (and countries) with fewer map papers get no row file
 MIN_CITE_LINK = 10       # a citation link needs at least this many cites to be listed
 MAX_CITE_LINKS = 200
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+REPO_ROOT = paths.REPO_ROOT
+ROOT = paths.work_root()
 FILTER_JS = pathlib.Path(__file__).with_name("filter.js")
 KIND_BIT = {"accepted": 1, "workshop": 2, "submitted": 4}
 
@@ -50,6 +51,14 @@ LANDING = pathlib.Path(__file__).with_name("landing.html")
 def static_app(html):
     """app.html as served from site/map/: data lives one level up."""
     return html.replace("<head>", '<head>\n<script>window.UC_STATIC={base:"../data/"}</script>', 1)
+
+
+def analytics(html, up=""):
+    """Vercel Web Analytics tag. Relative src and endpoint; skipped on localhost previews so shot.cjs sees zero 404s."""
+    tag = (f'<script>if(!/^(localhost|127\\.0\\.0\\.1)$/.test(location.hostname))'
+           f'{{var s=document.createElement("script");s.defer=true;s.src="{up}_vercel/insights/script.js";'
+           f's.dataset.endpoint="{up}_vercel/insights";document.head.appendChild(s);}}</script>\n')
+    return html.replace("</head>", tag + "</head>", 1)
 
 
 def cit_bytes(cit):
@@ -112,7 +121,7 @@ def landing_rows(T, L, n=5):
     return {"window": T["window"], "arriving_total": len(arr),   # all arriving sub-topics, before dedupe and the top-n cut
             "growing": [{k: t.get(k) for k in ("c", "label", "growth", "recent", "prior")} for t in grow],
             "arriving": [{"t": {"c": t["c"], "label": t["label"]},
-                          "a": {k: a.get(k) for k in ("label", "growth", "recent")},
+                          "a": {k: a.get(k) for k in ("c", "label", "growth", "recent", "is_new")},
                           "short": short_label(a["label"]), "n_arriving": per[t["c"]]} for a, t in arrive[:n]],
             "links": [{**{k: b.get(k) for k in ("c1", "c2", "status", "growth", "n_bridge", "n_bridge_prior")},
                        "name1": name.get(b["c1"]), "name2": name.get(b["c2"])} for b in bl]}
@@ -169,46 +178,48 @@ def swap(tmp, out):
 
 def agent_assets(w):
     """Ship the read-only MCP function and discovery text inside the atomic export."""
-    mcp = pathlib.Path(__file__).resolve().parent.parent / "mcp"
+    mcp = REPO_ROOT / "mcp"
     for f in sorted((mcp / "api").rglob("*")):
         if f.is_file(): w.put("api/" + f.relative_to(mcp / "api").as_posix(), f.read_bytes())
     w.put("package.json", (mcp / "package.json").read_bytes())
-    w.put("llms.txt", """# undercurrent
+    n_papers = f"{S.n:,} " if getattr(S, "n", None) else ""
+    w.put("llms.txt", f"""# undercurrent
 
-A static map of 459,249 arXiv CS papers with topic growth, arriving sub-topics,
+A static map of {n_papers}arXiv CS papers with topic growth, arriving sub-topics,
 and links supported by bridge papers. Growth adjusts for overall CS growth.
 Windows W = 3m, 6m, 12m cover complete months. Levels L = 0 sub-topic, 1 topic, 2 area.
 
-Map: https://charoori.com/undercurrent/map/
-Project: https://charoori.com/undercurrent/
+Map: https://undercurrent.sh/map/
+Project: https://undercurrent.sh/
 Source: https://github.com/Exorust/undercurrent
-MCP: https://charoori.com/undercurrent/api/mcp/
+MCP: https://undercurrent.sh/api/mcp/
 Free, read-only Streamable HTTP; no authentication. Rate limits may apply.
 Claude Code setup:
-claude mcp add --transport http undercurrent https://charoori.com/undercurrent/api/mcp/
+claude mcp add --transport http undercurrent https://undercurrent.sh/api/mcp/
 Tools: list_topics, get_topic, arriving, links, compare, get_papers, novelty_check.
 Prompt: ideas_between. Abstracts and novelty searches use the live arXiv API.
 
-Data paths below are relative to https://charoori.com/undercurrent/data/.
-meta.json: object with n_points, months, levels, last_complete, and windows;
+Data paths below are relative to https://undercurrent.sh/data/.
+meta.json: object with n_points, months, levels, last_complete, ideas_count, and windows;
 each window records date bounds, prior bounds and CS volume correction.
-labels-L.json: {level, clusters: [{c, label, n, cx, cy, parent, parent_share}]}.
-topics-L-W.json: {window, level, topics: [{c, label, n_total, recent, prior,
-growth, is_new, arriving}]}; arriving entries include sub-topic shares and growth.
-links-L-W.json: {window, level, rule, bridge_links, phrase_links}; bridge entries
+ideas.json: array of precomputed cross-topic merge idea packs (public, no authentication).
+labels-L.json: {{level, clusters: [{{c, label, n, cx, cy, parent, parent_share}}]}}.
+topics-L-W.json: {{window, level, topics: [{{c, label, n_total, recent, prior,
+growth, is_new, arriving}}]}}; arriving entries include sub-topic shares and growth.
+links-L-W.json: {{window, level, rule, bridge_links, phrase_links}}; bridge entries
 include c1, c2, n_bridge, strength, growth, status and prior counts.
 link-index-L-W.json: array of "c1-c2" strings identifying exported pair files.
-link/L-W-c1-c2.json: {window, level, c1, c2, n_bridge, bridges, phrases};
+link/L-W-c1-c2.json: {{window, level, c1, c2, n_bridge, bridges, phrases}};
 bridges contain row, id, title, month, cat, citations and arXiv URL.
-topic/L-W-c.json: {n, months, growth, top_cited, newest, terms, topics};
+topic/L-W-c.json: {{n, months, growth, top_cited, newest, terms, topics}};
 months are counts aligned to meta.months, terms are distinctive terms, topics
 include own_share and nbr_share. Paper lists cover the whole snapshot.
-phrases-W.json: {level, window, phrases}, with rising phrase statistics.
+phrases-W.json: {{level, window, phrases}}, with rising phrase statistics.
 phrase-rows.json: object mapping phrase strings to paper-row arrays.
 papers/k.json: arrays [id, title, month, cat, citations]; k = floor(row/10000),
 with position row % 10000 in each shard.
 centroids-0.bin: little-endian Float32 matrix of level-0 means, n x 768.
-counts-0.json: {n, parent1, parent2}, parallel arrays of counts and majority parents;
+counts-0.json: {{n, parent1, parent2}}, parallel arrays of counts and majority parents;
 parent centroid means use counts as weights.
 Newer files (present only when the source tables exist; every paper shard row has three
 trailing fields [..., venue_idx|null, code_url|null, cit_pct|null]):
@@ -220,13 +231,13 @@ venues.json: array of venue names; venue_idx in the paper shards indexes it, mos
 institutions.json: [[inst_id, name, country, n]] for institutions with 30 or more map papers, n descending.
 inst/<inst_id>.bin: sorted little-endian Uint32 map rows of the papers with that institution.
 country/<CC>.bin: same per country (30 or more papers); countries.json: [[CC, n]].
-topic/L-W-c.json: also signals and signals_all ({venue_share, code_share, cit_median_pct,
-top10_share, top_insts, top_venues}) for the window and for the whole snapshot.
+topic/L-W-c.json: also signals and signals_all ({{venue_share, code_share, cit_median_pct,
+top10_share, top_insts, top_venues}}) for the window and for the whole snapshot.
 topics-L-W.json rows: also venue_share, code_share, cit_median_pct.
 links-L-W.json: bridge entries also n_cites; cite_links lists pairs linked by citations
-({c1, c2, n_cites, n_1to2, n_2to1}) that are not bridge links.
-link/L-W-c1-c2.json: also cites {n_cites, n_1to2, n_2to1, top}, top = up to 30 papers most cited across both orientations of the pair, with summed n.
-meta.json: also extra {comment_share, venue_share, code_share, inst_known_share, n_institutions, n_cite_refs}.
+({{c1, c2, n_cites, n_1to2, n_2to1}}) that are not bridge links.
+link/L-W-c1-c2.json: also cites {{n_cites, n_1to2, n_2to1, top}}, top = up to 30 papers most cited across both orientations of the pair, with summed n.
+meta.json: also extra {{comment_share, venue_share, code_share, inst_known_share, n_institutions, n_cite_refs}}.
 landing.json: window bounds, arriving_total, and five rows per front-page list: growing, arriving, links.
 Arriving growth null means new and sorts first; deep links pin the window to 3, 6, or 12 months.
 """)
@@ -362,6 +373,7 @@ def previous_ideas(out):
 
 
 def idea_assets(w, ideas):
+    w.put("data/ideas.json", dumps(ideas))
     w.put("api/_ideas-data.mjs", "export default " + dumps(ideas) + ";\n")
 
 
@@ -379,16 +391,15 @@ def export(out, n_ideas):
     print("extra tables: " + (", ".join(t for t, h in X.have.items() if h) or "none"), flush=True)
     html = P["app"].read_text()
     assert "<head>" in html, "radar/app.html has no <head>"
-    w.put("index.html", LANDING.read_bytes())
+    w.put("index.html", analytics(LANDING.read_text()).encode())
     for f in ("favicon.svg", "favicon-32.png", "apple-touch-icon.png"):   # real files: data-URI icons do not reach bookmarks or history
         w.put(f, LANDING.with_name(f).read_bytes())
-    w.put("map/index.html", static_app(html))
+    w.put("map/index.html", analytics(static_app(html), "../"))
     if (pathlib.Path(out) / "preview.png").exists():   # written by the weekly job; keep it until the next one
         w.put("preview.png", (pathlib.Path(out) / "preview.png").read_bytes())
     wins = {k: serve.window(win_q(n))["obj"] for k, n in WINDOWS.items()}
     meta = {**call(serve.h_meta), "static": True, "generated": gen, "windows": wins}
     if X.meta: meta["extra"] = X.extra_meta()
-    w.put("data/meta.json", dumps(meta))
     w.put("data/points.bin", P["points"].read_bytes())
     D = "data/"
     if FILTER_JS.exists(): w.put("map/filter.js", FILTER_JS.read_bytes())
@@ -478,12 +489,14 @@ def export(out, n_ideas):
     if landing_in: w.put(f"{D}landing.json", dumps(landing_rows(landing_in["T"], landing_in["L"])))
     agent_assets(w)
     idea_assets(w, ideas)
+    meta["ideas_count"] = len(ideas)
+    w.put(f"{D}meta.json", dumps(meta))
     nf, nb = sum(g[0] for g in w.groups.values()), sum(g[1] for g in w.groups.values())
     w.put(f"{D}manifest.json", dumps({"files": nf + 1, "bytes": nb, "generated": gen, "run_id": S.run_id}))
     cur.close(); S.con.close()
     # keep site/ linked to the Vercel project "undercurrent"; without this `vercel deploy site` creates a new project
     (tmp / ".vercel").mkdir(exist_ok=True)
-    shutil.copy(pathlib.Path(__file__).resolve().parent.parent / "tools" / "vercel-project.json", tmp / ".vercel" / "project.json")
+    shutil.copy(REPO_ROOT / "tools" / "vercel-project.json", tmp / ".vercel" / "project.json")
     swap(tmp, out); shutil.rmtree(scratch, ignore_errors=True)
 
     for g, (cnt, b) in sorted(w.groups.items()):
@@ -503,7 +516,10 @@ def selftest():
     assert len(C.tobytes()) == 3 * 768 * 4
     assert majority(np.array([0, 0, 0, 1, -1]), np.array([2, 2, 1, -1, 0]), 3).tolist() == [2, -1, -1]
     assert static_app("<html><head><title>x</title><head>") == '<html><head>\n<script>window.UC_STATIC={base:"../data/"}</script><title>x</title><head>'
+    a_out = analytics("<head></head>", "../")
+    assert "../_vercel/insights/script.js" in a_out and "localhost|127" in a_out and a_out.endswith("</head>")
     lp = LANDING.read_text()
+    assert "</head>" in lp and "</head>" in pathlib.Path(__file__).with_name("app.html").read_text()
     assert LANDING.exists() and 'href="map/"' in lp and "fetch('data/'" in lp and re.search(r'<meta property="og:image" content="[^"]*preview\.png"', lp)
     assert not any(s in lp for s in ('href="/', 'src="/', "'/data", '"/data')), "landing.html must use relative URLs only"
     assert flag_bytes(6, {0: "accepted", 1: "workshop", 2: "submitted", 3: "other"}, {0: True, 4: True}, {5: True}) == bytes([9, 2, 4, 0, 8, 16])
@@ -512,13 +528,15 @@ def selftest():
     assert np.frombuffer(rows_bin({5, 1, 3}), "<u4").tolist() == [1, 3, 5]
     assert short_label("agents, llm agents, tools, code, math") == "llm agents, tools, code"
     T = {"window": {}, "topics": [{"c": c, "label": f"t{c}", "growth": 1.0 + c, "recent": 300, "prior": 5,
-                                   "arriving": [{"label": f"s{c}", "growth": c, "recent": 50}] * 2} for c in range(8)]}
+                                   "arriving": [{"c": 100 + c, "label": f"s{c}", "growth": c, "recent": 50, "is_new": False}] * 2} for c in range(8)]}
     L = {"bridge_links": [{"c1": i, "c2": i + 1, "status": "ratio", "growth": i, "n_bridge": 10, "n_bridge_prior": 2} for i in range(1, 9)]
          + [{"c1": 0, "c2": 9, "status": "new", "growth": None, "n_bridge": 12, "n_bridge_prior": 0}]}
     lr = landing_rows(T, L)
     assert [x["c"] for x in lr["growing"]] == [7, 6, 5, 4, 3] and [x["t"]["c"] for x in lr["arriving"]] == [7, 6, 5, 4, 3]
-    T["topics"][0]["arriving"] = [{"label": "new", "growth": None, "is_new": True, "recent": 50}] * 2
-    assert landing_rows(T, L)["arriving"][0]["t"]["c"] == 0
+    assert lr["arriving"][0]["a"]["c"] == 107 and lr["arriving"][0]["a"]["is_new"] is False
+    T["topics"][0]["arriving"] = [{"c": 99, "label": "new", "growth": None, "is_new": True, "recent": 50}] * 2
+    lr2 = landing_rows(T, L)
+    assert lr2["arriving"][0]["t"]["c"] == 0 and lr2["arriving"][0]["a"]["c"] == 99 and lr2["arriving"][0]["a"]["is_new"] is True
     assert lr["arriving_total"] == 16, "arriving_total counts before dedupe and truncation"
     assert lr["arriving"][0]["n_arriving"] == 2 and lr["links"][0]["status"] == "new" and len(lr["links"]) == 5 and len(json.dumps(lr)) < 10240
     d = pathlib.Path(tempfile.mkdtemp(prefix="radar-export-selftest-")); out = d / "site"
@@ -526,17 +544,19 @@ def selftest():
     tmp = d / "site.tmp"; tmp.mkdir(); (tmp / "new.txt").write_text("new")
     assert previous_ideas(out) == []
     (out / "data").mkdir()
-    packs = [{"ideas": [{"text": "private fixture"}]}]
+    packs = [{"ideas": [{"text": "public fixture"}]}]
     (out / "data/ideas.json").write_text(json.dumps(packs))
     assert previous_ideas(out) == packs
     idea_assets(Writer(out), [])
-    assert previous_ideas(out) == []  # private module takes precedence
+    assert previous_ideas(out) == []
     idea_assets(Writer(out), packs)
     agent_assets(Writer(tmp))
     idea_assets(Writer(tmp), previous_ideas(out))
     swap(tmp, out)
-    assert previous_ideas(out) == packs and (out / "api/ideas.js").is_file()
-    assert not (out / "data/ideas.json").exists() and "ideas.json" not in (out / "llms.txt").read_text()
+    assert previous_ideas(out) == packs and (out / "api/ideas.js").is_file() and (out / "api/_ideas-data.mjs").is_file()
+    assert (out / "data/ideas.json").is_file() and json.loads((out / "data/ideas.json").read_text()) == packs
+    llms = (out / "llms.txt").read_text()
+    assert "https://undercurrent.sh/api/mcp/" in llms and "charoori.com" not in llms and "ideas.json" in llms
     assert (out / "api/mcp.js").is_file() and (out / "llms.txt").is_file()
     assert (out / "package.json").is_file() and not (out / "node_modules").exists()
     assert (out / "new.txt").read_text() == "new" and not (out / "old.txt").exists() and not tmp.exists() and not (d / "site.old").exists()
@@ -548,14 +568,15 @@ def selftest():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--out", default="site"); ap.add_argument("--ideas", type=int, default=0)
+    ap.add_argument("--out", default=None); ap.add_argument("--ideas", type=int, default=0)
     ap.add_argument("--db"); ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--check", metavar="DIR", help="run the F50 size budgets on an existing export dir and exit")
     a = ap.parse_args()
     if a.selftest: return selftest()
     if a.check: sys.exit(0 if check_dir(a.check) else 1)
-    if a.db: P["db"] = pathlib.Path(a.db)
-    export(pathlib.Path(a.out), a.ideas)
+    P["db"] = pathlib.Path(a.db) if a.db else paths.db_path()
+    P["points"] = paths.points_path()
+    export(pathlib.Path(a.out) if a.out else paths.site_dir(), a.ideas)
 
 
 if __name__ == "__main__":

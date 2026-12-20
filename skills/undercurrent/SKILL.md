@@ -5,16 +5,16 @@ description: "generate research ideas combining two areas of computer science us
 
 # Undercurrent
 
-Undercurrent is a monthly map of 459,249 arXiv computer-science papers,
+Undercurrent is a map of 490k+ arXiv computer-science papers (updated regularly),
 grouped by similarity into areas, topics and sub-topics. Growth is corrected
 for growth in CS as a whole. Bridge papers connect topics through their
-nearest neighbours. The map is https://charoori.com/undercurrent/map/ .
-Use the snapshot's last complete month when reporting dates.
+nearest neighbours. The map is https://undercurrent.sh/map/ .
+Use the snapshot's last complete month (or `as_of_date` when available) when reporting dates.
 
 ## Prefer MCP
 
 If connected, use the read-only server at
-https://charoori.com/undercurrent/api/mcp/ . Inspect tool schemas before calling:
+https://undercurrent.sh/api/mcp/ . Inspect tool schemas before calling:
 
 - `list_topics`: find the two areas and their topic identifiers.
 - `get_topic`: read topic statistics, phrases and paper evidence.
@@ -28,13 +28,13 @@ https://charoori.com/undercurrent/api/mcp/ . Inspect tool schemas before calling
 For Claude Code, connect with:
 
 ```sh
-claude mcp add --transport http undercurrent https://charoori.com/undercurrent/api/mcp/
+claude mcp add --transport http undercurrent https://undercurrent.sh/api/mcp/
 ```
 
 ## Public data fallback
 
 If MCP is not connected, fetch JSON from
-https://charoori.com/undercurrent/data/ . The static export uses the same
+https://undercurrent.sh/data/ . The static export uses the same
 handlers as the local server. Main files in the export layout:
 
 - `meta.json`: snapshot, last complete month, levels, windows and rules.

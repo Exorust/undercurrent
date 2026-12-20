@@ -1,10 +1,10 @@
 # undercurrent MCP
 
-A free, read-only MCP server for the undercurrent map of 459,249 arXiv CS papers. It exposes snapshot topics and bridge papers, with live arXiv abstracts and searches. Rate limits may apply.
+A free, read-only MCP server for the undercurrent map of 490k+ arXiv CS papers (updated regularly). It exposes snapshot topics and bridge papers, with live arXiv abstracts and searches. Rate limits may apply.
 
-Endpoint: https://charoori.com/undercurrent/api/mcp/
+Endpoint: https://undercurrent.sh/api/mcp/
 
-Use the trailing slash. charoori.com answers the no-slash form with a 308 redirect, and some MCP clients do not follow redirects on POST. Both forms work for clients that do follow redirects.
+Use the trailing slash. Some MCP clients do not follow redirects on POST; using `https://undercurrent.sh/api/mcp/` directly avoids redirects. The legacy `https://charoori.com/undercurrent/api/mcp/` proxy remains active during migration so existing installs keep working without POST redirects.
 
 Uses the official MCP SDK with stateless Streamable HTTP. No account or API key is required. Each POST gets a fresh server and transport; snapshot JSON stays cached for ten minutes per warm instance. Set `UC_DATA_BASE` to override the snapshot source, which defaults to `https://undercurrent-five-kappa.vercel.app/data`.
 
@@ -15,14 +15,14 @@ Limits, per warm instance: 60 MCP requests per 10 minutes per IP (over the limit
 Claude Code:
 
 ```sh
-claude mcp add --transport http undercurrent https://charoori.com/undercurrent/api/mcp/
+claude mcp add --transport http undercurrent https://undercurrent.sh/api/mcp/
 ```
 
 Codex, in `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.undercurrent]
-url = "https://charoori.com/undercurrent/api/mcp/"
+url = "https://undercurrent.sh/api/mcp/"
 ```
 
 Cursor, in `.cursor/mcp.json`:
@@ -31,7 +31,7 @@ Cursor, in `.cursor/mcp.json`:
 {
   "mcpServers": {
     "undercurrent": {
-      "url": "https://charoori.com/undercurrent/api/mcp/"
+      "url": "https://undercurrent.sh/api/mcp/"
     }
   }
 }

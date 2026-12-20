@@ -16,13 +16,15 @@ import sys, tempfile, threading, time, urllib.parse
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import duckdb, numpy as np
-from . import harvest
+from . import harvest, paths
 from .merge import IDEA_RULES
 
-ROOT = harvest.ROOT
-P = dict(db=harvest.DB, pid=ROOT / "data/serve.pid", lock=ROOT / "data/run.lock", wb=ROOT / "data/workbench.duckdb",
-         log=ROOT / "data/log/serve.log", app=ROOT / "radar/app.html",
-         points=pathlib.Path(os.environ.get("RADAR_POINTS", ROOT / "report/points.bin")))
+REPO_ROOT = paths.REPO_ROOT
+ROOT = paths.work_root()
+P = dict(db=paths.db_path(), pid=paths.data_dir() / "serve.pid", lock=paths.data_dir() / "run.lock",
+         wb=paths.workbench_path(), log=paths.log_dir() / "serve.log", app=REPO_ROOT / "radar/app.html",
+         points=paths.points_path())
+PIPELINE_TAGS = ("run_all.sh", "weekly.sh", "daily.sh", "monthly.sh")
 CFG = dict(port=8765, fake=os.environ.get("RADAR_LLM_FAKE"), llm_timeout=300, slow=0.0, model="sonnet")
 MAX_BODY = 8 << 20
 BACKTEST_LINE = "top-50 phrases grew 1.5x faster than CS in 36% of cases vs 27% baseline (pooled, 4 cutoffs)"
@@ -97,14 +99,17 @@ def fightin_words(k_s, n_all, n_s, N, alpha0=1000.0):
 
 
 def pid_alive(pidfile, tag):
-    """(alive, pid, why): alive when pidfile names a running process whose command line contains tag."""
+    """(alive, pid, why): alive when pidfile names a running process whose command line contains tag (str or tuple of tags)."""
+    tags = (tag,) if isinstance(tag, str) else tuple(tag)
     try: pid = int(pathlib.Path(pidfile).read_text().split()[0])
     except (FileNotFoundError, ValueError, IndexError): return False, None, "unreadable"
     try: os.kill(pid, 0)
     except ProcessLookupError: return False, pid, f"pid {pid} not running"
     except PermissionError: pass
     cmd = subprocess.run(["ps", "-p", str(pid), "-o", "command="], capture_output=True, text=True).stdout.strip()
-    return (tag in cmd), pid, (None if tag in cmd else f"pid {pid} is {cmd.split()[0].rsplit('/', 1)[-1] if cmd else '?'}, not {tag}")
+    matched = next((t for t in tags if t in cmd), None)
+    label = "|".join(tags)
+    return (matched is not None), pid, (None if matched is not None else f"pid {pid} is {cmd.split()[0].rsplit('/', 1)[-1] if cmd else '?'}, not {label}")
 
 
 assert month_window(35, 6) == (30, 35, 24, 29)    # E = 2026-10 (index 35 from 2023-11): recent 2026-05..10, prior 2025-11..2026-04
@@ -162,6 +167,7 @@ def die(msg): print(msg, file=sys.stderr); sys.exit(1)
 def take_locks():
     """serve.pid (O_EXCL, stale removal) then run.lock check (arch §5.3). Returns the stale-removal note or None."""
     notes, rel = [], lambda p: str(p.relative_to(ROOT)) if str(p).startswith(str(ROOT)) else str(p)
+    P["pid"].parent.mkdir(parents=True, exist_ok=True)
     for _ in range(2):
         try: fd = os.open(P["pid"], os.O_CREAT | os.O_EXCL | os.O_WRONLY); break
         except FileExistsError:
@@ -173,8 +179,8 @@ def take_locks():
     os.write(fd, f"{os.getpid()}\n".encode()); os.close(fd)
     atexit.register(lambda: P["pid"].exists() and P["pid"].read_text().split()[:1] == [str(os.getpid())] and P["pid"].unlink())
     if P["lock"].exists():
-        alive, pid, why = pid_alive(P["lock"], "run_all.sh")
-        if alive: die(f"{rel(P['lock'])} names a running pipeline (pid {pid}, run_all.sh). Wait for it to finish, or delete the file if you are sure it is not running.")
+        alive, pid, why = pid_alive(P["lock"], PIPELINE_TAGS)
+        if alive: die(f"{rel(P['lock'])} names a running pipeline (pid {pid}). Wait for it to finish, or delete the file if you are sure it is not running.")
         print(f"removed stale lock {rel(P['lock'])} ({why})"); notes.append(f"{rel(P['lock'])} ({why})")
         P["lock"].unlink(missing_ok=True)
     return "; ".join(notes) or None
@@ -206,7 +212,7 @@ def load():
     pi = con.execute("select row, id, month, cat, l0, l1, l2 from point_index order by row").fetchnumpy()
     S.n = n = len(pi["row"]); assert (np.asarray(pi["row"]) == np.arange(n)).all(), "point_index.row must be 0..n-1"
     S.ids = np.array(pi["id"].tolist() if hasattr(pi["id"], "tolist") else list(pi["id"]), dtype=str)
-    assert n < 2 or (S.ids[1:] > S.ids[:-1]).all(), "rows must be in arXiv id order"
+    S.id_to_row = {str(pid): i for i, pid in enumerate(S.ids)}
     S.month, S.cat = np.asarray(pi["month"], np.int32), np.asarray(pi["cat"], np.int32)
     S.L = [np.asarray(pi[f"l{k}"], np.int32) for k in range(3)]
     S.Lx = [np.append(l, -1) for l in S.L]          # index n (from a -1 neighbour) maps to "no cluster"
@@ -331,10 +337,9 @@ def lookup(sid):
         row = S.wb.execute("select name, kind, spec, n, run_id from selections where sel_id = ?", [sid]).fetchone()
         ids = [i for i, in S.wb.execute("select id from selection_ids where sel_id = ?", [sid]).fetchall()]
     if not row: raise E(404, "not_found", f"selection {sid} not found (transient selections end when the server restarts)")
-    a = np.array(ids, dtype=str) if ids else np.array([], dtype=str)
-    pos = np.searchsorted(S.ids, a); hit = (pos < S.n) & (S.ids[np.minimum(pos, S.n - 1)] == a)
-    sel = dict(sel_id=sid, rows=np.unique(pos[hit]).astype(np.int64), kind=row[1], spec=json.loads(row[2] or "{}"), name=row[0],
-               n_unembedded=0, saved=True, missing=int(len(a) - hit.sum()), run_id=row[4], n_saved=row[3])
+    found = [S.id_to_row[i] for i in ids if i in S.id_to_row]
+    sel = dict(sel_id=sid, rows=np.unique(np.asarray(found, np.int64)), kind=row[1], spec=json.loads(row[2] or "{}"), name=row[0],
+               n_unembedded=0, saved=True, missing=int(len(ids) - len(found)), run_id=row[4], n_saved=row[3])
     with CACHE_LOCK: CACHE[sid] = sel
     return sel
 
@@ -463,8 +468,8 @@ def h_topics(h, q, body, cur):
             upper = S.parent.get((1, 2), {})
             # ponytail: chain immediate parents; parent_share stays the fine cluster's level-1 share.
             par = {c: (upper[p][0], share) for c, (p, share) in S.parent.get((0, 1), {}).items() if p in upper}
-        # ponytail: both shares use level-0 topic_months; partial months never enter the denominator.
-        total = S.TM[0][:, :S.E + 1].sum(1)
+        # ponytail: both shares use level-0 topic_months up to rt (no future leakage in historical windows, no partial months).
+        total = S.TM[0][:, :rt + 1].sum(1)
         corpus_share = float(r0.sum()) / max(int(total.sum()), 1)
         for c in range(S.k[0]):
             share = float(r0[c]) / max(int(total[c]), 1)
@@ -821,7 +826,7 @@ ID_RE, CC_RE = re.compile(r"I\d+"), re.compile(r"[A-Z]{2}")
 
 
 def h_filterjs(h, q, body, cur):
-    f = ROOT / "radar/filter.js"
+    f = REPO_ROOT / "radar/filter.js"
     if not f.exists(): raise E(404, "not_found", "radar/filter.js is missing")
     h.send_bytes(200, f.read_bytes(), "application/javascript; charset=utf-8", {"Cache-Control": "no-cache"})
 
@@ -882,6 +887,8 @@ ROUTES = {("GET", "/"): h_index, ("GET", "/points.bin"): h_points, ("GET", "/met
           ("POST", "/selections/delete"): h_selections_delete, ("POST", "/ideas"): h_ideas_post, ("GET", "/ideas"): h_ideas_get,
           ("GET", "/fault"): h_fault, ("GET", "/topic"): h_topic, ("GET", "/filter.js"): h_filterjs, ("GET", "/filterdata"): h_filterdata,
           ("GET", "/institutions"): h_institutions, ("GET", "/countries"): h_countries, ("GET", "/rows"): h_rows}
+from . import mcp_local
+mcp_local.sv = sys.modules[__name__]; ROUTES.update(mcp_local.ROUTES)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -911,7 +918,8 @@ class Handler(BaseHTTPRequestHandler):
             if rid and rid != S.run_id: raise E(409, "stale_run", f"the map changed (run {S.run_id}); reload the page")
             body = None
             if method == "POST":
-                if not origin_ok(self.headers.get("Origin"), port): raise E(403, "forbidden", f"POST needs Origin http://localhost:{port}")
+                o = self.headers.get("Origin")   # MCP clients send no Origin; any browser cross-site POST does, and is refused
+                if not (origin_ok(o, port) or (o is None and url.path == "/mcp")): raise E(403, "forbidden", f"POST needs Origin http://localhost:{port}")
                 if not (self.headers.get("Content-Type") or "").startswith("application/json"): raise E(415, "bad_type", "POST body must be application/json")
                 size = int(self.headers.get("Content-Length") or 0)
                 if size > MAX_BODY:
@@ -1069,6 +1077,7 @@ def selftest():
     fake = tmp / "fake.py"; fake.write_text(FAKE); fake.chmod(0o755); CFG.update(fake=str(fake), llm_timeout=3)
     me = tmp / "me.pid"; me.write_text(str(os.getpid()))
     assert pid_alive(me, "radar.serve")[0] and not pid_alive(me, "run_all.sh")[0]
+    assert not pid_alive(me, PIPELINE_TAGS)[0] and pid_alive(me, ("daily.sh", "radar.serve"))[0]
     (tmp / "dead.pid").write_text("999999"); assert pid_alive(tmp / "dead.pid", "radar.serve")[:2] == (False, 999999)
     P["pid"].write_text("999999\n")
     with socket.socket() as s: s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]
@@ -1105,6 +1114,11 @@ def selftest():
         S.TM[0][:, 36] = [1000, 0, 0]   # partial month must not dilute cluster 0's 100% share
         arriving = [a for tp in h_topics(None, {}, None, None)["topics"] for a in tp["arriving"]]
         assert [(a["c"], a["window_share"], a["corpus_share"], a["onset"]) for a in arriving] == [(0, 1.0, 0.4, None)]
+        # B6b: historical window ending at month 30 must not include future months 31..35 in denominator
+        S.TM[0][:, 35] = [1000, 0, 0]
+        arr_hist = [a for tp in h_topics(None, {"from": ym(25), "to": ym(30)}, None, None)["topics"] for a in tp["arriving"]]
+        assert [(a["c"], a["window_share"], a["corpus_share"]) for a in arr_hist] == [(0, 1.0, 0.4)]
+        S.TM[0][:, 35] = 0
         S.parent = {(0, 1): {0: (1, 0.75)}, (1, 2): {1: (0, 0.5)}}
         assert [(tp["c"], a["c"], a["parent_share"]) for tp in h_topics(None, {"level": "2"}, None, None)["topics"]
                 for a in tp["arriving"]] == [(0, 0, 0.75)]
@@ -1251,6 +1265,63 @@ def selftest():
     st, lk = req("/link?level=0&c1=0&c2=2")
     ok(lk["cites"]["n_cites"] == 18 and (lk["cites"]["n_1to2"], lk["cites"]["n_2to1"]) == (9, 9)
        and len(lk["cites"]["top"]) == 30 and lk["cites"]["top"][0]["n"] == 14, "both citation orientations summed, top 30")
+    # local MCP: JSON-RPC without Origin, data tool, aliases, multi-tab & per-command acks
+    rpc = lambda m, p=None, origin=None: req("/mcp", {"jsonrpc": "2.0", "id": 1, "method": m, "params": p or {}}, origin=origin)[1]
+    ok(rpc("initialize")["result"]["serverInfo"]["name"] == "undercurrent-local" and len(rpc("tools/list")["result"]["tools"]) == 10, "/mcp initialize and tools/list")
+    ok(req("/mcp", {"jsonrpc": "2.0", "method": "notifications/initialized"}, origin=None)[0] == 202, "/mcp notification gets 202")
+    ok(req("/mcp", {"jsonrpc": "2.0", "id": 1, "method": "ping"}, origin="https://evil.example")[0] == 403, "/mcp refuses a foreign Origin")
+    call = lambda n, a: json.loads(rpc("tools/call", {"name": n, "arguments": a})["result"]["content"][0]["text"])
+    ok(call("list_topics", {"level": 0, "sort": "papers"})["topics"][0]["label"], "mcp list_topics (sort=papers alias)")
+    ok(call("get_topic", {"level": 0, "id": 1})["c"] == 1 and call("get_topic", {"level": 0, "c": 1})["c"] == 1, "mcp get_topic id/c alias")
+    ok(isinstance(call("links", {"level": 0, "topic_id": 0})["bridge_links"], list), "mcp links topic_id alias")
+    ok("no map page is open" in call("show_topic", {"level": 0, "c": 1})["error"], "mcp drive tool without a page says so")
+    # Legacy poll (no tab_id, done/error)
+    init_poll = req("/ui/poll", {"after": -1, "state": {}})[1]
+    seq, ep = init_poll["seq"], init_poll["epoch"]
+    ok(isinstance(ep, str) and len(ep) == 12, "ui/poll returns server epoch")
+    def page():
+        j = req("/ui/poll", {"after": seq, "state": {}})[1]; c = j["cmds"][0]
+        req("/ui/poll", {"after": -1, "done": c["id"], "state": {"A": {"label": f"topic {c['c']}"}}})
+    th = threading.Thread(target=page); th.start()
+    r = call("show_topic", {"level": 0, "c": 1, "caption": "why"}); th.join()
+    ok(r["ok"] and r["state"]["A"]["label"] == "topic 1", "mcp show_topic legacy poll reaches page and returns state")
+    # Multi-tab routing + per-command acks + stale epoch + id alias
+    s_a = req("/ui/poll", {"tab_id": "tab-a", "after": -1, "state": {"tab": "a"}})[1]["seq"]
+    time.sleep(0.02)
+    s_b = req("/ui/poll", {"tab_id": "tab-b", "after": -1, "state": {"tab": "b"}})[1]["seq"]
+    ok(call("map_state", {})["tab_id"] == "tab-b", "most-recently-active tab wins by default")
+    def page_a():
+        j = req("/ui/poll", {"tab_id": "tab-a", "epoch": ep, "after": s_a, "state": {"tab": "a"}})[1]
+        c = j["cmds"][0]
+        req("/ui/poll", {"tab_id": "tab-a", "epoch": ep, "after": -1, "acks": [{"seq": c["seq"], "ok": True}], "state": {"tab": "a", "got": c["c"]}})
+    th = threading.Thread(target=page_a); th.start()
+    r = call("show_topic", {"level": 0, "id": 2, "tab_id": "tab-a"}); th.join()
+    ok(r["ok"] and r["tab_id"] == "tab-a" and r["state"]["got"] == 2, "mcp multi-tab explicit tab_id + acks + id alias")
+    # Stale epoch poll is reset cleanly without replaying commands
+    stale = req("/ui/poll", {"tab_id": "tab-a", "epoch": "deadbeef0000", "after": 0, "acks": [{"seq": 999, "ok": True}], "state": {}})[1]
+    ok(stale["epoch"] == ep and stale["cmds"] == [] and (ep, 999) not in mcp_local._results, "stale epoch acks ignored and reset")
+    # Expired unclaimed commands (>60s) are pruned and never delivered
+    with mcp_local._cv:
+        mcp_local._seq += 1; exp_seq = mcp_local._seq
+        mcp_local._q.append({"id": exp_seq, "seq": exp_seq, "epoch": ep, "tab_id": "tab-b",
+                             "created": time.time() - 120, "expires": time.time() - 60, "claimed": False,
+                             "wire": {"op": "clear", "id": exp_seq, "seq": exp_seq, "epoch": ep, "tab_id": "tab-b"}})
+    ok(all(c["seq"] != exp_seq for c in mcp_local._pending_for("tab-b", 0, time.time())), "expired unclaimed commands never execute late")
+    # P0.1: append-only out-of-order arXiv id loads and restores saved selections via id_to_row
+    S.con.close()
+    c = duckdb.connect(str(P["db"]))
+    c.execute("insert into papers values ('2311.00000','2023-11-01',null,null,'late delayed paper','x','cs.LG',['cs.LG'],[],'2026-11-05')")
+    c.execute("insert into embeddings select '2311.00000', vec from embeddings limit 1")
+    c.execute("insert into s2_meta values ('2311.00000',null,5,0,null,now())")
+    c.execute("insert into point_index values (90, '2311.00000', 0, 0, 0, 0, 0, 0.0, 0.0)")
+    c.execute("insert into knn select 90, nbr, rank, dist from knn where row = 0")
+    c.close(); load()
+    ok(S.n == 91 and S.id_to_row["2311.00000"] == 90, "P0.1 out-of-order appended row loads cleanly via id_to_row")
+    st, late_sel = req("/select", {"rows": [90]})
+    ok(st == 200 and req("/selections", {"sel_id": late_sel["sel_id"], "name": "late"})[0] == 200, "save out-of-order selection")
+    with CACHE_LOCK: CACHE.clear()
+    st, restored = req("/select", {"sel_id": late_sel["sel_id"]})
+    ok(st == 200 and restored["rows"] == [90] and restored["missing"] == 0, "P0.1 saved selection restores out-of-order id via id_to_row")
     srv.shutdown(); srv.server_close(); S.wb.close(); S.con.close()
     import shutil; shutil.rmtree(tmp, ignore_errors=True)
     print(f"ok ({time.time() - t0:.1f} s)")

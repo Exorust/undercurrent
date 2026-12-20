@@ -7,9 +7,36 @@ and prints terms where HN mentions rose before the paper count did.
 """
 import argparse, datetime as dt, json, sys, time, urllib.parse, urllib.request
 import duckdb
-from .harvest import DB
+from .paths import db_path
 
 SCHEMA = "create table if not exists hn_counts (term text, ym text, n int, primary key(term, ym));"
+
+
+def live_s3_terms(con, top):
+    """Return top live S3 phrases from the latest live run_date (never polluted by backtest run_tags)."""
+    return [r[0] for r in con.execute(
+        "select key from signals where signal='S3' and run_tag='live' "
+        "and run_date=(select max(run_date) from signals where signal='S3' and run_tag='live') "
+        "order by score desc limit ?",
+        [top],
+    ).fetchall()]
+
+
+def selftest():
+    con = duckdb.connect()
+    con.execute("create table signals (run_date date, signal text, key text, score double, run_tag text)")
+    con.executemany("insert into signals values (?,?,?,?,?)", [
+        ("2026-12-19", "S3", "live term a", 10.0, "live"),
+        ("2026-12-19", "S3", "live term b", 8.0, "live"),
+        ("2026-12-19", "S3", "backtest dup", 99.0, "2025-07-01"),
+        ("2026-12-19", "S3", "backtest dup", 98.0, "2025-10-01"),
+        ("2026-12-20", "S3", "newer backtest only", 120.0, "2025-10-01"),
+        ("2026-12-18", "S3", "stale live term", 50.0, "live"),
+    ])
+    got = live_s3_terms(con, 10)
+    assert got == ["live term a", "live term b"], got
+    con.close()
+    print("ok")
 
 
 def hn_count(term, a, b):
@@ -25,10 +52,14 @@ def hn_count(term, a, b):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--top", type=int, default=40); ap.add_argument("--months", type=int, default=24)
+    ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
-    con = duckdb.connect(str(DB)); con.execute(SCHEMA)
-    terms = [r[0] for r in con.execute(
-        "select key from signals where signal='S3' and run_date=(select max(run_date) from signals) order by score desc limit ?", [a.top]).fetchall()]
+    if a.selftest:
+        return selftest()
+    db = db_path()
+    db.parent.mkdir(parents=True, exist_ok=True)
+    con = duckdb.connect(str(db)); con.execute(SCHEMA)
+    terms = live_s3_terms(con, a.top)
     today = dt.date.today().replace(day=1)
     months = []
     m = today

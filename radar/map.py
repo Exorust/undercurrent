@@ -19,7 +19,8 @@ never the 2-D coordinates written here (UMAP distorts).
 """
 import argparse, datetime, json, os, pathlib, random, struct, sys
 import duckdb, numpy as np, pandas as pd
-from .harvest import DB, ROOT, fetch_vecs
+from .harvest import fetch_vecs
+from .paths import db_path, points_path, report_dir, work_root
 
 SCHEMA = """
 create table if not exists topics (level int, cluster int, label text, n int, cx double, cy double, primary key(level, cluster));
@@ -151,7 +152,7 @@ def selftest():
 
 
 def check_knn(seed, gate):
-    con = duckdb.connect(str(DB))
+    con = duckdb.connect(str(db_path()))
     run_id, n = con.execute("select run_id, n_points from map_meta order by created desc limit 1").fetchall()[0]
     _, V = fetch_vecs(con, "select p.row, e.vec from point_index p join embeddings e using(id) order by p.row")
     assert len(V) == n, f"point_index has {len(V)} embedded rows, map_meta says {n}; rerun radar.map"
@@ -199,7 +200,7 @@ def llm_names(texts, labels, tfidf, model="sonnet", per_call=25):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", type=int, default=None, help="random subset of embedded papers")
-    ap.add_argument("--out", default=str(ROOT / "report" / "map.html"))
+    ap.add_argument("--out", default=None)
     ap.add_argument("--llm-labels", action="store_true", help="LLM-written names for the coarse and medium levels")
     ap.add_argument("--check-knn", action="store_true", help="kNN precision gate on the stored graph; exit 1 below --gate")
     ap.add_argument("--seed", type=int, default=0, help="sample seed for --check-knn")
@@ -209,7 +210,9 @@ def main():
     if a.selftest: return selftest()
     if a.check_knn: return check_knn(a.seed, a.gate)
     import umap, hdbscan, datamapplot, pynndescent
-    con = duckdb.connect(str(DB)); con.execute(SCHEMA)
+    db = db_path()
+    db.parent.mkdir(parents=True, exist_ok=True)
+    con = duckdb.connect(str(db)); con.execute(SCHEMA)
     q = "select p.id, p.title, p.submitted, p.primary_cat, e.vec from papers p join embeddings e using(id)"
     if a.sample: q = f"select * from ({q}) using sample reservoir({a.sample} rows) repeatable (42)"
     df, V = fetch_vecs(con, f"select * from ({q}) order by id")  # row = position in arXiv id order (arch §3)
@@ -282,11 +285,11 @@ def main():
     con.execute("commit")
     print(f"run id {run_id}: wrote point_index ({n}), knn ({len(kn)}), knn_exact_sample ({len(ke)}), map_meta", file=sys.stderr, flush=True)
 
-    out_bin = ROOT / "report" / "points.bin"; out_bin.parent.mkdir(exist_ok=True)
+    out_bin = points_path(); out_bin.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_bin.with_suffix(".bin.tmp")
     tmp.write_bytes(encode_points(xy, month, [labels[0], labels[1], labels[2]], cat, m0.year * 100 + m0.month, len(months), len(cats), run_unix))
     os.replace(tmp, out_bin)
-    (ROOT / "report" / "points.ids").unlink(missing_ok=True)  # dropped by the design (amendment 5); never serve a stale one
+    (out_bin.parent / "points.ids").unlink(missing_ok=True)  # dropped by the design (amendment 5); never serve a stale one
     print(f"wrote {out_bin} ({out_bin.stat().st_size / 1e6:.2f} MB)", file=sys.stderr, flush=True)
 
     hover = (df.title + " [" + df.primary_cat + ", " + sub.dt.strftime("%Y-%m") + "] arXiv:" + df.id).values
@@ -296,9 +299,10 @@ def main():
         sub_title=f"{n:,} papers, {sub.min():%Y-%m} to {sub.max():%Y-%m}",
         histogram_data=sub, histogram_n_bins=sub.nunique(), histogram_settings={"histogram_title": "submitted"},
         enable_search=True, darkmode=True, inline_data=True)
-    pathlib.Path(a.out).parent.mkdir(exist_ok=True)
-    plot.save(a.out)
-    print(f"done: {a.out} ({pathlib.Path(a.out).stat().st_size / 1e6:.0f} MB)")
+    out_html = pathlib.Path(a.out) if a.out else (report_dir() / "map.html")
+    out_html.parent.mkdir(parents=True, exist_ok=True)
+    plot.save(str(out_html))
+    print(f"done: {out_html} ({out_html.stat().st_size / 1e6:.0f} MB)")
 
 
 if __name__ == "__main__":

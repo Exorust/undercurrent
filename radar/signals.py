@@ -12,7 +12,7 @@ import argparse, collections, re, sys
 import duckdb, numpy as np, pandas as pd
 from scipy import sparse
 from sklearn.feature_extraction.text import CountVectorizer
-from .harvest import DB
+from .paths import db_path
 
 SCHEMA = """
 create table if not exists signals (
@@ -23,17 +23,83 @@ CUTOFF = None  # set by --cutoff for backtests: ignore papers submitted on/after
 # arXiv lists these as the same category under two names
 ALIAS = {"math.IT": "cs.IT", "math.NA": "cs.NA", "eess.SY": "cs.SY", "stat.TH": "math.ST", "math.MP": "math-ph", "q-fin.EC": "econ.GN"}
 # Product and model names are not fields, and in the backtest they faded ("openai o1", "deepseek r1").
-# ponytail: hand list plus "any token with a digit" (o1, gpt-4o, qwen3); extend the list when a name gets through.
 NAMES = set("openai gpt chatgpt deepseek gemini claude llama qwen grok mistral anthropic copilot sora deepmind nvidia kimi glm phi gemma".split())
-KW = dict(ngram_range=(2, 4), stop_words="english", binary=True, lowercase=True, token_pattern=r"(?u)\b[a-zA-Z][a-zA-Z0-9\-]+\b")
+# Technical digit tokens kept despite the blanket digit filter (B5).
+DIGIT_WHITELIST = frozenset("3d 4d fp8 fp4 int4 int8 sim2real v2 v3 gpt4 r1".split())
+# Rhetorical / prose-style verbs and discourse fillers that leak non-topical phrases into S3 (B5).
+# Checked against whitespace-separated tokens so gerunds/nouns (learning, reading, failure, performance)
+# and hyphenated compounds (read-only) are preserved while prose fragments ("does better", "accuracy hides",
+# "models read", "falls short", "remains unclear") are excluded.
+RHETORICAL_WORDS = frozenset((
+    "does", "did", "doing", "better", "worse",
+    "hide", "hides", "reveal", "reveals", "show", "shows",
+    "suggest", "suggests", "demonstrate", "demonstrates", "indicate", "indicates",
+    "remain", "remains", "prove", "proves", "make", "makes", "takes",
+    "fall", "falls", "gives", "gets", "goes",
+    "works", "perform", "performs", "fail", "fails",
+    "improve", "improves", "reduce", "reduces", "increase", "increases",
+    "achieve", "achieves", "outperform", "outperforms",
+    "enable", "enables", "allow", "allows", "help", "helps",
+    "need", "needs", "require", "requires", "uses",
+    "suffer", "suffers", "struggle", "struggles", "lack", "lacks",
+    "miss", "misses", "matter", "matters", "breaks",
+    "read", "reads", "writes", "say", "says", "think", "thinks",
+    "know", "knows", "learn", "learns", "see", "sees", "look", "looks",
+    "really", "actually", "simply",
+))
+_STEM_KEEP = frozenset((
+    "series", "species", "analysis", "synthesis", "hypothesis", "basis",
+    "axis", "corpus", "status", "bias", "canvas", "focus", "radius", "calculus",
+))
+KW = dict(
+    ngram_range=(2, 4),
+    stop_words="english",
+    binary=True,
+    lowercase=True,
+    token_pattern=r"(?u)\b(?=[a-zA-Z0-9\-]*[a-zA-Z])[a-zA-Z0-9][a-zA-Z0-9\-]+\b",
+)
 
 
 def stem(w):
-    """Merge plural and singular: models/model, harnesses/harness. ponytail: not a real stemmer, policies/policy stay apart."""
-    return re.sub(r"(?<=ss)es$|(?<=[^s])s$", "", w)
+    """Merge common English plurals: models/model, harnesses/harness, policies/policy."""
+    if len(w) <= 3 or w in _STEM_KEEP:
+        return w
+    if re.search(r"[^aeiou]ies$", w):
+        return w[:-3] + "y"
+    if re.search(r"(?:ss|sh|ch|x)es$", w):
+        return w[:-2]
+    if w.endswith("s") and not w.endswith(("ss", "us", "is")):
+        return w[:-1]
+    return w
 
 
-assert [stem(w) for w in "harnesses harness models architectures process".split()] == "harness harness model architecture process".split()
+def _bad_token(t):
+    if t in DIGIT_WHITELIST:
+        return False
+    if t in NAMES:
+        return True
+    if any(ch.isdigit() for ch in t):
+        parts = [p for p in t.split("-") if p]
+        if len(parts) <= 1:
+            return True
+        return any(p in NAMES or (any(ch.isdigit() for ch in p) and p not in DIGIT_WHITELIST) for p in parts)
+    return False
+
+
+def has_repeated_stem(phrase):
+    """True for stuttered n-grams repeating a word stem (e.g. 'vision-language-action models vision-language-action')."""
+    stems = [stem(w) for w in re.split(r"[\s\-]+", phrase.lower()) if w]
+    return len(stems) != len(set(stems))
+
+
+def is_rhetorical(phrase):
+    """True for prose/rhetorical phrases ('does better', 'accuracy hides', 'models read')."""
+    toks = phrase.lower().split()
+    return not toks or any(t in RHETORICAL_WORDS for t in toks)
+
+
+assert [stem(w) for w in "harnesses harness models architectures process policies policy trajectories series".split()] == \
+    "harness harness model architecture process policy policy trajectory series".split()
 
 
 def papers_sql(cols):
@@ -71,13 +137,13 @@ def pair_rows(bm, recent, prior, min_recent=30):
     """The S2 flag rule. Returns (rows, {pair: recent count} for every pair with at least min_recent papers).
     min_recent is 30 because smaller pairs mostly fell back in the backtest (BACKTEST.md)."""
     (nr, cr), (np_, cp) = pair_window(bm, recent), pair_window(bm, prior)
-    vol = nr / max(np_, 1)  # overall volume change; a pair must beat this
+    vol = max(nr / max(np_, 1), 1e-9)  # overall volume change; a pair must beat this
     rows = []
     for pair, r in cr.items():
         p = cp.get(pair, 0)
         exp = p * vol
-        g = (r + 1) / (exp + 1)
-        z = (r - exp) / np.sqrt(r + exp + 1)  # rough Poisson significance of the increase
+        g = ((r + 1) / (p + 1)) / vol
+        z = (r - exp) / np.sqrt(r + (vol ** 2) * p + 1)  # Poisson significance with Var(R - vol*P) = r + vol^2 * p
         if r < min_recent or g < 1.3 or z < 2: continue
         rows.append(("S2", "+".join(pair), r, p, float(g), None, None, None, float(z * np.log(g))))
     return rows, {"+".join(k): v for k, v in cr.items() if v >= min_recent}
@@ -94,10 +160,10 @@ PAPER_COLS = "strftime(submitted, '%Y-%m') ym, title, title || '. ' || abstract 
 
 def candidate_vocab(df=None, recent=None, min_recent=30):
     """The phrase vocabulary of S3: 2-4-grams seen twice in a 10k-paper chunk of the recent window, kept when at least
-    min_recent recent papers use them and they hold no product name. Sorted list. Shared with links.py (paper_terms).
-    With no arguments it reads the live 6-month window from the database (read-only)."""
+    min_recent recent papers use them, holding no banned product name, no repeated-stem stutter, and not rhetorical.
+    Sorted list. Shared with links.py (paper_terms). With no arguments reads the live 6-month window read-only."""
     if df is None:
-        con = duckdb.connect(str(DB), read_only=True)
+        con = duckdb.connect(str(db_path()), read_only=True)
         df = con.execute(papers_sql(PAPER_COLS)).df(); recent = windows(con, 6)[0]; con.close()
     # Memory: fitting 2-4-grams on all docs at once builds tens of millions of strings.
     # Find candidates in 10k-doc chunks of the recent window (seen twice in a chunk), then count only those.
@@ -108,25 +174,27 @@ def candidate_vocab(df=None, recent=None, min_recent=30):
     vec = CountVectorizer(vocabulary=sorted(cand), **KW)
     rc = np.asarray(vec.transform(rec_txt).sum(0)).ravel()
     names = vec.get_feature_names_out()
-    named = np.array([any(t in NAMES or any(ch.isdigit() for ch in t) for t in k.split()) for k in names], dtype=bool)
-    return [str(k) for k in names[(rc >= min_recent) & ~named]]
+    drop = np.array([
+        any(_bad_token(t) for t in k.split()) or has_repeated_stem(k) or is_rhetorical(k)
+        for k in names
+    ], dtype=bool)
+    return [str(k) for k in names[(rc >= min_recent) & ~drop]]
 
 
-def _old_inline_vocab(df, recent, min_recent):  # the pre-extraction code, kept only for the self-check below
-    ym = df.ym.values; rec_mask = np.isin(ym, recent); rec_txt = df.txt.values[rec_mask]; cand = set()
-    for i in range(0, len(rec_txt), 10000):
-        cand.update(CountVectorizer(min_df=2, **KW).fit(rec_txt[i:i + 10000]).vocabulary_)
-    vec = CountVectorizer(vocabulary=sorted(cand), **KW); X = vec.transform(df.txt)
-    rc = np.asarray(X[rec_mask].sum(0)).ravel(); names = vec.get_feature_names_out()
-    named = np.array([any(t in NAMES or any(ch.isdigit() for ch in t) for t in k.split()) for k in names])
-    return list(np.array(names)[np.where((rc >= min_recent) & ~named)[0]])
-
-
-_toy = pd.DataFrame({"ym": ["2026-10"] * 30 + ["2025-01"] * 10,
-                     "txt": [f"world action models for robot {i % 3}. gpt4 agent harness rocks" for i in range(30)]
-                            + ["world action models old paper"] * 10})
-assert candidate_vocab(_toy, ["2026-10"], 5) == _old_inline_vocab(_toy, ["2026-10"], 5) and "world action models" in candidate_vocab(_toy, ["2026-10"], 5)
-del _toy
+_toy = pd.DataFrame({
+    "ym": ["2026-10"] * 30 + ["2025-01"] * 10,
+    "txt": [
+        f"world action models for 3d gaussian splatting with fp8 quantization and sim2real transfer. "
+        f"qwen3 does better. accuracy hides. models read. vision-language-action models vision-language-action {i % 3}"
+        for i in range(30)
+    ] + ["world action models old paper"] * 10,
+})
+_toy_vocab = candidate_vocab(_toy, ["2026-10"], 5)
+assert "world action models" in _toy_vocab and "3d gaussian splatting" in _toy_vocab
+assert "fp8 quantization" in _toy_vocab and "sim2real transfer" in _toy_vocab
+assert not any("qwen3" in k or "does better" in k or "accuracy hides" in k or "models read" in k for k in _toy_vocab), _toy_vocab
+assert not any(has_repeated_stem(k) for k in _toy_vocab), _toy_vocab
+del _toy, _toy_vocab
 
 
 def terms(con, months, min_recent=30):
@@ -171,9 +239,10 @@ def terms(con, months, min_recent=30):
 
     # ponytail: breadth = distinct first-author surnames, cheap proxy for independent groups; affiliations if arXiv ever ships them
     surname = df.a1.fillna("").map(lambda s: s.split()[-1].lower() if s else "").values
+    vol = max(vol, 1e-9)
     exp = pcount * vol
-    g_all = (rcount + 1) / (exp + 1)
-    z_all = (rcount - exp) / np.sqrt(rcount + exp + 1)  # rough Poisson significance of the rise
+    g_all = ((rcount + 1) / (pcount + 1)) / vol
+    z_all = (rcount - exp) / np.sqrt(rcount + (vol ** 2) * pcount + 1)  # Poisson significance with Var(R - vol*P) = r + vol^2 * p
     rows = []
     txt = df.txt.values; plain = {}
     stop = CountVectorizer(stop_words="english").get_stop_words()
@@ -194,7 +263,12 @@ def terms(con, months, min_recent=30):
         if not by_stem: return None
         st, c = by_stem.most_common(1)[0]
         w = max((w for w in words if stem(w) == st), key=words.get)
-        ok = c >= 0.6 * sum(words.values()) and w not in stop and re.fullmatch(r"[a-z][a-z0-9\-]+", w)
+        ok = (
+            c >= 0.6 * sum(words.values())
+            and w not in stop
+            and not _bad_token(w)
+            and (w in DIGIT_WHITELIST or bool(re.fullmatch(r"[a-z][a-z0-9\-]+", w)))
+        )
         return (w, c / sum(words.values())) if ok else None
     for j in np.where((g_all >= 1.5) & (z_all >= 3) & (title_n >= 3) & (title_n >= 0.05 * rcount) & (kl >= 0.5))[0]:
         docs = X[:, j].nonzero()[0]
@@ -209,8 +283,11 @@ def terms(con, months, min_recent=30):
         if lit < 0.5: continue
         # Fragments: "frozen language" is nearly always followed by "model(s)", so the real phrase is the longer one.
         # Counts are scaled by the share of occurrences that have the extension (an approximation, not a recount).
-        if (d := dominant(nxt)): key, share = f"{key} {d[0]}", share * d[1]
-        if (d := dominant(prv)): key, share = f"{d[0]} {key}", share * d[1]
+        if (d := dominant(nxt)) and not has_repeated_stem(f"{key} {d[0]}"):
+            key, share = f"{key} {d[0]}", share * d[1]
+        if (d := dominant(prv)) and not has_repeated_stem(f"{d[0]} {key}"):
+            key, share = f"{d[0]} {key}", share * d[1]
+        if has_repeated_stem(key) or is_rhetorical(key): continue
         age_bonus = 1.5 if first[j] >= prior[-1] else 1.0  # first seen inside the two comparison windows
         score = z_all[j] * np.log(g_all[j]) * age_bonus * (1.0 + max(accel[j], 0) / 10)
         rows.append(("S3", key, int(rcount[j] * share), int(pcount[j] * share), float(g_all[j]), f"{first[j]}-01", breadth, float(accel[j]), float(score)))
@@ -222,13 +299,48 @@ def terms(con, months, min_recent=30):
     return rows
 
 
+def selftest():
+    # Unified growth & Poisson SE (vol^2 * p)
+    bm = {
+        "2026-01": (100, collections.Counter({("cs.AI", "cs.RO"): 10})),
+        "2026-02": (200, collections.Counter({("cs.AI", "cs.RO"): 40})),
+    }
+    rows, _ = pair_rows(bm, ["2026-02"], ["2026-01"], min_recent=30)
+    assert len(rows) == 1
+    _, key, r, p, g, _, _, _, score = rows[0]
+    vol = 200 / 100
+    exp_g = ((40 + 1) / (10 + 1)) / vol
+    exp_z = (40 - 10 * vol) / np.sqrt(40 + (vol ** 2) * 10 + 1)
+    assert key == "cs.AI+cs.RO" and abs(g - exp_g) < 1e-12 and abs(score - exp_z * np.log(exp_g)) < 1e-12, rows[0]
+    # Stemmer -ies/-y
+    assert stem("policies") == "policy" and stem("policy") == "policy"
+    assert stem("trajectories") == "trajectory" and stem("series") == "series"
+    # Whitelisted technical digit tokens vs product names
+    for tok in ("3d", "4d", "fp8", "fp4", "int4", "int8", "sim2real", "v2", "v3", "gpt4", "r1"):
+        assert not _bad_token(tok), tok
+    for tok in ("qwen3", "o1", "gpt-4o", "openai", "claude"):
+        assert _bad_token(tok), tok
+    # Rhetorical filter & stutter filter
+    assert is_rhetorical("does better") and is_rhetorical("accuracy hides") and is_rhetorical("models read")
+    assert not is_rhetorical("world action models") and not is_rhetorical("3d gaussian splatting")
+    assert has_repeated_stem("vision-language-action models vision-language-action")
+    assert has_repeated_stem("robot policies policy")
+    assert not has_repeated_stem("world action models")
+    print("ok")
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--months", type=int, default=6); ap.add_argument("--top", type=int, default=30)
     ap.add_argument("--cutoff", default=None, help="backtest: only use papers submitted before this date (YYYY-MM-DD)")
+    ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
+    if a.selftest:
+        return selftest()
     global CUTOFF; CUTOFF = a.cutoff
     run_tag = a.cutoff or "live"
-    con = duckdb.connect(str(DB)); con.execute(SCHEMA)
+    db = db_path()
+    db.parent.mkdir(parents=True, exist_ok=True)
+    con = duckdb.connect(str(db)); con.execute(SCHEMA)
     out = []
     for name, fn in (("S2", convergence), ("S3", terms)):
         rows = fn(con, a.months)

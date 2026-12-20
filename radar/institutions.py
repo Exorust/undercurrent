@@ -11,8 +11,9 @@ OpenAlex). Resumable; stops cleanly when credits fall under 500.
 import argparse, os, re, signal, sys, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from datetime import date, timedelta
+from .paths import REPO_ROOT, db_path, raw_dir, work_root
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = str(work_root())
 BASE = "https://api.openalex.org"
 UA = "undercurrent/0.1 (+https://charoori.com/undercurrent/)"
 SEL = "id,doi,locations,authorships"
@@ -29,12 +30,16 @@ _lock = threading.Lock()
 def load_key():
     k = os.environ.get("OPENALEX_KEY")
     if not k:
-        p = os.path.join(ROOT, ".env")
-        if os.path.exists(p):
-            for line in open(p):
-                m = re.match(r"\s*(?:export\s+)?OPENALEX_KEY\s*=\s*(.*)", line)
-                if m:
-                    k = m.group(1).strip().strip("'\"")
+        for base in (work_root(), REPO_ROOT):
+            p = base / ".env"
+            if p.exists():
+                for line in open(p):
+                    m = re.match(r"\s*(?:export\s+)?OPENALEX_KEY\s*=\s*(.*)", line)
+                    if m:
+                        k = m.group(1).strip().strip("'\"")
+                        break
+            if k:
+                break
     return k or None
 
 
@@ -379,8 +384,8 @@ def selftest():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--db", default=os.path.join(ROOT, "data/radar.duckdb"))
-    ap.add_argument("--out", default=os.path.join(ROOT, "data/raw/openalex"))
+    ap.add_argument("--db", default=None)
+    ap.add_argument("--out", default=None)
     ap.add_argument("--limit", type=int)
     ap.add_argument("--since")
     ap.add_argument("--selftest", action="store_true")
@@ -388,6 +393,8 @@ def main():
     a = ap.parse_args()
     if a.selftest:
         return selftest()
+    db = a.db or str(db_path())
+    out = a.out or str(raw_dir() / "openalex")
     key = load_key()
     if not key:
         print("OPENALEX_KEY not set (environment or ~/myproj/field-radar/.env)", file=sys.stderr)
@@ -395,10 +402,10 @@ def main():
     _session()
     for s in (signal.SIGTERM, signal.SIGINT):
         signal.signal(s, lambda *_: STOP.set())
-    os.makedirs(a.out, exist_ok=True)
-    ids = read_ids(a.db, a.since, a.limit, done_ids(a.out, a.retry_notfound)[0])
+    os.makedirs(out, exist_ok=True)
+    ids = read_ids(db, a.since, a.limit, done_ids(out, a.retry_notfound)[0])
     t0 = time.time()
-    run(ids, a.out, key, retry_notfound=a.retry_notfound)
+    run(ids, out, key, retry_notfound=a.retry_notfound)
     print(f"credits used this run: {STATE['used']:.0f}, seconds: {time.time() - t0:.0f}")
     if RUN_FAILED[0] and not BUDGET.is_set():
         print(f"{RUN_FAILED[0]} ids failed after retries this run (listed in failed.txt); exit 3", file=sys.stderr)

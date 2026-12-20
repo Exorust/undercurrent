@@ -8,8 +8,8 @@
 :root{color-scheme:light;--color-page:#ffffff;--color-surface:#ffffff;--color-side:#f7f7f5;--color-hover:#efefed;--color-selected:#e9e9e6;--color-hair:#e6e5e1;--color-text:#1c1c1c;--color-secondary:#5f5f5f;--color-muted:#636363;--color-a:#1c1c1c;--color-b:#1c1c1c;--color-g1:#2c5f9e;--color-g2:#6c93c3;--color-g3:#a9bcd4;--color-g4:#a6a6a6;--color-g5:#e5b183;--color-g6:#df8743;--color-g7:#c4501b;--color-nodata:#d9d9d6;--color-bg:#ffffff;--color-tile:#ffffff;--color-well:#f3f3f1;--color-solid:#ffffff;--color-pop:#ffffff;--color-map:#ffffff;--color-border:#e6e5e1;--color-btn:#ffffff;--color-sel:#e9e9e6;--color-green:#1c1c1c;--color-green-dk:#5f5f5f;--color-orange:#1c1c1c;--color-orange-tint:#e9e9e6;--color-a-map:#1c1c1c;--color-panel:#ffffff;--color-divider:#efefed;--color-tint:#f3f3f1;--color-error:#fff1f0;--color-accent:#1c1c1c;--color-ash:#636363;}
 html,body{margin:0;height:100%;background:var(--color-bg);color:var(--color-text)}
 [hidden]{display:none!important}
-#app{display:grid;height:100vh;margin:0;padding:0;gap:0;border:0;border-radius:0;background:var(--color-surface);box-shadow:none;overflow:hidden;grid-template-columns:248px minmax(0,1fr) 376px;grid-template-rows:44px 24px minmax(0,1fr)}
-#side{grid-row:1/4;grid-column:1} #titleControls{grid-row:1;grid-column:2} #mapwrap{grid-row:3;grid-column:2;position:relative;background:#ffffff} #insp{grid-row:1/4;grid-column:3}
+#app{display:grid;height:100vh;margin:0;padding:0;gap:0;border:0;border-radius:0;background:var(--color-surface);box-shadow:none;overflow:hidden;grid-template-columns:248px minmax(0,1fr) 376px;grid-template-rows:44px minmax(0,1fr)}
+#side{grid-row:1/3;grid-column:1} #titleControls{grid-row:1;grid-column:2} #mapwrap{grid-row:2;grid-column:2;position:relative;background:#ffffff} #insp{grid-row:1/3;grid-column:3}
 #tabs{visibility:hidden}
 #loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--color-muted)}
 </style>
@@ -229,13 +229,13 @@ button[data-act=delConfirm]{background:transparent;color:var(--color-orange);bor
 #loading,#caption{color:var(--color-text);text-shadow:0 1px 3px var(--color-map)}
 #colourBox label:has(input:focus-visible){outline:2px solid var(--color-orange);outline-offset:2px}
 /* ---------- F43 layout: sidebar of verbs | title bar + map card | inspector ---------- */
-#app{display:grid;height:100vh;height:100dvh;margin:0;padding:0;gap:0;grid-template-columns:var(--sw,248px) minmax(0,1fr) var(--iw,376px);grid-template-rows:44px 24px minmax(0,1fr)}
+#app{display:grid;height:100vh;height:100dvh;margin:0;padding:0;gap:0;grid-template-columns:var(--sw,248px) minmax(0,1fr) var(--iw,376px);grid-template-rows:44px minmax(0,1fr)}
 body.rail{--sw:56px}
 i[data-i]{display:inline-block;width:16px;height:16px;flex:none;background:currentColor;-webkit-mask:var(--ic) center/16px 16px no-repeat;mask:var(--ic) center/16px 16px no-repeat}
 button.ib{width:30px;height:30px;padding:0!important;display:inline-grid;place-items:center;border:1px solid transparent!important;background:transparent;color:var(--color-muted);flex:none}
 button.ib:hover:not(:disabled){color:var(--color-text);background:var(--color-hover)}
 /* sidebar tile */
-#side{grid-row:1/4;grid-column:1;min-height:0;min-width:0;display:flex;flex-direction:column;padding:12px 10px 10px;overflow:hidden;background:var(--color-tile);border-radius:16px;box-shadow:none;}
+#side{grid-row:1/3;grid-column:1;min-height:0;min-width:0;display:flex;flex-direction:column;padding:12px 10px 10px;overflow:hidden;background:var(--color-tile);border-radius:16px;box-shadow:none;}
 #logoRow{display:flex;align-items:center;justify-content:space-between;gap:6px;height:32px;padding:0 0 0 10px;margin-bottom:10px;flex:none}
 #crumb{display:inline-flex;align-items:center;gap:7px;min-width:0;overflow:hidden;font:500 12px/1 "JetBrains Mono",ui-monospace,monospace;text-transform:none;letter-spacing:0;color:var(--color-muted);white-space:nowrap}
 #crumb a{color:var(--color-muted);text-decoration:none} #crumb a:hover{color:var(--color-text);text-decoration:none} #crumb .sep{opacity:.6}
@@ -284,8 +284,10 @@ kbd{font:500 12px/1 "JetBrains Mono",ui-monospace,monospace;color:var(--color-mu
 /* title bar */
 #titleControls{grid-row:1;grid-column:2;display:flex;align-items:center;gap:10px;min-width:0;white-space:nowrap;padding:0 2px;border-bottom:0}
 #hmain{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
-#winLabel{grid-column:2;grid-row:2;min-width:0;padding:3px 10px;font-size:12px;line-height:18px;color:var(--color-muted);white-space:nowrap;background:var(--color-surface)} #winLabel b{color:inherit;font-weight:400}
 #winDD{position:relative;flex:none}
+#winFactor{font-size:12px;color:var(--color-muted);white-space:nowrap;flex:none}
+@media (max-width:1540px){#titleControls,#hmain{gap:6px}#winFactor{display:none}#titleControls button.tb{padding:0 5px;gap:4px}}
+@media (max-width:1360px) and (min-width:701px){#tbar .tl{display:none}}
 #tbar{display:flex;align-items:center;gap:2px;margin-left:auto;flex:none;padding-left:8px;border-left:1px solid var(--color-hair)}
 #titleControls button.tb{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 6px;border:1px solid transparent!important;background:transparent;color:var(--color-muted)}
 #titleControls button.tb:hover:not(:disabled){color:var(--color-text);background:var(--color-hover)}
@@ -294,8 +296,8 @@ kbd{font:500 12px/1 "JetBrains Mono",ui-monospace,monospace;color:var(--color-mu
 .tc{font:500 12px/16px "JetBrains Mono",monospace;background:var(--color-well);border-radius:8px;padding:0 5px;color:var(--color-muted)}
 #titleControls #menuBtn{display:none}
 /* map card */
-#mapwrap{grid-row:3;grid-column:2;position:relative;overflow:hidden;background:var(--color-map);border-radius:16px;min-width:0;min-height:0}
-#insp{grid-row:1/4;grid-column:3;min-height:0;position:relative}
+#mapwrap{grid-row:2;grid-column:2;position:relative;overflow:hidden;background:var(--color-map);border-radius:16px;min-width:0;min-height:0}
+#insp{grid-row:1/3;grid-column:3;min-height:0;position:relative}
 #drawerClose{display:none!important;position:sticky;top:8px;margin:8px 8px -38px auto;z-index:4}
 #legendBox{position:absolute;left:10px;top:10px;z-index:5;width:340px;height:auto;padding:2px 6px;border-radius:10px;background:var(--color-surface);box-shadow:inset 0 0 0 1px var(--color-hair)}
 #legendHead{display:none}
@@ -336,7 +338,7 @@ button.chipbtn[aria-pressed=true]{background:var(--color-orange-tint);color:var(
 #sugg li.gh{cursor:default;color:var(--color-muted);text-transform:none;letter-spacing:0;font-size:12px;padding:6px 6px 3px}
 #sugg li.gh:hover{background:transparent}
 #sugg li .muted{font-size:12px}
-#mapwrap.sheet-open #composer{display:none}
+#mapwrap.sheet-open #composer,#mapwrap.sheet-open #viewBtn,#mapwrap.sheet-open #viewPopover{display:none}
 /* tables sheet over the lower half of the map */
 #tabs{position:absolute;left:0;right:0;bottom:0;height:var(--sheet-h,50%);z-index:9;display:grid;grid-template-rows:40px minmax(0,1fr);min-height:0;border-radius:16px 16px 0 0;overflow:hidden;background:var(--color-surface);box-shadow:0 -4px 24px rgba(0,0,0,.08);transform:translateY(calc(100% + 12px));transition:transform .22s ease;visibility:hidden}
 #mapwrap.sheet-open #tabs{transform:none;visibility:visible}
@@ -430,8 +432,7 @@ tr.hl{background:var(--color-selected)}
 #caption,#loading{text-shadow:none}
 #tbLinks{position:relative}
 #tbLinks.invite::after{content:"";position:absolute;right:3px;top:2px;width:5px;height:5px;border-radius:50%;background:var(--color-text)}
-@media (max-width:1199px){#winLabel{overflow:hidden;text-overflow:ellipsis}}
-@media (max-width:1499px){#app{--iw:360px;--sw:56px}}
+@media (max-width:1279px){#app{--iw:360px;--sw:56px}}
 @media (max-width:1199px){
   #app{grid-template-columns:var(--sw,248px) minmax(0,1fr)}
   #insp{position:fixed;right:0;top:0;bottom:0;width:380px;z-index:35;transform:translateX(calc(100% + 24px));transition:transform .2s ease;background:var(--color-surface);box-shadow:inset 0 0 0 1px var(--color-hair),-8px 0 24px rgba(0,0,0,.08)}
@@ -442,27 +443,37 @@ tr.hl{background:var(--color-selected)}
   .tl{display:none}
 }
 @media (max-width:700px){
-  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 24px minmax(0,1fr);padding:0;gap:0}
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:0;gap:0}
   #side{display:none}
   body.side-over #side{display:flex;left:0;top:0;bottom:0;width:min(300px,86vw);border-radius:0 16px 16px 0}
   #titleControls{grid-column:1;flex-wrap:wrap;row-gap:6px;white-space:normal;padding:6px 8px}
   #titleControls #menuBtn{display:inline-grid}
   #tbar{order:1;border-left:0;padding-left:0}
   #hmain{display:contents}
-  #infoBtn{order:0} #qswitch{order:2} #winDD{order:3}
+  #infoBtn{order:0} #qswitch{order:2} #winDD{order:3} #winFactor{display:none}
   #qswitch button{font-size:12px!important;padding:3px 7px}
   #winSum{font-size:12px!important}
-  #winLabel{grid-column:1}
   #mapwrap{grid-column:1}
   #composer{left:8px;right:8px;bottom:8px;width:auto;transform:none}
   #searchBox{height:auto;flex-wrap:wrap;padding:8px 10px 8px 14px;row-gap:6px;gap:8px}
-  #searchBox input#q{flex:1 1 calc(100% - 30px);height:34px}
+  #searchBox input#q{flex:1 1 calc(100% - 30px);height:44px}
   #cchips{flex:1 1 100%}
   #insp{left:0;right:0;top:auto;bottom:0;width:auto;height:64vh;border-radius:16px 16px 0 0;transform:translateY(calc(100% + 12px))}
-  #legendBox{width:calc(100% - 56px);max-width:340px}
+  #legendBox{width:calc(100% - 64px);max-width:340px}
+  #legendBox:not(.m-open){width:auto;padding:8px 12px;border-radius:999px;min-height:44px;display:inline-flex;align-items:center}
+  #legendBox:not(.m-open) #legendHead{margin:0}
+  #legendBox:not(.m-open) .rows{display:none}
+  #legendBox:not(.m-open) #legendHead::after{content:" ▾";opacity:.7}
+  #legendBox.m-open #legendHead::after{content:" ▴";opacity:.7}
   #hintWrap{left:10px;right:10px;top:40px}
   #caption{display:none}
-  #tabs{height:var(--sheet-h,60%)}
+  #tabs{height:var(--sheet-h,60%);grid-template-rows:46px minmax(0,1fr)}
+  input,select,input[type=text],input[type=search],#searchBox input#q{font-size:max(16px,1rem)!important}
+  #titleControls button:is(.tb,#q1,#q2,#infoBtn,#menuBtn),#winSum,#sheetHead button,#tabbar button,#drawerClose,#viewBtn,#zoomBtns button,#composer button.chipbtn,#modeRow label{min-height:44px;min-width:44px}
+  #titleControls :is(#infoBtn,#menuBtn),#zoomBtns button{width:44px;height:44px}
+  #viewBtn{height:44px}
+  #sheetHead #tabbar{height:44px}
+  #topicsTable .col-sec{display:none}
 }
 /* ---------- F42 cue cards: blocker eats clicks, spotlight cut-out via box-shadow, white card with a pointer ---------- */
 #tourBlock{position:fixed;inset:0;z-index:1000;background:transparent;cursor:default}
@@ -496,7 +507,6 @@ button,summary[role=button]{min-height:28px;min-width:28px}
 body.rail .slot{min-height:28px}
 body.rail .slot .sn{display:block!important;position:absolute;inset:0;font-size:12px;overflow:hidden;color:transparent;text-indent:-10000px}
 body.rail .slot .sn .sk{display:none}
-#winLabel{overflow:hidden;text-overflow:ellipsis}
 #inspBody,#abBlock{overflow-wrap:anywhere}
 .kv{grid-template-columns:minmax(0,auto) minmax(0,1fr)}
 #tabs{max-height:calc(100% - 40px)}
@@ -515,7 +525,7 @@ body.rail .slot .sn .sk{display:none}
 #banner{height:auto;min-height:32px;max-height:40dvh;overflow:auto}
 #tourCard{max-height:calc(100dvh - 16px);overflow:auto}
 :focus-visible,tr.hl:focus-visible{outline:2px solid var(--color-accent)!important;outline-offset:2px}
-@media (min-width:701px) and (max-width:1499px){#titleControls .tl{display:none}}
+@media (min-width:701px) and (max-width:1279px){#titleControls .tl{display:none}}
 #titleControls.tb-compact .tl{display:none}
 @media (max-width:1199px){
   #insp{visibility:hidden;transform:none;max-width:100vw}
@@ -571,14 +581,14 @@ body.rail .slot .sn .sk{display:none}
 #ideaActions a:hover{background:var(--color-hover)}
 /* ---------- F46 resizable panels: sizes come from uc.layout via --sw-user / --iw-user on <html> ---------- */
 #app{position:relative}
-@media (min-width:1500px){body:not(.rail) #app{--sw:var(--sw-user,248px)} #app{--iw:var(--iw-user,376px)}}
-@media (min-width:1200px) and (max-width:1499px){#app{--iw:var(--iw-user,360px)}}
+@media (min-width:1280px){body:not(.rail) #app{--sw:var(--sw-user,248px)} #app{--iw:var(--iw-user,376px)}}
+@media (min-width:1200px) and (max-width:1279px){#app{--iw:var(--iw-user,360px)}}
 .grip{position:absolute;z-index:30;top:0;bottom:0;width:6px;padding:0;margin:0;border:0;background:transparent;cursor:col-resize;touch-action:none}
 .grip::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;transform:translateX(-50%);background:transparent;transition:background-color .1s}
 .grip:hover::after,.grip:focus-visible::after,.grip.drag::after{background:var(--color-text)}
 .grip:focus-visible{outline:2px solid var(--color-accent)!important;outline-offset:0}
-#sideGrip{grid-column:1/2;grid-row:1/4;right:-3px}
-#inspGrip{grid-column:3/4;grid-row:1/4;left:-3px}
+#sideGrip{grid-column:1/2;grid-row:1/3;right:-3px}
+#inspGrip{grid-column:3/4;grid-row:1/3;left:-3px}
 @media (pointer:coarse){.grip{width:8px} #sideGrip{right:-4px} #inspGrip{left:-4px} #handle{height:12px!important}}
 @media (max-width:1199px){#inspGrip,#sideGrip{display:none}}
 body.rail #sideGrip,body.side-over #sideGrip{display:none}
@@ -635,6 +645,10 @@ body.rail #side #setBtn{flex:none;width:34px;padding:0;justify-content:center}
 @media (max-width:520px){:is(#settings,.dlg) .srow{flex-direction:column;align-items:flex-start;gap:4px} :is(#settings,.dlg) .seg{justify-content:flex-start}}
 /* ---------- F55 Light QM: neutral selections and one search focus ring. ---------- */
 :is(#inspBody,#abBlock,#viewPopover,.dlg,#hint) a:not(#ideaActions a){text-decoration:underline;text-decoration-thickness:1px}
+.plist>div,.insp-row{padding:6px 8px;margin:0 -8px;border-radius:8px;border-bottom:1px solid var(--color-hover);transition:background-color .1s}
+.plist>div:hover,.insp-row:hover{background:var(--color-side)}
+:is(#inspBody,#abBlock) :is(.plist,.insp-row,#fastList) a{text-decoration:none}
+:is(#inspBody,#abBlock) :is(.plist,.insp-row,#fastList) a:hover,:is(#inspBody,#abBlock) :is(.plist,.insp-row,#fastList) a:focus-visible{text-decoration:underline;text-decoration-thickness:1px}
 .seg button[aria-pressed=true],.seg button[aria-checked=true],#modeRow label:has(input:checked),#colourBox label:has(input:checked){background:var(--color-selected);color:var(--color-text)}
 :focus-visible,tr.hl:focus-visible,#map:focus-visible,#colourBox label:has(input:focus-visible),#modeRow label:has(input:focus-visible){outline:2px solid var(--color-accent)!important;outline-offset:2px}
 #searchBox:focus-within{outline:2px solid var(--color-accent);outline-offset:2px}
@@ -692,7 +706,8 @@ button.fchip:hover:not(:disabled),button.fsel:hover:not(:disabled){background:va
 #winDD [data-act=win],#winDD [data-act=win]:is(:hover,:focus,:focus-visible){color:var(--color-text);background:var(--color-surface)}
 #winDD [data-act=win]:is(:hover,:focus,:focus-visible){background:var(--color-hover)}
 #winDD [data-act=win][aria-checked=true],#winDD [data-act=win][aria-checked=true]:is(:hover,:focus,:focus-visible){color:var(--color-text);background:var(--color-selected);border-color:var(--color-accent)!important;box-shadow:inset 0 0 0 1px var(--color-accent)}
-#titleControls button:is(.tb,#q1,#q2,#infoBtn,#menuBtn),#selBar button,#sideBtn,#winSum{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:30px;min-height:30px;padding:0 7px;border-radius:8px!important;font-size:12px!important;line-height:18px;white-space:nowrap}
+#titleControls button:is(.tb,#q1,#q2,#infoBtn),#selBar button,#sideBtn,#winSum{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:30px;min-height:30px;padding:0 7px;border-radius:8px!important;font-size:12px!important;line-height:18px;white-space:nowrap}
+#titleControls #menuBtn{box-sizing:border-box;align-items:center;justify-content:center;height:30px;min-height:30px;padding:0 7px;border-radius:8px!important;font-size:12px!important;line-height:18px;white-space:nowrap}
 #titleControls :is(#infoBtn,#menuBtn),#sideBtn{width:30px;min-width:30px}
 #winDD>summary{display:flex;align-items:center}
 #selBar{box-sizing:border-box;height:44px;min-height:44px;align-items:center;flex-wrap:nowrap;gap:6px;padding:6px 10px;overflow-x:auto}
@@ -785,6 +800,7 @@ button.fchip:hover:not(:disabled),button.fsel:hover:not(:disabled){background:va
         </div>
       </div>
     </details>
+    <span id="winFactor" class="small muted"></span>
     <button id="infoBtn" data-act="helpDlg" aria-label="Help" aria-haspopup="dialog" title="Help (?)">?</button>
     <div id="fChips" role="group" aria-label="Active filters"></div>
   </div>
@@ -795,7 +811,6 @@ button.fchip:hover:not(:disabled),button.fsel:hover:not(:disabled){background:va
     <button class="tb nu" id="tbIdeas" aria-label="Ideas" data-act="sheet" data-t="ideas" aria-pressed="false" title="Ideas"><i data-i="bulb"></i><span class="tl">Ideas</span><span class="tc" id="cIdeas">–</span></button>
   </div>
 </div>
-<div id="winLabel"></div>
 </header>
 
 <main id="mapwrap">
@@ -805,7 +820,7 @@ button.fchip:hover:not(:disabled),button.fsel:hover:not(:disabled){background:va
   <canvas id="map" tabindex="0" role="img" aria-label="Map of papers" aria-describedby="mapSummary"></canvas>
   <svg id="lassoSvg"><path id="lassoPath" fill="none" stroke="#1c1c1c" stroke-width="1.5"/></svg>
   <div id="loading">Loading map points: <span id="loadN">0.0</span> of <span id="loadT">7.8</span> MB<div class="bar"><i id="loadBar"></i></div></div>
-  <div id="legendBox" role="button" tabindex="0" data-act="helpDlg" data-sec="legend" aria-haspopup="dialog" aria-label="Colour legend. Open Help at the colour key"><div id="legendHead" data-i="trend">Growth vs CS, topics</div><div class="rows" id="legendRows"></div></div>
+  <div id="legendBox" role="button" tabindex="0" data-act="helpDlg" data-sec="legend" aria-haspopup="dialog" aria-label="Colour legend. Open Help at the colour key"><div id="legendHead" data-i="trend">Topic growth vs all CS</div><div class="rows" id="legendRows"></div></div>
   <div id="hintWrap"><div id="hint" role="status" aria-live="polite" hidden></div></div>
   <div id="zoomBtns"><button tabindex="-1" data-act="zin" aria-label="Zoom in">+</button><button tabindex="-1" data-act="zout" aria-label="Zoom out">−</button><button tabindex="-1" data-act="fit" aria-label="Fit map">⤢</button></div>
   <div id="caption"></div>
@@ -876,7 +891,6 @@ button.fchip:hover:not(:disabled),button.fsel:hover:not(:disabled){background:va
       <input type="search" id="q" placeholder="Search a phrase, topic or title…" autocomplete="off" aria-label="Search a phrase, topic or title" role="combobox" aria-expanded="false" aria-controls="sugg">
       <div id="cchips">
         <span id="modeRow" role="radiogroup" aria-label="Search mode"><label title="Phrase: title and abstract"><input type="radio" name="smode" value="phrase" checked>Phrase</label><label title="Title only"><input type="radio" name="smode" value="title">Title</label></span>
-        <button id="winChip" class="chipbtn nu" data-act="winChip" title="Window">6 mo ▾</button>
         <button id="lassoChip" class="chipbtn nu" data-act="lasso" aria-pressed="false" title="Lasso (L)"><i data-i="lasso"></i>Lasso</button>
       </div>
     </div>
@@ -988,7 +1002,7 @@ const A_RGB = mapTokenRGB('--color-a-map'), B_RGB = mapTokenRGB('--color-b'), W_
 const MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const LEVEL_NAME = {0: 'sub-topics', 1: 'topics', 2: 'areas'}, LEVEL_ONE = {0: 'Sub-topic', 1: 'Topic', 2: 'Area'};
 const ARXIV = 'https:' + '//arxiv.org/abs/'; // ponytail: split so the F36.1 URL grep lists only the four loaded libraries (an outbound link is not a loaded library)
-const RMQ = matchMedia('(prefers-reduced-motion: reduce)'), RM = {get matches() { const m = document.documentElement.dataset.motion; return m === 'on' ? true : m === 'off' ? false : RMQ.matches; }}, COMPACT = matchMedia('(max-width: 1499px)'), NARROW = matchMedia('(max-width: 1199px)'), PHONE = matchMedia('(max-width: 700px)');
+const RMQ = matchMedia('(prefers-reduced-motion: reduce)'), RM = {get matches() { const m = document.documentElement.dataset.motion; return m === 'on' ? true : m === 'off' ? false : RMQ.matches; }}, COMPACT = matchMedia('(max-width: 1279px)'), NARROW = matchMedia('(max-width: 1199px)'), PHONE = matchMedia('(max-width: 700px)');
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const $ = id => document.getElementById(id);
 $('helpGh').href = 'https:' + '//github.com/Exorust/undercurrent';
@@ -1008,52 +1022,12 @@ const DEEP = (() => {
 })();
 // static mode: radar.export injects window.UC_STATIC = {base: "data/"}; every data URL is then relative (hosted under a sub-path)
 const ST = window.UC_STATIC || null, BASE = ST ? ST.base : '', LOCAL_ONLY = 'available in the local version';
-const ideasGate = {locked: !!ST, count: null, token: '', error: '', seq: 0};
-function keepIdeasToken(token) {
-  ideasGate.token = token;
-  try { localStorage.setItem('uc_ideas_token', token); } catch (e) {}
-}
-if (ST) {
-  try { ideasGate.token = localStorage.getItem('uc_ideas_token') || ''; } catch (e) {}
-  const url = new URL(location.href);
-  if (url.searchParams.has('invite')) {
-    keepIdeasToken(url.searchParams.get('invite'));
-    url.searchParams.delete('invite');
-    history.replaceState(history.state, '', url);
-  }
-}
-function ideasGateHTML(place) {
-  return `<form class="ideas-gate" data-ideas-gate novalidate><h2 tabindex="-1">Get the ideas</h2><p>Enter your email to read the ideas and generate your own for any two topics.</p><label for="ideasEmail-${place}">Email</label><input id="ideasEmail-${place}" name="email" type="email" autocomplete="email" maxlength="254" required><button type="submit" class="pri">Get access</button><p role="alert">${esc(ideasGate.error)}</p><p class="small">We keep your email to give you access and to write to you about undercurrent. Message @charoori_ai to have it deleted.</p></form>`;
-}
-document.addEventListener('submit', async e => {
-  const form = e.target.closest('[data-ideas-gate]');
-  if (!ST || !form) return;
-  e.preventDefault();
-  const button = form.querySelector('button'), alert = form.querySelector('[role=alert]');
-  if (button.disabled) return;
-  button.disabled = true; alert.textContent = ''; ideasGate.error = '';
-  try {
-    const response = await fetch('../api/ideas/', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email: form.elements.email.value}), signal: AbortSignal.timeout(15000)});
-    if (!response.ok) throw new Error(response.status === 400 ? 'Enter a valid email.' : response.status === 429 ? 'Too many tries. Wait a few minutes.' : 'Could not save that. Try again.');
-    const result = await response.json();
-    if (typeof result.token !== 'string') throw new Error('Could not save that. Try again.');
-    keepIdeasToken(result.token);
-    await loadIdeas();
-    if (ideasGate.locked) throw new Error('Could not save that. Try again.');
-    renderAB();
-    if ($('ideaDlg').open) $('ideaDlgTitle').focus();
-    else $('pIdeas').querySelector('[tabindex]')?.focus();
-  } catch (e) {
-    ideasGate.error = ['Enter a valid email.', 'Too many tries. Wait a few minutes.'].includes(e.message) ? e.message : 'Could not save that. Try again.';
-    document.querySelectorAll('[data-ideas-gate] [role=alert]').forEach(el => { el.textContent = ideasGate.error; });
-  } finally { button.disabled = false; }
-});
 
 // ---------- state ----------
 const S = {
   meta: null, MS: [], E: 0, runId: null, level: 1, colour: 'growth', lightness: false, grey: false,
   nodes: false, bridges: false, phrases: false, edgeN: 40, tab: 'topics', win: {n: 6},
-  topics: {}, labels: {}, links: null, phraseList: null, saved: [], ideas: [],
+  topics: {}, labels: {}, links: null, phraseList: null, saved: [], ideas: [], ideasLoaded: !ST,
   A: null, B: null, cur: null, focus: null, view: 'summary', ev: null, dist: null, distLut: null,
   sort: {col: 'default', dir: -1}, linkSort: {col: 'default', dir: -1}, phSort: {col: 'growth', dir: -1}, lowOpen: false, mode: 'pan', hoverEdge: null,
   pending: new Set(), down: false, ideasBusy: false, ideasWait: null,
@@ -1084,12 +1058,12 @@ function announceSelection(sel) {
   const j = sel.data, search = sel.kind === 'phrase' || sel.kind === 'query';
   if (sel.err) { announce(sel.err === 'empty' ? `Search: 0 papers for ${sel.spec.phrase ?? sel.spec.query ?? sel.label}` : `Selection: ${sel.err}`); return; }
   if (!j) return;
-  const g = j.growth || {}, growth = g.is_new ? 'new' : g.growth == null ? 'not computed' : '×' + g.growth.toFixed(1);
+  const g = j.growth || {}, growth = g.is_new ? 'new' : g.growth == null ? 'not computed' : '×' + g.growth.toFixed(2);
   announce(search ? `Search: ${fmt(j.n)} papers for ${sel.spec.phrase ?? sel.spec.query}` : sel.kind === 'lasso' ? `Lasso: ${fmt(j.n)} papers` : `Selected ${sel.kind === 'topic' ? LEVEL_ONE[sel.level].toLowerCase() + ' ' : ''}${sel.label}, ${fmt(j.n)} papers, growth ${growth}`);
 }
 function updateMapSummary() {
   if (!S.MS.length) return;
-  const fastest = badgeTopics().map(t => `${t.label}, ${t.is_new ? 'new' : t.growth == null ? 'growth not computed' : 'growth ×' + t.growth.toFixed(1)}`).join('; ');
+  const fastest = badgeTopics().map(t => `${t.label}, ${t.is_new ? 'new' : t.growth == null ? 'growth not computed' : 'growth ×' + t.growth.toFixed(2)}`).join('; ');
   const text = `${winText()}. Colour mode: ${S.grey ? 'grey, connections' : S.colour === 'dist' ? 'distance to A' : S.colour}${S.lightness ? ', lightness only' : ''}. Five fastest-growing topics with at least 200 papers: ${fastest || 'loading'}. The Topics and Links tables hold the same data in text form.`;
   if ($('mapSummary').textContent !== text) $('mapSummary').textContent = text;
 }
@@ -1239,22 +1213,14 @@ async function sColourDist(a, lv) {
   for (let c = 0; c < k; c++) { const [s, nm, nv] = sDot(M, c * d, v, 0, d); dist.push(Math.min(2, Math.max(0, 1 - s / (Math.max(nm, 1e-12) * Math.max(nv, 1e-12))))); }
   return {level: lv, dist};
 }
-async function sIdeas() {  // Authorized packs -> the flat rows the Ideas tab groups again.
-  const seq = ++ideasGate.seq;
+async function sIdeas() {  // Public precomputed packs (lazy-loaded on Ideas tab, no email gate).
   try {
-    const response = await fetch('../api/ideas/', {headers: ideasGate.token ? {Authorization: 'Bearer ' + ideasGate.token} : {}, cache: 'no-store', signal: AbortSignal.timeout(15000)});
-    const data = await response.json();
-    if (seq !== ideasGate.seq) return S.ideas;
-    if (response.status === 401) {
-      ideasGate.locked = true; ideasGate.count = data.count; ideasGate.error = ''; SX.ideas = [];
-    } else {
-      if (!response.ok || !Array.isArray(data)) throw new Error('ideas unavailable');
-      SX.ideas = data; ideasGate.locked = false; ideasGate.count = data.length; ideasGate.error = '';
-    }
+    const data = await sget('ideas.json');
+    SX.ideas = Array.isArray(data) ? data : [];
   } catch (e) {
-    if (seq !== ideasGate.seq) return S.ideas;
-    SX.ideas = []; ideasGate.locked = true; ideasGate.error = 'Could not save that. Try again.';
+    SX.ideas = [];
   }
+  S.ideasLoaded = true;
   return SX.ideas.flatMap(g => { const sides = {}; for (const p of g.shown || []) sides[p.id] = p.side;
     return g.ideas.map(i => ({...i, a_sel: `${g.level}-${g.c1}`, b_sel: `${g.level}-${g.c2}`, a_name: g.a_name, b_name: g.b_name, created: g.created, window: SX.meta.windows[g.window] || null, shown_sides: sides})); });
 }
@@ -1314,7 +1280,7 @@ async function loadPoints() {
     for (let i = 0; i < n; i++) if ((((i + 1) * 2654435761) >>> 0) / 4294967296 < th) keep.push(i);
     P.draw = Uint32Array.from(keep); P.xyDraw = new Float32Array(2 * keep.length); P.drawPos = new Int32Array(n).fill(-1);
     keep.forEach((r, k) => { P.xyDraw[2 * k] = P.xy[2 * r]; P.xyDraw[2 * k + 1] = P.xy[2 * r + 1]; P.drawPos[r] = k; });
-    $('largeLine').textContent = 'Showing a 150k sample for speed; stats use all 459k papers.'; $('largeLine').hidden = false;
+    $('largeLine').textContent = `Showing a 150k sample for speed; stats use all ${fmt(n)} papers.`; $('largeLine').hidden = false;
     $('caption').dataset.sample = '1';
   } else P.xyDraw = P.xy;
   P.colours = new Uint8Array(4 * (P.draw ? P.draw.length : n));
@@ -1368,7 +1334,7 @@ function updateMask() {
 }
 
 // ---------- deck ----------
-let DK = null, VS = null, Z0 = 0, LBL = [], badgeFade = {o: 1};
+let DK = null, VS = null, Z0 = 0, LBL = [], SLOT_TAGS = [], badgeFade = {o: 1};
 let pointsReady = false, overlaysReady = false, dataReady = false;
 const LABEL_FONT = {family: 'Inter, sans-serif', weight: 400, atlasSize: 64, lineHeight: 1.15};
 const labelMeasure = document.createElement('canvas').getContext('2d');
@@ -1519,7 +1485,7 @@ function render() {
   if (S.bridges && T) {
     edges = E.edges.map(e => ({...e, src: centroid(lv, e.c1), dst: centroid(lv, e.c2), hi: S.ev && S.ev.c1 === e.c1 && S.ev.c2 === e.c2, ref: e}));
     layers.push(new deck.LineLayer({id: 'edges', data: edges, getSourcePosition: d => d.src, getTargetPosition: d => d.dst, widthUnits: 'pixels', getWidth: d => Math.max(1.5, d.w) + (d.hi ? 2 : 0),
-      getColor: [28, 28, 28, 140], pickable: true, updateTriggers: {getWidth: S.ev && S.ev.c1 + ':' + S.ev.c2, getColor: [S.lightness, S.ev && S.ev.c1, S.hoverEdge && S.hoverEdge.c1]}}));
+      getColor: d => [...hex2rgb(d.colour || ND), d.hi || (S.hoverEdge && S.hoverEdge.c1 === d.c1 && S.hoverEdge.c2 === d.c2) ? 245 : 185], pickable: true, updateTriggers: {getWidth: S.ev && S.ev.c1 + ':' + S.ev.c2, getColor: [S.lightness, S.ev && S.ev.c1, S.hoverEdge && S.hoverEdge.c1]}}));
     const mids = [];
     for (const e of edges) { const mid = [(e.src[0] + e.dst[0]) / 2, (e.src[1] + e.dst[1]) / 2]; if (e.rank) mids.push({...e, mid}); if (e.status === 'new') mids.push({...e, mid, rank: 0}); }
     layers.push(new deck.ScatterplotLayer({id: 'edgebadges', data: mids.filter(m => m.rank), getPosition: d => d.mid, radiusUnits: 'pixels', getRadius: 8, getFillColor: [255, 255, 255, 255], stroked: true, getLineColor: [230, 229, 225, 255], lineWidthUnits: 'pixels', getLineWidth: 1, pickable: true}));
@@ -1534,7 +1500,7 @@ function render() {
   if (S.nodes && T) {
     const nmax = Math.max(1, ...T.topics.map(t => t.recent));
     const nodes = T.topics.map(t => ({c: t.c, label: t.label, n: t.recent, r: 3 + 10 * Math.sqrt(t.recent / nmax), colour: clusterInfo(t).hex, pos: centroid(lv, t.c)}));
-    layers.push(new deck.ScatterplotLayer({id: 'nodes', data: nodes, getPosition: d => d.pos, radiusUnits: 'pixels', getRadius: d => d.r, getFillColor: [255, 255, 255, 255], stroked: true, getLineColor: [28, 28, 28, 255], lineWidthUnits: 'pixels', getLineWidth: 1.5, pickable: true, updateTriggers: {getFillColor: S.lightness}}));
+    layers.push(new deck.ScatterplotLayer({id: 'nodes', data: nodes, getPosition: d => d.pos, radiusUnits: 'pixels', getRadius: d => d.r, getFillColor: d => [...hex2rgb(d.colour || ND), 240], stroked: true, getLineColor: [28, 28, 28, 255], lineWidthUnits: 'pixels', getLineWidth: 1.5, pickable: true, updateTriggers: {getFillColor: S.lightness}}));
     const ring = [];
     for (const s of [S.A, S.B]) if (s && s.kind === 'topic' && s.level === lv) { const nd = nodes.find(d => d.c === s.c); if (nd) ring.push({pos: nd.pos, r: nd.r + 4, c: slotRGB(s), w: 2, dashed: s === S.B}); }
     if (S.ev) for (const c of [S.ev.c1, S.ev.c2]) { const nd = nodes.find(d => d.c === c); if (nd) ring.push({pos: nd.pos, r: nd.r + 3, c: W_RGB, w: 2}); }
@@ -1550,9 +1516,10 @@ function render() {
         extensions: [new deck.PathStyleExtension({dash: true, highPrecisionDash: true})], pickable: false}));
     }
   }
-  if (tags.length) layers.push(new deck.TextLayer({id: 'slottags', data: tags, getPosition: d => d.p, getText: d => d.t, getColor: d => d.c, getSize: 14, fontWeight: 400, fontFamily: 'Inter, sans-serif', getPixelOffset: [0, -10], outlineWidth: 2, outlineColor: [255, 255, 255, 255], fontSettings: {sdf: true}, characterSet: 'AB'}));
+  const activeTags = SLOT_TAGS.length ? SLOT_TAGS : tags.map(t => ({...t, off: [0, -10]}));
+  if (activeTags.length) layers.push(new deck.TextLayer({id: 'slottags', data: activeTags, getPosition: d => d.p, getText: d => d.t, getColor: d => d.c, getSize: 14, fontWeight: 400, fontFamily: 'Inter, sans-serif', getPixelOffset: d => d.off || [0, -10], outlineWidth: 2, outlineColor: [255, 255, 255, 255], fontSettings: {sdf: true}, characterSet: 'AB', updateTriggers: {getPixelOffset: activeTags.map(t => t.t + ':' + (t.off || []).join(',')).join('|')}}));
   // badges (arriving view) and labels
-  if (S.colour === 'growth' && !S.grey && lv === 1) {
+  if (innerWidth >= 600 && S.colour === 'growth' && !S.grey && lv === 1) {
     const bt = badgeTopics().map((t, i) => ({c: t.c, rank: i + 1, pos: centroid(1, t.c)}));
     layers.push(new deck.ScatterplotLayer({id: 'badges', data: bt, getPosition: d => d.pos, radiusUnits: 'pixels', getRadius: 9, getFillColor: [255, 255, 255, 255], stroked: true, getLineColor: [230, 229, 225, 255], lineWidthUnits: 'pixels', getLineWidth: 1, pickable: true, opacity: badgeFade.o}));
     layers.push(new deck.TextLayer({id: 'badgenums', data: bt, getPosition: d => d.pos, getText: d => String(d.rank), getSize: 12, fontWeight: 600, getColor: [28, 28, 28, 255], fontFamily: 'JetBrains Mono, monospace', characterSet: '12345', opacity: badgeFade.o}));
@@ -1574,13 +1541,13 @@ let lblQueued = false;
 function queueLabels() { if (lblQueued) return; lblQueued = true; requestAnimationFrame(() => { lblQueued = false; computeLabels(); render(); if (pointsReady && overlaysReady && dataReady) R.ready = true; }); }
 function wrapText(t, max) { const w = t.split(' '), out = []; let c = ''; for (const x of w) { if ((c + ' ' + x).trim().length > max && c) { out.push(c); c = x; } else c = (c + ' ' + x).trim(); } out.push(c); return out.join('\n'); }
 function computeLabels() {
-  if (!DK || !R.deckReady || !overlaysReady || !S.labels[2]) { LBL = []; return; }
+  if (!DK || !R.deckReady || !overlaysReady || !S.labels[2]) { LBL = []; SLOT_TAGS = []; return; }
   const vp = DK.getViewports()[0]; if (!vp) return;
   const f = zf(), W = vp.width, H = vp.height, cand = [], selC = new Set(), LD = LBL_DENSITY[SET.labels] || LBL_DENSITY.normal, ts = TSCALE();
   for (const s of [S.A, S.B, S.cur]) if (s && s.kind === 'topic') selC.add(s.level + ':' + s.c);
   const recent = lv => { const T = S.topics[lv]; const m = {}; if (T) for (const t of T.topics) m[t.c] = t.recent; return m; };
   if (f < 2) {
-    if (innerWidth >= 600 && S.colour === 'growth' && !S.grey && S.level === 1) badgeTopics().forEach(t => { const g = t.is_new ? ' new' : ` ×${t.growth.toFixed(1)}`; cand.push({pos: centroid(1, t.c), text: t.label + g, size: 12, col: [28, 28, 28, 255], anchor: 'start', off: [13, 0], prio: 1e12, weight: 500, fixed: true}); });
+    if (innerWidth >= 600 && S.colour === 'growth' && !S.grey && S.level === 1) badgeTopics().forEach((t, idx) => { const g = t.is_new ? ' new' : ` ×${t.growth.toFixed(2)}`; cand.push({pos: centroid(1, t.c), text: t.label + g, size: 12, col: [28, 28, 28, 255], anchor: 'start', off: [13, 0], prio: 1e12 - idx, weight: 500, fixed: true}); });
     for (const l of Object.values(S.labels[2])) cand.push({pos: [l.cx, l.cy], text: wrapText(l.label, 20), size: Math.round(14 * ts), col: [28, 28, 28, 255], anchor: 'middle', off: [0, 0], prio: l.n, weight: 600});
     // Label density "More": topic names fill the gaps between area names (lower priority than every area)
     if (SET.labels === 'more' && S.labels[1]) for (const l of Object.values(S.labels[1])) cand.push({pos: [l.cx, l.cy], text: l.label, size: Math.max(12, Math.round(12 * ts)), col: [95, 95, 95, 255], anchor: 'middle', off: [0, 0], prio: l.n - 1e9, weight: 500});
@@ -1590,44 +1557,96 @@ function computeLabels() {
   }
   const atFit = f <= 1.2;
   cand.sort((a, b) => (atFit ? Number(!!b.fixed) - Number(!!a.fixed) : 0) || b.prio - a.prio);
-  const kept = [];
+  const kept = [], reserved = [];
   // the floating composer covers the map's lower centre: no label is placed under it (F43.1 step 9)
   let cb = null, Hb = H;
   if (!S.sheet) { const cr = $('composer').getBoundingClientRect(), mr = $('map').getBoundingClientRect(); if (cr.height) { cb = [cr.left - mr.left - 4, cr.top - mr.top - 6, cr.right - mr.left + 4, cr.bottom - mr.top]; if (atFit) Hb = Math.min(H, cb[1]); } }
   const mr = $('map').getBoundingClientRect();
-  const viewRects = [$('viewBtn'), $('viewPopover')].filter(el => !el.hidden).map(el => {
+  const viewRects = [$('viewBtn'), $('viewPopover')].filter(el => !el.hidden && el.offsetWidth > 0).map(el => {
     const r = el.getBoundingClientRect(); return [r.left - mr.left - 4, r.top - mr.top - 4, r.right - mr.left + 4, r.bottom - mr.top + 4];
   });
   const underComposer = b => (cb && b[0] < cb[2] && b[2] > cb[0] && b[3] > cb[1]) || viewRects.some(r => b[0] < r[2] && b[2] > r[0] && b[1] < r[3] && b[3] > r[1]);
-  for (const c of cand) {
-    const [px, py] = vp.project(c.pos), lines = c.text.split('\n');
-    // Match TextLayer's atlas: individual glyph advances at 64px, scaled to getSize.
+  const pd = LD.pad;
+  const overlapsAny = (b, extraPad = pd) => kept.some(k => b[0] - extraPad < k.box[2] && b[2] + extraPad > k.box[0] && b[1] - extraPad < k.box[3] && b[3] + extraPad > k.box[1]) || reserved.some(rb => b[0] - extraPad < rb[2] && b[2] + extraPad > rb[0] && b[1] - extraPad < rb[3] && b[3] + extraPad > rb[1]);
+  const measureBox = (px, py, text, size, anchor, off) => {
+    const lines = text.split('\n');
     labelMeasure.font = `${LABEL_FONT.weight} ${LABEL_FONT.atlasSize}px ${LABEL_FONT.family}`;
-    const scale = c.size / LABEL_FONT.atlasSize;
+    const scale = size / LABEL_FONT.atlasSize;
     const w = Math.max(...lines.map(s => Array.from(s).reduce((n, ch) => n + labelMeasure.measureText(ch).width, 0))) * scale;
-    // deck.gl's glyph row is 1.2 * fontSize; lineHeight spaces consecutive rows.
-    const rowHeight = c.size * 1.2, h = rowHeight * (1 + (lines.length - 1) * LABEL_FONT.lineHeight);
-    const x0 = (c.anchor === 'start' ? px : px - w / 2) + c.off[0], y0 = py - h / 2 + c.off[1];
-    let box = [x0, y0, x0 + w, y0 + h];
-    const pd = LD.pad, overlaps = b => kept.some(k => b[0] - pd < k.box[2] && b[2] + pd > k.box[0] && b[1] - pd < k.box[3] && b[3] + pd > k.box[1]);
-    if (atFit && !c.fixed) {
-      // Fixed badges already occupy their boxes. Try the nearest free area position.
-      const dx = Math.max(0, Math.min(W - w, x0)) - x0;
-      const baseDy = Math.max(0, Math.min(Hb - h, y0)) - y0;
-      const line = Math.ceil(rowHeight * LABEL_FONT.lineHeight) + 1;
+    const rowHeight = size * 1.2, h = rowHeight * (1 + (lines.length - 1) * LABEL_FONT.lineHeight);
+    const x0 = (anchor === 'start' ? px : anchor === 'end' ? px - w : px - w / 2) + off[0], y0 = py - h / 2 + off[1];
+    return {box: [x0, y0, x0 + w, y0 + h], w, h, rowHeight, x0, y0};
+  };
+  // Route A/B convex-hull slot tags through collision avoidance and reserve their boxes before area/topic labels.
+  const nextSlotTags = [];
+  for (const s of [S.A, S.B]) {
+    if (!s || !s.poly || s.flash || !slotTag(s)) continue;
+    const top = s.poly.reduce((a, p) => p[1] > a[1] ? p : a, s.poly[0]);
+    const [px, py] = vp.project(top), t = slotTag(s), col = slotRGB(s);
+    const tries = [[0, -10], [0, 14], [14, -10], [-14, -10], [0, -24], [18, 0], [-18, 0]];
+    let picked = null;
+    for (const off of tries) {
+      const m = measureBox(px, py, t, 14, 'middle', off);
+      const padded = [m.box[0] - 4, m.box[1] - 2, m.box[2] + 4, m.box[3] + 2];
+      if (padded[0] >= 0 && padded[2] <= W && padded[1] >= 0 && padded[3] <= Hb && !overlapsAny(padded, 2) && !underComposer(padded)) {
+        picked = {p: top, t, c: col, off, box: padded}; break;
+      }
+    }
+    if (!picked) {
+      const m = measureBox(px, py, t, 14, 'middle', [0, -10]);
+      picked = {p: top, t, c: col, off: [0, -10], box: [m.box[0] - 4, m.box[1] - 2, m.box[2] + 4, m.box[3] + 2]};
+    }
+    reserved.push(picked.box);
+    nextSlotTags.push({p: picked.p, t: picked.t, c: picked.c, off: picked.off});
+  }
+  SLOT_TAGS = nextSlotTags;
+
+  for (const c of cand) {
+    const [px, py] = vp.project(c.pos);
+    if (c.fixed) {
+      // Collision-filter fixed top-5 badges against each other and slot tags, flipping right/left anchor as needed.
+      const badgeTries = [
+        ['start', [13, 0]], ['end', [-13, 0]],
+        ['start', [13, -15]], ['end', [-13, -15]],
+        ['start', [13, 15]], ['end', [-13, 15]],
+        ['start', [13, -28]], ['end', [-13, -28]],
+        ['start', [13, 28]], ['end', [-13, 28]],
+      ];
       let placed = false;
-      for (const step of LD.steps) {
-        const dy = baseDy + step * line, y = y0 + dy;
-        const shifted = [x0 + dx, y, x0 + dx + w, y + h];
-        if (y >= 0 && y + h <= Hb && !overlaps(shifted) && !underComposer(shifted)) {
-          box = shifted; c.off = [c.off[0] + dx, c.off[1] + dy]; placed = true; break;
+      for (const [anchor, off] of badgeTries) {
+        const m = measureBox(px, py, c.text, c.size, anchor, off);
+        if (m.box[0] >= 2 && m.box[2] <= W - 2 && m.box[1] >= 2 && m.box[3] <= Hb - 2 && !overlapsAny(m.box, Math.max(2, pd)) && !underComposer(m.box)) {
+          c.anchor = anchor; c.off = off; c.box = m.box; placed = true; break;
         }
       }
       if (!placed) continue;
-    } else if (!atFit || !c.fixed) {
+      kept.push(c); if (kept.length >= LD.cap) break;
+      continue;
+    }
+    let m = measureBox(px, py, c.text, c.size, c.anchor, c.off);
+    let box = m.box;
+    if (atFit) {
+      const tryPlaceAtSize = (sz, steps) => {
+        const ms = measureBox(px, py, c.text, sz, c.anchor, [0, 0]);
+        const dx = Math.max(0, Math.min(W - ms.w, ms.x0)) - ms.x0;
+        const baseDy = Math.max(0, Math.min(Hb - ms.h, ms.y0)) - ms.y0;
+        const line = Math.ceil(ms.rowHeight * LABEL_FONT.lineHeight) + 1;
+        for (const step of steps) {
+          const dy = baseDy + step * line, y = ms.y0 + dy;
+          const shifted = [ms.x0 + dx, y, ms.x0 + dx + ms.w, y + ms.h];
+          if (y >= 0 && y + ms.h <= Hb && !overlapsAny(shifted) && !underComposer(shifted)) {
+            c.size = sz; c.off = [dx, dy]; box = shifted; return true;
+          }
+        }
+        return false;
+      };
+      let placed = tryPlaceAtSize(c.size, LD.steps);
+      if (!placed && c.size > 12) placed = tryPlaceAtSize(12, [...LD.steps, 3, -3]);
+      if (!placed) continue;
+    } else {
       if (box[2] < 0 || box[0] > W || box[3] < 0 || box[1] > H) continue;
-      if (overlaps(box) || underComposer(box)) continue;
-    } else if (underComposer(box)) continue;
+      if (overlapsAny(box) || underComposer(box)) continue;
+    }
     c.box = box; kept.push(c); if (kept.length >= LD.cap) break;
   }
   LBL = kept;
@@ -1848,7 +1867,7 @@ function setSlot(slot) {  // A / B keys and buttons: put the current selection i
   if (S.cmp && S.A && S.B) S.cmp = null;
   if (S.colour === 'dist' && slot === 'A') loadDist();
   $('insp').scrollTop = 0;
-  updateMask(); recolour(); renderSlots(); renderInspector(); loadAB(); renderHint();
+  updateMask(); recolour(); computeLabels(); renderSlots(); renderInspector(); loadAB(); renderHint();
 }
 function clearSlot(slot) {
   announce(`Cleared ${slot === 'cur' ? 'current selection' : slot}.`);
@@ -1898,9 +1917,11 @@ async function loadWindowData() {
 }
 function updateWinLabel() {
   const x = winIdx(), v = volOf();
-  $('winLabel').innerHTML = `<b>${rangeText(x.a, x.b)}</b> vs ${rangeText(x.pa, x.pb)} · corrected for CS growth (×${v ? v.toFixed(2) : '…'}) · last complete month ${mLabel(S.E)}`;
+  const detail = `${rangeText(x.a, x.b)} vs ${rangeText(x.pa, x.pb)} · corrected for CS growth (×${v ? v.toFixed(2) : '…'}) · last complete month ${mLabel(S.E)}`;
   $('winSum').textContent = (S.win.n ? `last ${S.win.n} months` : 'custom') + ' ▾';
-  $('winLabel').title = $('winLabel').textContent; $('winChip').textContent = (S.win.n ? `${S.win.n} mo` : 'custom') + ' ▾';
+  $('winDD').title = detail;
+  const wf = $('winFactor');
+  if (wf) { wf.textContent = v ? `×${v.toFixed(2)} CS` : ''; wf.title = detail; }
   document.querySelectorAll('[data-act=win]').forEach(b => b.setAttribute('aria-checked', String(S.win.n ? +b.dataset.n === S.win.n : b.dataset.n === 'custom')));
   renderLegend(); render();
 }
@@ -1939,7 +1960,7 @@ async function boot() {
   await Promise.all([loadWindowData(), labels]);
   renderTopics(); renderInspector();
   loadPhrases();
-  loadSaved(); loadIdeas(); renderPhrases();
+  loadSaved(); if (!ST) loadIdeas(); renderPhrases(); updateCounts();
   await pointDraw;
   if (!pointsReady) return;
   dataReady = true; queueLabels();
@@ -1952,8 +1973,8 @@ new ResizeObserver(() => {
 function renderLegend() {
   const rows = $('legendRows'), T = S.topics[S.level];
   $('legendBox').classList.toggle('lightness', S.lightness);
-  if (S.grey) { $('legendHead').textContent = 'Connections'; rows.innerHTML = '<div class="txt small">Lines: bridge papers · circles: papers in window</div>'; return; }
-  else $('legendHead').textContent = S.colour === 'growth' ? `Colour: growth of each paper's topic vs all of CS, ${S.MS.length ? winText() : 'last ' + (S.win.n || 'selected') + ' months'}` : S.colour === 'topic' ? 'Topic' : S.colour === 'date' ? 'Date' : 'Distance to A';
+  if (S.grey) { $('legendHead').textContent = 'Connections'; rows.innerHTML = '<div class="txt small">Lines: bridge papers (width &amp; growth colour) · circles: topic papers &amp; growth</div>'; return; }
+  else $('legendHead').textContent = S.colour === 'growth' ? 'Topic growth vs all CS' : S.colour === 'topic' ? 'Topic' : S.colour === 'date' ? 'Date' : 'Distance to A';
   if (S.colour === 'topic' && !S.grey) { rows.innerHTML = '<div class="txt small">one colour per area; hover a point for its area</div>'; return; }
   if (S.colour === 'date' && !S.grey) { rows.innerHTML = `<div class="row"><s style="background:linear-gradient(90deg,#e8e7e3,#1c1c1c);width:120px"></s><span class="t">${mLabel(0)} → ${mLabel(S.E)}</span></div>`; return; }
   if (S.colour === 'dist' && !S.grey) { rows.innerHTML = `<div class="row"><s style="background:linear-gradient(90deg,#e8e8e8,#5f5f5f);width:120px"></s><span class="t">nearest 5% → farthest 50%</span></div>`; return; }
@@ -1978,7 +1999,7 @@ function setColour(v) {
 }
 function setLevel(l) {
   S.level = l; document.querySelectorAll('[data-act=level]').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.l === l)));
-  S.sort = {col: 'default', dir: -1}; loadWindowData(); syncPreset();
+  S.sort = {col: 'default', dir: -1}; const p = loadWindowData(); syncPreset(); return p;
 }
 const PRESETS = {1: {level: 1, colour: 'growth', grey: false, nodes: false, bridges: false, phrases: false, edgeN: 40}, 2: {level: 1, colour: 'growth', grey: true, nodes: true, bridges: true, phrases: false, edgeN: 40}};
 function applyPreset(p, opts = {}) {
@@ -1989,7 +2010,7 @@ function applyPreset(p, opts = {}) {
   if (opts.sheet === false) setTab(p === 1 ? 'topics' : 'links');
   else if (p === 2) { closeSheet(); setTab('links'); }  // Keep the connecting lines visible; the toolbar dot invites opening Links.
   else { setTab('topics'); if (S.sheet && S.tab !== 'topics') closeSheet(); else if (S.sheet && S.sheetByPreset) closeSheet(); }
-  if (lvChanged) loadWindowData(); else { recolour(); renderLegend(); renderLinks(); computeLabels(); render(); }
+  if (lvChanged) loadWindowData(); else { recolour(); renderLegend(); renderLinks(); renderInspector(); computeLabels(); render(); }
   $('tbLinks').classList.toggle('invite', p === 2);
   syncPreset();
 }
@@ -2006,12 +2027,14 @@ function syncPreset() {
 function setTab(t) {
   S.tab = t; document.querySelectorAll('[data-act=tab]').forEach(b => { b.setAttribute('aria-selected', String(b.dataset.t === t)); b.tabIndex = b.dataset.t === t ? 0 : -1; });
   for (const [k, id] of [['topics', 'pTopics'], ['links', 'pLinks'], ['phrases', 'pPhrases'], ['ideas', 'pIdeas']]) $(id).hidden = k !== t;
+  if (t === 'ideas' && ST && !S.ideasLoaded) loadIdeas();
   syncTbar();
 }
 // ---------- tables sheet (F43.3): slides up over the lower half of the map card ----------
 function syncTbar() { document.querySelectorAll('#tbar [data-act=sheet]').forEach(b => b.setAttribute('aria-pressed', String(!!S.sheet && b.dataset.t === S.tab))); }
 function openSheet(t, byUser) {
   if (t === 'links') $('tbLinks').classList.remove('invite');
+  closeViewPopover(false);
   setTab(t); S.sheetByPreset = !byUser;
   if (!S.sheet) { S.sheet = true; $('mapwrap').classList.add('sheet-open'); $('tabs').inert = false; hideSugg(); if (S.mode === 'lasso') setLasso(false); queueLabels(); }
   syncTbar();
@@ -2027,7 +2050,7 @@ function updateCounts() {
   $('cTopics').textContent = T ? T.topics.length : '–';
   $('cLinks').textContent = L ? L.bridge_links.filter(e => e.status !== 'low').length : '–';
   $('cPhrases').textContent = S.phraseList ? S.phraseList.length : '–';
-  $('cIdeas').textContent = ST && ideasGate.locked ? (ideasGate.count ?? '–') : ideaGroups().length;
+  $('cIdeas').textContent = ST && !S.ideasLoaded ? (S.meta && S.meta.ideas_count != null ? S.meta.ideas_count : '–') : ideaGroups().length;
 }
 function fillCustom() {
   const opts = S.MS.slice(0, S.E + 1).map((m, i) => `<option value="${i}">${mLabel(i)}</option>`).join('');  // pickers stop at the last complete month
@@ -2051,7 +2074,7 @@ function gCell(t) {
 }
 function chip(a) {
   const tip = `Arriving: 30+ papers in the window and a window share at least 1.6× the corpus share. ${fmt(a.recent)} papers now vs ${fmt(a.prior)} before.` + (a.is_new ? ' New: fewer than 5 papers before.' : '');
-  return `<button class="chip" style="--dot:${growthHex(a.growth, a.is_new ? 'new' : null)}" data-act="sub" data-c="${a.c}" title="${esc(tip)}">${esc(a.label)}<span style="color:${growthTextHex(a.growth, a.is_new ? 'new' : null)}">${a.is_new ? ' · new' : ` ×${a.growth.toFixed(1)}`}</span></button>`;
+  return `<button class="chip" style="--dot:${growthHex(a.growth, a.is_new ? 'new' : null)}" data-act="sub" data-c="${a.c}" title="${esc(tip)}">${esc(a.label)}<span style="color:${growthTextHex(a.growth, a.is_new ? 'new' : null)}">${a.is_new ? ' · new' : ` ×${a.growth.toFixed(2)}`}</span></button>`;
 }
 const monthName = m => { if (!m) return '?'; const [y, mm] = String(m).split('-'); return MN[mm - 1] + ' ' + y; };
 function renderTopics() {
@@ -2063,8 +2086,8 @@ function renderTopics() {
   const rows = [...T.topics].sort(col === 'default' ? (a, b) => (bRank.get(a.c) || 99) - (bRank.get(b.c) || 99) || gv(b) - gv(a) : (a, b) => { const x = val[col](a), y = val[col](b); return (x < y ? -1 : x > y ? 1 : 0) * dir; });
   const th = (k, label, cls = '') => `<th class="${cls}" aria-sort="${col === k ? (dir < 0 ? 'descending' : 'ascending') : 'none'}"><button data-act="sort" data-k="${k}">${label}${col === k ? (dir < 0 ? ' ▼' : ' ▲') : ''}</button></th>`;
   el.innerHTML = (lv === 1 ? '<div class="tabhead">Ranked: topics with 200+ papers in the window.</div>' : '') + (mc ? `<div class="tabhead">Matching: papers in each ${LEVEL_ONE[lv].toLowerCase()} that pass the filters (${esc(filterLabels().join(', '))}), all months.</div>` : '') +
-    `<table id="topicsTable"><thead><tr><th>#</th>${th('topic', 'topic')}${th('area', 'area')}${th('recent', 'papers (window)', 'n')}${mc ? th('match', 'Matching', 'n') : ''}${th('prior', 'prior', 'n')}${th('growth', 'growth vs CS', 'n')}${th('venue', 'At a venue %', 'n')}${th('code', 'With code %', 'n')}${th('cited', 'Cited', 'n')}<th>arriving sub-topics</th></tr></thead><tbody>` +
-    rows.map((t, i) => `<tr tabindex="${i ? -1 : 0}" data-c="${t.c}"><td>${bRank.has(t.c) ? `<span class="rank">${bRank.get(t.c)}</span>` : ''}</td><td>${esc(t.label)}</td><td class="sub2">${esc(areaOf(lv, t.c))}</td><td class="n">${fmt(t.recent)}</td>${mc ? `<td class="n">${fmt(mc[t.c] || 0)}</td>` : ''}<td class="n">${fmt(t.prior)}</td><td class="n">${gCell(t)}</td><td class="n">${t.venue_share == null ? '' : pctShare(t.venue_share)}</td><td class="n">${t.code_share == null ? '' : pctShare(t.code_share)}</td><td class="n">${t.cit_median_pct == null ? '' : Math.round(t.cit_median_pct)}</td><td>${lv === 0 ? '' : (t.arriving || []).map(chip).join('')}</td></tr>`).join('') + '</tbody></table>';
+    `<table id="topicsTable"><thead><tr><th>#</th>${th('topic', 'topic')}${th('area', 'area', 'col-sec')}${th('recent', 'papers (window)', 'n')}${mc ? th('match', 'Matching', 'n') : ''}${th('prior', 'prior', 'n col-sec')}${th('growth', 'growth vs CS', 'n')}${th('venue', 'At a venue %', 'n col-sec')}${th('code', 'With code %', 'n col-sec')}${th('cited', 'Cited', 'n col-sec')}<th>arriving sub-topics</th></tr></thead><tbody>` +
+    rows.map((t, i) => `<tr tabindex="${i ? -1 : 0}" data-c="${t.c}"><td>${bRank.has(t.c) ? `<span class="rank">${bRank.get(t.c)}</span>` : ''}</td><td>${esc(t.label)}</td><td class="sub2 col-sec">${esc(areaOf(lv, t.c))}</td><td class="n">${fmt(t.recent)}</td>${mc ? `<td class="n">${fmt(mc[t.c] || 0)}</td>` : ''}<td class="n col-sec">${fmt(t.prior)}</td><td class="n">${gCell(t)}</td><td class="n col-sec">${t.venue_share == null ? '' : pctShare(t.venue_share)}</td><td class="n col-sec">${t.code_share == null ? '' : pctShare(t.code_share)}</td><td class="n col-sec">${t.cit_median_pct == null ? '' : Math.round(t.cit_median_pct)}</td><td>${lv === 0 ? '' : (t.arriving || []).map(chip).join('')}</td></tr>`).join('') + '</tbody></table>';
   renderTopicsHL(); updateCounts();
 }
 const areaOf = (lv, c) => { if (lv === 2) return ''; let l = S.labels[lv] && S.labels[lv][c]; if (!l) return ''; if (lv === 0) { l = S.labels[1] && S.labels[1][l.parent]; if (!l) return ''; } return lblOf(2, l.parent); };
@@ -2105,7 +2128,7 @@ function renderPhrases() {
   const rows = L.filter(p => !f || p.phrase.toLowerCase().includes(f)).sort((a, b) => { const x = val[col](a), y = val[col](b); return (x < y ? -1 : x > y ? 1 : 0) * dir; });
   const th = (k, label, cls = '') => `<th class="${cls}" aria-sort="${col === k ? (dir < 0 ? 'descending' : 'ascending') : 'none'}"><button data-act="phsort" data-k="${k}">${label}${col === k ? (dir < 0 ? ' ▼' : ' ▲') : ''}</button></th>`;
   $('phTable').innerHTML = `<table><thead><tr>${th('phrase', 'phrase')}${th('papers', 'papers', 'n')}${th('growth', 'growth', 'n')}<th>topics</th><th>draws edge</th></tr></thead><tbody>` +
-    rows.map((p, i) => `<tr tabindex="${i ? -1 : 0}" data-ph="${esc(p.phrase)}"><td>${esc(p.phrase)}</td><td class="n">${fmt(p.n)}</td><td class="n">${p.growth != null ? '×' + p.growth.toFixed(1) : ''}</td><td class="small">${(p.topics || []).map(t => `${esc(t.label)} ${Math.round(100 * t.share)}%`).join(', ')}</td><td class="small">${p.eff > 4 ? `too broad (spans ${Math.round(p.eff)} topics)` : 'yes'}</td></tr>`).join('') + '</tbody></table>';
+    rows.map((p, i) => `<tr tabindex="${i ? -1 : 0}" data-ph="${esc(p.phrase)}"><td>${esc(p.phrase)}</td><td class="n">${fmt(p.n)}</td><td class="n">${p.growth != null ? '×' + p.growth.toFixed(2) : ''}</td><td class="small">${(p.topics || []).map(t => `${esc(t.label)} ${Math.round(100 * t.share)}%`).join(', ')}</td><td class="small">${p.eff > 4 ? `too broad (spans ${Math.round(p.eff)} topics)` : 'yes'}</td></tr>`).join('') + '</tbody></table>';
   updateCounts();
 }
 function ideaGroups() {
@@ -2114,13 +2137,14 @@ function ideaGroups() {
   return [...g.values()].sort((a, b) => String(b.created).localeCompare(String(a.created)));
 }
 function renderIdeasTab() {
-  if (ST && ideasGate.locked) { $('pIdeas').innerHTML = ideasGateHTML('tab'); updateCounts(); return; }
+  if (ST && !S.ideasLoaded) { $('pIdeas').innerHTML = '<div class="tabhead">Loading ideas…</div>'; updateCounts(); return; }
   const gs = ideaGroups();
   $('pIdeas').innerHTML = gs.length ? `<table><thead><tr><th>date</th><th>A</th><th>B</th><th class="n">ideas</th></tr></thead><tbody>` + gs.map((g, i) => `<tr tabindex="${i ? -1 : 0}" data-ig="${esc(g.key)}"><td class="mono">${esc(String(g.created).replace('T', ' ').slice(0, 16))}</td><td>${esc(g.a || 'A')}</td><td>${esc(g.b || 'B')}</td><td class="n">${g.ideas.length}</td></tr>`).join('') + '</tbody></table>' : ST ? `<div class="tabhead">No precomputed ideas in this snapshot. Set A and B, then copy an idea prompt for your own AI.</div>` : '<div class="tabhead">No ideas yet. Set A and B, then press "Ideas between A and B".</div>';
   updateCounts();
 }
 async function loadIdeas() {
-  try { S.ideas = await api('/ideas'); } catch (e) { if (ST) ideasGate.error = 'Could not save that. Try again.'; }
+  try { S.ideas = await api('/ideas'); } catch (e) {}
+  S.ideasLoaded = true;
   renderIdeasTab();
   if (ST && $('ideaDlg').open) { $('ideaDlgBody').innerHTML = agentIdeasHTML(); updateIdeaLinks(); }
 }
@@ -2222,7 +2246,7 @@ function selView(s) {
   h += `<div class="kv"><span>papers in window:</span><span class="num"><span class="big">${fmt(r)}</span> <span class="unit">(prior ${fmt(p)})</span></span></div>`;
   if (g.is_new) h += `<div><span class="new">new</span> <span class="small muted">30 or more papers now, fewer than 5 before</span></div>`;
   else if (g.growth == null || (r < 30 && p < 30)) h += `<div class="muted">too few papers to rate (${fmt(r)} now, ${fmt(p)} before)</div>`;
-  else { const raw = (r + 1) / (p + 1); h += `<div><b style="--gc:${growthTextHex(g.growth)}" class="num gr">×${g.growth.toFixed(1)}</b> after correction (raw ×${raw.toFixed(1)}; all CS grew ×${v.toFixed(2)})</div>`; }
+  else { const raw = (r + 1) / (p + 1); h += `<div><b style="--gc:${growthTextHex(g.growth)}" class="num gr">×${g.growth.toFixed(2)}</b> after correction (raw ×${raw.toFixed(2)}; all CS grew ×${v.toFixed(2)})</div>`; }
   h += `<div class="tiny muted">${winText()}</div>${bars(j.months || [], s)}`;
   const T = s.kind === 'topic' && S.topics[s.level] && S.topics[s.level].topics.find(t => t.c === s.c);
   if (s.kind === 'topic') {
@@ -2233,7 +2257,7 @@ function selView(s) {
   h += `<h3 data-i="hash">Distinctive phrases</h3>` + (j.n >= 30 && j.terms && j.terms.length ? j.terms.slice(0, 20).map(t => `<button class="chip" data-act="phrase" data-ph="${esc(t.term)}" title="share in selection ${(100 * t.share_sel).toFixed(0)}% vs ${(100 * t.share_all).toFixed(1)}% in all papers (z ${(+t.z).toFixed(1)})">${esc(t.term)} <span class="muted">${t.k}</span></button>`).join('') : j.terms_local ? '<div class="muted small">Distinctive phrases are in the local version</div>' : '<div class="muted small">too few papers for distinctive phrases</div>');
   h += `<h3 data-i="file">Top cited</h3>${plist(j.top_cited || [])}<h3 data-i="clock">Newest</h3>${plist(j.newest || [])}`;
   const nb = (j.topics || []).filter(t => t.level === 1 && !(s.kind === 'topic' && s.level === 1 && t.c === s.c)).slice(0, 10);
-  if (nb.length) h += `<h3 data-i="merge">Links to other topics</h3><div class="small">${nb.map(t => `<div><a href="#" data-act="topicLink" data-c="${t.c}">${esc(t.label)}</a> · ${Math.round(100 * t.nbr_share)}% of neighbours</div>`).join('')}</div>`;
+  if (nb.length) h += `<h3 data-i="merge">Links to other topics</h3><div class="small">${nb.map(t => `<div class="insp-row"><a href="#" data-act="topicLink" data-c="${t.c}">${esc(t.label)}</a> · ${Math.round(100 * t.nbr_share)}% of neighbours</div>`).join('')}</div>`;
   return h;
 }
 function selButtons(s) {
@@ -2243,18 +2267,36 @@ function selButtons(s) {
   else if (s === S.A && !S.B) b += `<button data-act="compare">Compare A·B</button> `;
   else if (s === S.B && S.A && S.B) b += `<button data-act="compare">Show A vs B</button> `;
   // with A and B both set the ideas button lives in the A vs B block only (it showed twice before)
-  if (!both) b += `<span title="Set A and B first"><button data-act="ideas" disabled>Ideas between A and B</button></span>`;
+  if (!both) b += ST
+    ? `<span title="Set A and B first"><button data-act="ideaDlg" disabled>Ideas with your agent…</button></span>`
+    : `<span title="Set A and B first"><button data-act="ideas" disabled>Ideas between A and B</button></span>`;
   return `<div id="selBar">${b}</div>`;
 }
 function summaryView() {
   const T1 = S.topics[1], w = T1 && T1.window;
+  if (S.grey) {
+    let h = `<div class="section-label" style="margin-top:0" data-i="merge">Connections</div><h2 style="margin:0 0 4px;font-size:16px">How topics connect: ${S.MS.length ? winText() : '…'}</h2>`;
+    if (!w) return h + '<p class="muted small">Loading…</p>';
+    h += `<p class="small winsum" style="margin:2px 0">CS papers in window <span class="hlnum">${fmt(w.vol_recent)}</span> · prior ${fmt(w.vol_prior)} (all CS ×${w.vol_ratio.toFixed(2)})</p>`;
+    const L = S.links, lv = S.level;
+    if (!L) return h + '<p class="muted small">Loading links…</p>';
+    const main = (L.bridge_links || []).filter(e => e.status !== 'low');
+    const rowHTML = (e, i) => {
+      const a1 = areaOf(lv, e.c1), a2 = areaOf(lv, e.c2), areas = a1 && a2 ? (a1 === a2 ? a1 : `${a1} ↔ ${a2}`) : '';
+      return `<div class="insp-row small">${i != null ? `<span class="rank">${i + 1}</span> ` : ''}<a href="#" data-act="summaryLink" data-c1="${e.c1}" data-c2="${e.c2}">${esc(lblOf(lv, e.c1))} ↔ ${esc(lblOf(lv, e.c2))}</a> ${linkGCell(e)}<div class="sub2">${fmt(e.n_bridge)} bridge papers${areas ? ' · ' + esc(areas) : ''}</div></div>`;
+    };
+    h += '<h3 data-i="trend">Top growing links</h3>' + (main.length ? main.slice(0, 8).map((e, i) => rowHTML(e, i < 5 ? i : null)).join('') : '<div class="muted small">none in this window</div>');
+    const cross = main.filter(e => { const a1 = areaOf(lv, e.c1), a2 = areaOf(lv, e.c2); return a1 && a2 && a1 !== a2; });
+    h += '<h3 data-i="merge">Top cross-area links</h3>' + (cross.length ? cross.slice(0, 8).map(e => rowHTML(e, null)).join('') : '<div class="muted small">none in this window</div>');
+    return h + '<p class="tiny muted" style="margin-top:14px">Click any line or pair to inspect its bridge papers, or open the Links table.</p>';
+  }
   let h = `<div class="section-label" style="margin-top:0" data-i="calendar">This window</div><h2 style="margin:0 0 4px;font-size:16px">This window: ${S.MS.length ? winText() : '…'}</h2>`;
   if (!w) return h + '<p class="muted small">Loading…</p>';
   h += `<p class="small winsum" style="margin:2px 0">CS papers in window <span class="hlnum">${fmt(w.vol_recent)}</span> · prior ${fmt(w.vol_prior)} (all CS ×${w.vol_ratio.toFixed(2)})</p>`;
-  h += '<div id="fastList"><h3 data-i="trend">Fastest-growing topics</h3>' + badgeTopics().map((t, i) => `<div style="line-height:1.9"><span class="rank">${i + 1}</span> <a href="#" data-act="topicLink" data-c="${t.c}">${esc(t.label)}</a> ${gCell(t)}</div>`).join('') + '</div>';
+  h += '<div id="fastList"><h3 data-i="trend">Fastest-growing topics</h3>' + badgeTopics().map((t, i) => `<div class="insp-row"><span class="rank">${i + 1}</span> <a href="#" data-act="topicLink" data-c="${t.c}">${esc(t.label)}</a> ${gCell(t)}</div>`).join('') + '</div>';
   const arr = []; for (const t of T1.topics) for (const a of t.arriving || []) arr.push({...a, parent: t.label});
   arr.sort((a, b) => (b.is_new - a.is_new) || (b.growth || 0) - (a.growth || 0));
-  h += '<h3 data-i="trend">Arriving sub-topics, all CS</h3>' + (arr.length ? arr.slice(0, 10).map(a => `<div class="small" style="padding:2px 0"><a href="#" data-act="sub" data-c="${a.c}">${esc(a.label)}</a> · ${esc(a.parent)} · ${fmt(a.recent)} papers in window · ${a.is_new ? '<span class="new">new</span>' : '×' + a.growth.toFixed(1)}</div>`).join('') : '<div class="muted small">none in this window</div>');
+  h += '<h3 data-i="trend">Arriving sub-topics, all CS</h3>' + (arr.length ? arr.slice(0, 10).map(a => `<div class="insp-row small"><a href="#" data-act="sub" data-c="${a.c}">${esc(a.label)}</a> · ${esc(a.parent)} · ${fmt(a.recent)} papers in window · ${a.is_new ? '<span class="new">new</span>' : '×' + a.growth.toFixed(2)}</div>`).join('') : '<div class="muted small">none in this window</div>');
   return h + '<p class="tiny muted" style="margin-top:14px">Click a topic, press L to lasso, or / to search.</p>';
 }
 function citePairHTML(d, e, lv, n1, n2) {  // F49.2 step 6: hidden when there are no citations between the two topics
@@ -2305,12 +2347,12 @@ function shownPreview() {  // the 28 papers the server will send (mirrors arch �
   const na = side(S.A, 'A'), nB = side(S.B, 'B'); return {list: out, nb, na, nB};
 }
 // ---------- F45: prompts for the user's own agent ----------
-const IDEA_MAP = 'https://charoori.com/undercurrent/map/';
+const IDEA_MAP = 'https://undercurrent.sh/map/';
 const IDEA_FACETS = {A: 'Mechanism', B: 'Purpose'};
 const MCP_SETUP = [
-  ['Claude Code', 'claude mcp add --transport http undercurrent https://charoori.com/undercurrent/api/mcp/'],
-  ['Codex (~/.codex/config.toml)', '[mcp_servers.undercurrent]\nurl = "https://charoori.com/undercurrent/api/mcp/"'],
-  ['Cursor (.cursor/mcp.json)', '{"mcpServers":{"undercurrent":{"url":"https://charoori.com/undercurrent/api/mcp/"}}}'],
+  ['Claude Code', 'claude mcp add --transport http undercurrent https://undercurrent.sh/api/mcp/'],
+  ['Codex (~/.codex/config.toml)', '[mcp_servers.undercurrent]\nurl = "https://undercurrent.sh/api/mcp/"'],
+  ['Cursor (.cursor/mcp.json)', '{"mcpServers":{"undercurrent":{"url":"https://undercurrent.sh/api/mcp/"}}}'],
 ];
 const ideaText = v => String(v ?? '').replace(/\u2014/g, ' - ').replace(/[\r\n]+/g, ' ');
 function ideaName(s) {
@@ -2377,7 +2419,6 @@ From undercurrent (${IDEA_MAP}), snapshot ${S.meta?.last_complete || 'unknown'}.
 `;
 }
 function agentIdeasHTML() {
-  if (ST && ideasGate.locked) return ideasGateHTML('dialog');
   const facet = side => `<div class="idea-facet"><span id="facet${side}Label">From ${side} take</span><div class="seg" role="group" aria-labelledby="facet${side}Label">${['Purpose', 'Mechanism', 'Evaluation'].map(f => `<button data-act="ideaFacet" data-side="${side}" data-facet="${f}" aria-pressed="${IDEA_FACETS[side] === f}">${f}</button>`).join('')}</div></div>`;
   return `<div id="agentIdeas"><p><b>A</b> ${esc(S.A.label)}<br><b>B</b> ${esc(S.B.label)}</p><p>Generate ideas with your own AI. Pick what to borrow from each side.</p>${facet('A')}${facet('B')}
     <p class="muted">Purpose = the problem it solves; mechanism = how it works; evaluation = how it is tested.</p>
@@ -2386,7 +2427,6 @@ function agentIdeasHTML() {
     <p><a href="#" data-act="agentDlg" aria-haspopup="dialog">Set up your agent</a>: connect it through MCP so it can compare topics, read abstracts and check novelty itself.</p></div>`;
 }
 function updateIdeaLinks() {
-  if (ST && ideasGate.locked) return;
   const q = encodeURIComponent(ideaPrompt(true));
   document.querySelectorAll('[data-idea-link]').forEach(a => { a.href = a.dataset.ideaLink + q; });
 }
@@ -2500,7 +2540,7 @@ function suggest() {
   let h = '', k = 0;
   const opt = (attrs, html) => `<li role="option" id="sg${k++}" ${attrs} aria-selected="false">${html}</li>`;
   if (tops.length) h += '<li class="gh" role="presentation">Topics</li>' + tops.slice(0, 5).map(({lv, l}) => opt(`data-topic="${lv}:${l.c}"`, `${esc(l.label)} <span class="muted">· ${LEVEL_ONE[lv].toLowerCase()} · ${fmt(l.n)} papers</span>`)).join('');
-  if (ph.length) h += '<li class="gh" role="presentation">Rising phrases</li>' + ph.map(p => opt(`data-ph="${esc(p.phrase)}"`, `${esc(p.phrase)} <span class="muted">· ${fmt(p.recent)} papers · ×${(p.growth || 0).toFixed(1)}</span>`)).join('');
+  if (ph.length) h += '<li class="gh" role="presentation">Rising phrases</li>' + ph.map(p => opt(`data-ph="${esc(p.phrase)}"`, `${esc(p.phrase)} <span class="muted">· ${fmt(p.recent)} papers · ×${(p.growth || 0).toFixed(2)}</span>`)).join('');
   h += '<li class="gh" role="presentation">Titles</li>' + opt(`data-title="${esc(v)}"`, `Search titles for "${esc(v)}"`);
   ul.innerHTML = h; ul.hidden = false; $('q').setAttribute('aria-expanded', 'true'); ul._i = -1;
 }
@@ -2537,7 +2577,7 @@ async function delSaved(id, confirmed) {
   catch (e) { const k = (e.message.match(/\d+/) || [])[0]; $('delMsg').textContent = e.status === 409 ? `Cannot delete: ${k || 'some'} ideas reference this selection.` : e.message; }
 }
 
-// ---------- layout (F43.4): full sidebar, icon rail (1440 and below, or collapsed), phone sheet ----------
+// ---------- layout (F43.4): full sidebar, icon rail (1279 and below, or collapsed), phone sheet ----------
 let sideOpen = false, sideCollapsed = lsGet('uc.side') === 'rail';
 function layout() {
   const phone = PHONE.matches, compact = COMPACT.matches, rail = !phone && (compact ? !sideOpen : sideCollapsed);
@@ -2546,6 +2586,7 @@ function layout() {
   const b = $('sideBtn'), open = !rail && !(phone && !sideOpen);
   b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-label', open ? 'Collapse sidebar' : 'Expand sidebar'); b.title = open ? 'Collapse sidebar' : 'Expand sidebar';
   if (!NARROW.matches) document.body.classList.remove('drawer');
+  if (!phone) { const lb = $('legendBox'); if (lb) { lb.classList.remove('m-open'); lb.removeAttribute('aria-expanded'); } }
   if (DK) queueLabels();
   applyLayout();
 }
@@ -2646,12 +2687,13 @@ document.addEventListener('click', e => {
     case 'lowToggle': S.lowOpen = !S.lowOpen; renderLinks(); break;
     case 'sub': { const c = +d.c; selectTopic(0, c, {zoom: true}); break; }
     case 'topicLink': selectTopic(1, +d.c); break;
+    case 'summaryLink': { const c1 = +d.c1, c2 = +d.c2, e = S.links && S.links.bridge_links.find(x => (x.c1 === c1 && x.c2 === c2) || (x.c1 === c2 && x.c2 === c1)); if (e) openEvidence(e); break; }
     case 'phrase': $('q').value = d.ph; runSearch(d.ph, 'phrase'); break;
     case 'setA': setSlot('A'); break;
     case 'setB': setSlot('B'); break;
     case 'replaceA': setSlot('A'); break;
     case 'clear': clearSlot(d.slot); break;
-    case 'swap': { const x = S.A; S.A = S.B; S.B = x; if (S.colour === 'dist') loadDist(); S.dist = S.dist && S.A && S.B ? {...S.dist, key: S.A.sel_id + ':' + S.B.sel_id} : null; renderSlots(); render(); renderAB(); break; }
+    case 'swap': { const x = S.A; S.A = S.B; S.B = x; if (S.colour === 'dist') loadDist(); S.dist = S.dist && S.A && S.B ? {...S.dist, key: S.A.sel_id + ':' + S.B.sel_id} : null; computeLabels(); renderSlots(); render(); renderAB(); break; }
     case 'tab': setTab(d.t); break;
     case 'lasso': setLasso(S.mode !== 'lasso'); break;
     case 'zin': flyTo({zoom: VS.zoom + 1}, 150); break;
@@ -2982,6 +3024,93 @@ function applyDeepLink() {  // returns true when a valid deep link was applied (
   if ($('q2').getAttribute('aria-pressed') !== 'true') applyPreset(2, {sheet: false});
   openEvidence(e); return true;
 }
+// ---------- local MCP remote control (radar/mcp_local.py): Claude pushes commands, this page long-polls /ui/poll ----------
+function ucState() {
+  const s = x => x && {kind: x.kind, label: x.label, spec: x.kind === 'lasso' ? {n_rows: x.rows ? x.rows.length : 0} : x.spec, n: x.data ? x.data.n : undefined};
+  const ev = S.ev && {level: S.ev.level, c1: S.ev.c1, c2: S.ev.c2, label1: lblOf(S.ev.level, S.ev.c1), label2: lblOf(S.ev.level, S.ev.c2)};
+  return {level: S.level, A: s(S.A), B: s(S.B), current: s(S.cur), evidence: ev || null, window: S.topics[S.level] && S.topics[S.level].window};
+}
+function ucCaption(t) { if (t) { S.note = 'Claude: ' + t; S.noteUntil = performance.now() + 15000; renderHint(); setTimeout(renderHint, 15050); } }
+async function ucLevel(l) { if (S.level !== l) await setLevel(l); }
+function ucClear() {
+  S.A = S.B = S.cur = S.focus = S.ev = null; S.cmp = null; S.view = 'summary';
+  updateMask(); recolour(); computeLabels(); renderSlots(); renderInspector(); renderTopicsHL(); renderLinks(); renderHint(); render();
+}
+async function ucRun(c) {
+  closeSheet(); if (S.mode === 'lasso') setLasso(false);
+  if (c.op === 'clear') return ucClear();
+  if (c.op === 'topic') { await ucLevel(c.level); selectTopic(c.level, c.c, {zoom: c.zoom !== false, ...(c.slot ? {slot: c.slot} : {})}); }
+  else if (c.op === 'compare') {
+    await ucLevel(c.level); ucClear();
+    selectTopic(c.level, c.a, {slot: 'A'}); selectTopic(c.level, c.b, {slot: 'B'});
+    const rows = new Int32Array(S.A.rows.length + S.B.rows.length); rows.set(S.A.rows); rows.set(S.B.rows, S.A.rows.length); fitRows(rows); showAB();
+  }
+  else if (c.op === 'link') {
+    if ($('q2').getAttribute('aria-pressed') !== 'true') { applyPreset(2, {sheet: false}); if (S.level !== c.level) await setLevel(c.level); else await loadWindowData(); }
+    else await ucLevel(c.level);
+    const e = S.links && S.links.bridge_links.find(x => Math.min(x.c1, x.c2) === c.c1 && Math.max(x.c1, x.c2) === c.c2);
+    if (!e) throw new Error(`no bridge link between ${c.c1} and ${c.c2} at level ${c.level} in this window; use the links tool for valid pairs`);
+    openEvidence(e);
+  }
+  else if (c.op === 'search') makeSel(c.mode === 'title' ? {query: c.text} : {phrase: c.text}, {kind: c.mode === 'title' ? 'query' : 'phrase', label: c.mode === 'title' ? `title contains "${c.text}"` : `phrase: "${c.text}"`}, c.slot ? {slot: c.slot} : {});
+  else if (c.op === 'papers') {
+    const rows = Int32Array.from(c.rows); fitRows(rows);
+    makeSel({rows: c.rows}, {kind: 'lasso', rows, poly: hullOf(rows), label: c.label}, c.slot ? {slot: c.slot} : {});
+  }
+  else throw new Error('unknown op ' + c.op);
+  ucCaption(c.caption);
+}
+function ucTabId() {
+  try {
+    let id = sessionStorage.getItem('uc.tab_id');
+    if (!id) {
+      const b = new Uint8Array(8);
+      if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(b);
+      else for (let i = 0; i < 8; i++) b[i] = Math.floor(Math.random() * 256);
+      id = Array.from(b, v => v.toString(16).padStart(2, '0')).join('');
+      sessionStorage.setItem('uc.tab_id', id);
+    }
+    return id;
+  } catch (e) {
+    return Math.random().toString(16).slice(2) + Date.now().toString(16);
+  }
+}
+async function ucPoll() {
+  const tab_id = ucTabId();
+  let ucEpoch = null, ucAfter = -1, acks = [];
+  for (;;) {
+    try {
+      const r = await fetch('/ui/poll', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({tab_id, epoch: ucEpoch, after: ucAfter, acks, state: ucState()}),
+      });
+      if (!r.ok) { await new Promise(f => setTimeout(f, 3000)); continue; }
+      const res = await r.json();
+      acks = [];
+      const cmds = Array.isArray(res.cmds) ? res.cmds : [];
+      if (res.epoch && res.epoch !== ucEpoch) {
+        const changed = ucEpoch !== null;
+        ucEpoch = res.epoch;
+        ucAfter = 0;
+        if (changed && !cmds.length) continue;
+      }
+      for (const c of cmds) {
+        const seq = c.seq ?? c.id;
+        try {
+          await ucRun(c);
+          acks.push({seq, ok: true});
+        } catch (e) {
+          acks.push({seq, ok: false, err: String(e.message || e)});
+          console.warn('mcp command', c, e);
+        }
+      }
+      if (typeof res.seq === 'number') ucAfter = res.seq;
+      if (acks.length) await new Promise(f => setTimeout(f, 150));   // let selection data arrive so the reported state has counts
+    } catch (e) { await new Promise(f => setTimeout(f, 3000)); }
+  }
+}
+if (!ST) { const iv = setInterval(() => { if (R.ready) { clearInterval(iv); ucPoll(); } }, 300); }
 // ---------- F46 settings (uc.settings) ----------
 const SET_DEF = {text: 'm', point: 'm', labels: 'normal', contrast: 'system', motion: 'system', win: 6, level: 1, colour: 'growth', view: 1};
 const SET_OK = {text: ['s', 'm', 'l'], point: ['s', 'm', 'l'], labels: ['few', 'normal', 'more'], contrast: ['system', 'on', 'off'], motion: ['system', 'on', 'off'], win: [3, 6, 12], level: [0, 1, 2], colour: ['growth', 'topic', 'date'], view: [1, 2]};
@@ -3124,7 +3253,7 @@ document.addEventListener('click', e => {
   switch (d.act) {
     case 'agentDlg': openDlg('agentDlg', {opener: t}); break;
     case 'ideaDlg': openDlg('ideaDlg', {opener: t}); break;
-    case 'helpDlg': e.preventDefault(); openDlg('helpDlg', {opener: t, sec: d.sec}); break;
+    case 'helpDlg': e.preventDefault(); if (t.id === 'legendBox' && PHONE.matches) { const open = t.classList.toggle('m-open'); t.setAttribute('aria-expanded', String(open)); break; } openDlg('helpDlg', {opener: t, sec: d.sec}); break;
     case 'helpGo': { e.preventDefault(); const x = $('help' + d.sec[0].toUpperCase() + d.sec.slice(1)); if (x) x.scrollIntoView({block: 'start'}); break; }
     case 'helpTour': { const h = $('helpDlg'); h._prev = h._prevId = null; closeDlg(h); document.dispatchEvent(new CustomEvent('uc:tour', {detail: {tour: d.tour}})); break; }
     case 'helpSettings': { const h = $('helpDlg'); closeDlg(h); openSettings(); break; }
@@ -3153,8 +3282,8 @@ const saveLayout = () => lsSet('uc.layout', JSON.stringify(LAY));
 const MAP_MIN = 480;
 function sideW() { return $('side').getBoundingClientRect().width; }
 function inspW() { return innerWidth >= 1200 ? $('insp').getBoundingClientRect().width : 0; }
-function sideCol() { return document.body.classList.contains('rail') || PHONE.matches ? (PHONE.matches ? 0 : 56) : (innerWidth >= 1500 ? (LAY.sw ?? 248) : 56); }
-function inspCol() { return innerWidth >= 1200 ? (LAY.iw ?? (innerWidth >= 1500 ? 376 : 360)) : 0; }
+function sideCol() { return document.body.classList.contains('rail') || PHONE.matches ? (PHONE.matches ? 0 : 56) : (innerWidth >= 1280 ? (LAY.sw ?? 248) : 56); }
+function inspCol() { return innerWidth >= 1200 ? (LAY.iw ?? (innerWidth >= 1280 ? 376 : 360)) : 0; }
 function limSide() { return [200, Math.max(200, Math.min(400, innerWidth - inspCol() - MAP_MIN))]; }
 function limInsp() { return [300, Math.max(300, Math.min(640, innerWidth - sideCol() - MAP_MIN))]; }
 function applyLayout() {
@@ -3322,7 +3451,7 @@ function fitFilterChips() {
   more.hidden = true;
   more.classList.remove('fchip-measuring');
   // Reuse the icon-and-count toolbar when labels leave no room for a whole chip.
-  titleBar.classList.toggle('tb-compact', matchMedia('(min-width:1500px)').matches
+  titleBar.classList.toggle('tb-compact', matchMedia('(min-width:1280px)').matches
     && labeledAvailable < minimums[0] + moreWidth + gap);
   const available = box.clientWidth;
   let count = chips.length;

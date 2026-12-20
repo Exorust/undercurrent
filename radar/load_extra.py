@@ -6,10 +6,9 @@ and is rebuilt atomically (temp table, then drop + rename inside one transaction
 """
 import argparse, glob, os, pathlib, re, sys, tempfile, time
 import duckdb, pandas as pd
-from radar.harvest import DB
-from radar.venues import parse_comment
+from radar.paths import db_path, raw_dir
+from radar.venues import canonicalize_s2_venue, parse_comment
 
-ARXIV_RE = re.compile(r"^\s*arxiv(\.org)?\s*$", re.I)
 TABLES = ["paper_comments", "paper_institutions", "paper_looked_up", "institutions", "cite_refs", "extra_meta"]
 
 
@@ -36,16 +35,18 @@ def _venue_row(comment, s2v):
     venue, src, kind = p["venue"], None, p["kind"]
     if venue:
         src = "comment"
-    elif s2v is not None and str(s2v).strip() and not ARXIV_RE.match(str(s2v)):
-        venue, src = str(s2v).strip(), "s2"
-        if kind is None:
-            kind = "accepted"
+    elif s2v is not None and str(s2v).strip():
+        cv, ck = canonicalize_s2_venue(s2v)
+        if cv:
+            venue, src = cv, "s2"
+            if kind is None:
+                kind = ck
     return (venue, src, kind, p["year"], p["code_url"], p["pages"], p["withdrawn"])
 
 
 def load(raw, db=None):
     t0 = time.time()
-    con = duckdb.connect(str(db or DB))
+    con = duckdb.connect(str(db or db_path()))
     pc, sc = _cols(con, "papers"), _cols(con, "s2_meta")
     cm_files = _files(raw, "comments")
     oa_files = _files(raw, "openalex")
@@ -155,7 +156,7 @@ def selftest():
     def pq(path, df):
         c = duckdb.connect(); c.register("t", df); c.execute(f"copy t to '{path}' (format parquet)")
 
-    ids = ["a1", "a2", "a3", "a4", "a5"]
+    ids = ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9"]
     def mkdb(name, with_comment, with_venue):
         p = d / name
         c = duckdb.connect(str(p))
@@ -164,10 +165,20 @@ def selftest():
         c.execute("create table papers(id varchar, title varchar" + (", comment varchar" if with_comment else "") + ")")
         c.executemany("insert into papers values (?,?" + (",?" if with_comment else "") + ")",
                       [(i, "t") + (((["Accepted at NeurIPS 2025. Code: https://github.com/x/y", None, "submitted to ICML 2026",
-                                      None, None])[k],) if with_comment else ()) for k, i in enumerate(ids)])
+                                      None, None, None, None, None, None])[k],) if with_comment else ()) for k, i in enumerate(ids)])
         c.execute("create table s2_meta(id varchar" + (", s2_venue varchar" if with_venue else "") + ")")
         c.executemany("insert into s2_meta values (?" + (",?" if with_venue else "") + ")",
-                      [(i,) + (((["Nature", "arXiv.org", "ArXiv", "Journal of Things", ""])[k],) if with_venue else ())
+                      [(i,) + ((([
+                          "Nature",
+                          "arXiv.org",
+                          "ArXiv",
+                          "Journal of Things",
+                          "",
+                          "Neural Information Processing Systems",
+                          "Conference on Empirical Methods in Natural Language Processing",
+                          "bioRxiv",
+                          "IEEE Access",
+                      ])[k],) if with_venue else ())
                        for k, i in enumerate(ids)])
         c.close()
         return p
@@ -175,7 +186,7 @@ def selftest():
     pq(raw / "comments/00000.parquet", pd.DataFrame({"id": ["a2", "a3", "a4", "zz"],
         "comment": ["Accepted to CVPR 2024", "ignored, papers has one", None, "x"]}))
     pq(raw / "openalex/00000.parquet", pd.DataFrame({
-        "id": ["a1", "a1", "a1", "a2", "a3", "a9"], "author_pos": [0, 0, 1, 0, 0, 0],
+        "id": ["a1", "a1", "a1", "a2", "a3", "zz"], "author_pos": [0, 0, 1, 0, 0, 0],
         "inst_id": ["I1", "I1", "I2", "I1", None, "I1"], "ror": ["r1", "r1", "r2", "r1", None, "r1"],
         "name": ["Uni One", "Uni One", "Uni Two", "Uni One", None, "Uni One"], "country": ["US", "US", "DE", "US", None, "US"],
         "type": ["education"] * 3 + ["education", None, "education"]}))
@@ -190,11 +201,11 @@ def selftest():
         assert {k: v for k, v in r1[0].items() if k != "loaded_at"} == {k: v for k, v in r2[0].items() if k != "loaded_at"}
         c = duckdb.connect(str(p), read_only=True)
         pcs = {r[0]: r for r in c.execute("select id, comment, venue, venue_source, kind, code_url from paper_comments").fetchall()}
-        assert len(pcs) == 5
+        assert len(pcs) == 9
         assert c.execute("select count(*) from cite_refs").fetchall()[0][0] == 2  # a1->a2 (deduped), a1->a3
         assert sorted(c.execute("select citing_id||'>'||cited_id from cite_refs").fetchall()) == [("a1>a2",), ("a1>a3",)]
         assert c.execute("select count(*) from paper_institutions").fetchall()[0][0] == 3  # (a1,I1,0),(a1,I2,1),(a2,I1,0)
-        assert c.execute("select count(*) from paper_looked_up").fetchall()[0][0] == 3  # a1,a2,a3; a9 outside
+        assert c.execute("select count(*) from paper_looked_up").fetchall()[0][0] == 3  # a1,a2,a3; zz outside
         assert c.execute("select n from institutions where inst_id='I1'").fetchall()[0][0] == 2
         assert c.execute("select n from institutions where inst_id='I2'").fetchall()[0][0] == 1
         assert c.execute("select count(*) from paper_comments where venue ilike 'arxiv%'").fetchall()[0][0] == 0
@@ -202,15 +213,19 @@ def selftest():
             assert pcs["a1"][2:5] == ("NeurIPS", "comment", "accepted") and pcs["a1"][5] == "https://github.com/x/y"
             assert pcs["a2"][1:3] == ("Accepted to CVPR 2024", "CVPR")  # raw backfill
             assert pcs["a3"][2:5] == ("ICML", "comment", "submitted")
-            assert pcs["a4"][2:5] == ("Journal of Things", "s2", "accepted")
+            assert pcs["a4"][2:5] == (None, None, None)  # unverified raw s2 venue never marked accepted
             assert pcs["a5"][2] is None  # empty s2 venue
+            assert pcs["a6"][2:5] == ("NeurIPS", "s2", "accepted")
+            assert pcs["a7"][2:5] == ("EMNLP", "s2", "accepted")
+            assert pcs["a8"][2:5] == (None, None, None)  # bioRxiv rejected
+            assert pcs["a9"][2:5] == (None, None, None)  # IEEE Access rejected
         else:
             assert pcs["a2"][2:5] == ("CVPR", "comment", "accepted")
             assert pcs["a1"][1] is None
         em = dict(c.execute("select key, value from extra_meta").fetchall())
-        assert em["n_points"] == "5" and em["n_cite_refs"] == "2" and em["inst_known_share"] == "0.4"
+        assert em["n_points"] == "9" and em["n_cite_refs"] == "2" and em["inst_known_share"] == str(round(2 / 9, 4))
         c.close()
-    # s2 fallback sets kind accepted
+    # s2 fallback canonicalizes verified venues and rejects preprints / IEEE Access / unverified strings
     p = mkdb("t_s2.duckdb", True, True)
     c = duckdb.connect(str(p)); c.execute("update papers set comment = null"); c.close()
     shutil.rmtree(raw / "comments")  # missing input folder
@@ -218,7 +233,7 @@ def selftest():
     c = duckdb.connect(str(p), read_only=True)
     r = c.execute("select venue, venue_source, kind from paper_comments where id='a1'").fetchall()[0]
     assert r == ("Nature", "s2", "accepted"), r
-    assert c.execute("select count(*) from paper_comments where venue_source='s2'").fetchall()[0][0] == 2  # a1, a4 (Journal of Things)
+    assert c.execute("select count(*) from paper_comments where venue_source='s2'").fetchall()[0][0] == 3  # a1 Nature, a6 NeurIPS, a7 EMNLP
     c.close()
     # all inputs missing
     shutil.rmtree(raw)
@@ -226,7 +241,7 @@ def selftest():
     load(raw, p)
     c = duckdb.connect(str(p), read_only=True)
     assert c.execute("select count(*) from cite_refs").fetchall()[0][0] == 0
-    assert c.execute("select count(*) from paper_comments").fetchall()[0][0] == 5
+    assert c.execute("select count(*) from paper_comments").fetchall()[0][0] == 9
     c.close()
     shutil.rmtree(d, ignore_errors=True)
     print("ok")
@@ -234,12 +249,12 @@ def selftest():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--raw", default="data/raw")
+    ap.add_argument("--raw", default=None)
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
     if a.selftest:
         return selftest()
-    report(*load(a.raw))
+    report(*load(a.raw or str(raw_dir())))
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
 
-const DATA = (process.env.UC_DATA_BASE || 'https://undercurrent-five-kappa.vercel.app/data').replace(/\/$/, '');
+const DATA = (process.env.UC_DATA_BASE || 'https://undercurrent.sh/data').replace(/\/$/, '');
 const cache = new Map(), TTL = 600_000;
 let vectors;
 async function json(path) {
@@ -25,15 +25,40 @@ async function centroids() {
   return vectors;
 }
 async function papers(items) {
+  const needShard = items.filter(p => !(p && p.id && p.title));
   const shards = new Map();
-  await Promise.all([...new Set(items.map(p => Math.floor(p.row / 10000)))].map(async k => {
-    shards.set(k, await json(`papers/${k}.json`));
-  }));
+  if (needShard.length) {
+    await Promise.all([...new Set(needShard.map(p => Math.floor(p.row / 10000)))].map(async k => {
+      shards.set(k, await json(`papers/${k}.json`));
+    }));
+  }
+  let venues = null;
+  if (needShard.some(p => {
+    const row = shards.get(Math.floor(p.row / 10000))?.[p.row % 10000];
+    return row && row[5] !== undefined && row[5] !== null;
+  })) {
+    try { venues = await json('venues.json'); } catch { venues = null; }
+  }
   return items.map(p => {
+    if (p && p.id && p.title) {
+      const out = { id: p.id, title: p.title, month: p.month, cat: p.cat, citations: p.citations ?? null,
+        url: p.url || `https://arxiv.org/abs/${p.id}` };
+      if (p.venue != null) out.venue = p.venue;
+      if (p.code_url != null) out.code_url = p.code_url;
+      if (p.cit_pct != null) out.cit_pct = p.cit_pct;
+      return out;
+    }
     const row = shards.get(Math.floor(p.row / 10000))[p.row % 10000];
     if (!row) throw new Error(`Missing paper row ${p.row}`);
-    const [id, title, month, cat, citations] = row;
-    return { id, title, month, cat, citations, url: `https://arxiv.org/abs/${id}` };
+    const [id, title, month, cat, citations, venueIdx, code_url, cit_pct] = row;
+    const out = { id, title, month, cat, citations, url: `https://arxiv.org/abs/${id}` };
+    if (venueIdx != null && venues?.[venueIdx]) out.venue = venues[venueIdx];
+    else if (p.venue != null) out.venue = p.venue;
+    if (code_url != null) out.code_url = code_url;
+    else if (p.code_url != null) out.code_url = p.code_url;
+    if (cit_pct != null) out.cit_pct = cit_pct;
+    else if (p.cit_pct != null) out.cit_pct = p.cit_pct;
+    return out;
   });
 }
 const summary = t => ({ id: t.c, label: t.label, papers: t.recent, prior: t.prior,
@@ -96,7 +121,7 @@ async function arxiv(params) {
   }
   await arxivSlot();
   try {
-    const r = await fetch(url, { headers: { 'User-Agent': 'undercurrent-mcp/0.1 (+https://charoori.com/undercurrent/)' },
+    const r = await fetch(url, { headers: { 'User-Agent': 'undercurrent-mcp/0.1 (+https://undercurrent.sh/)' },
       signal: AbortSignal.timeout(8000) });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const xml = await r.text();
@@ -120,14 +145,17 @@ const ref = z.object({ level, id });
 const text = value => ({ content: [{ type: 'text', text: JSON.stringify(value) }] });
 function makeServer() {
   const server = new McpServer({ name: 'undercurrent', version: '0.1.0' }, {
-    instructions: 'Undercurrent maps 459,249 arXiv CS papers and exposes snapshot topics, links, and live arXiv evidence. Windows 3m, 6m, and 12m cover complete months, with levels 0 sub-topic, 1 topic, and 2 area. Topic growth is corrected for overall CS growth. Endpoint: https://charoori.com/undercurrent/api/mcp/ (use the trailing slash). Limits: 60 requests per 10 minutes per IP; arXiv calls are spaced and cached for an hour.'
+    instructions: 'Undercurrent maps arXiv CS papers and exposes snapshot topics, links, and live arXiv evidence. Windows 3m, 6m, and 12m cover complete months, with levels 0 sub-topic, 1 topic, and 2 area. Topic growth is corrected for overall CS growth. Endpoint: https://undercurrent.sh/api/mcp/ (use the trailing slash). Limits: 60 requests per 10 minutes per IP; arXiv calls are spaced and cached for an hour.'
   });
-  const tool = (name, description, inputSchema, fn) => server.registerTool(name, {
-    description, inputSchema, annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true }
-  }, async args => {
-    try { return text(await fn(args)); }
-    catch (e) { return { ...text({ error: e.message }), isError: true }; }
-  });
+  const tool = (name, description, inputSchema, fn, opts = {}) => {
+    const { readOnlyHint = true, destructiveHint = false, openWorldHint = true, ...extraAnnotations } = opts;
+    return server.registerTool(name, {
+      description, inputSchema, annotations: { readOnlyHint, destructiveHint, openWorldHint, ...extraAnnotations }
+    }, async args => {
+      try { return text(await fn(args)); }
+      catch (e) { return { ...text({ error: e.message }), isError: true }; }
+    });
+  };
   tool('list_topics', 'Rank snapshot topics by corrected growth or window paper count.', {
     level: level.default(1), window: windowSchema, sort: z.enum(['growth', 'papers']).default('growth'), limit: limit(30)
   }, async ({ level, window, sort, limit }) => {

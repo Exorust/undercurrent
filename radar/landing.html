@@ -5,15 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>undercurrent: what is arriving in computer science research</title>
 <meta name="description" content="A map of every computer-science paper on arXiv since November 2023. See which topics grow faster than CS as a whole and which ones are starting to connect. Updated weekly.">
+<link rel="canonical" href="https://undercurrent.sh/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="undercurrent: what is arriving in computer science research">
 <meta property="og:description" content="Every arXiv CS paper since November 2023 on one map. Growth is measured against all of CS, so only topics outpacing the field light up.">
-<meta property="og:url" content="https://charoori.com/undercurrent/">
-<meta property="og:image" content="https://charoori.com/undercurrent/preview.png">
+<meta property="og:url" content="https://undercurrent.sh/">
+<meta property="og:image" content="https://undercurrent.sh/preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="undercurrent: what is arriving in computer science research">
 <meta name="twitter:description" content="Every arXiv CS paper since November 2023 on one map. Growth is measured against all of CS, so only topics outpacing the field light up.">
-<meta name="twitter:image" content="https://charoori.com/undercurrent/preview.png">
+<meta name="twitter:image" content="https://undercurrent.sh/preview.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -157,6 +158,9 @@ kbd { font: 500 12px/1 var(--sans); padding: 3px 6px; border-radius: 6px; backgr
 .agent { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 32px; align-items: center; padding: 24px 26px; }
 .agent h2 { font-size: 30px; margin: 0 0 6px; }
 .agent p { margin: 0; color: var(--graphite); font-size: 15px; }
+.mcp-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--hover); margin-bottom: 10px; }
+.mcp-tabs button { border: 0; background: transparent; color: var(--graphite); font: 500 12px/1 var(--sans); padding: 7px 11px; border-radius: 8px; cursor: pointer; }
+.mcp-tabs button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 .cmd { display: flex; gap: 10px; align-items: stretch; }
 .cmd pre { flex: 1; min-width: 0; margin: 0; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.6 var(--mono); color: var(--ink); }
 .cmd button { flex: none; padding: 0 16px; letter-spacing: 0; }
@@ -206,6 +210,9 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
   .cmd { flex-direction: column; }
   .cmd button { padding: 10px 16px; justify-content: center; }
 }
+@media (max-width: 420px) {
+  .hero h1 { white-space: normal; font-size: clamp(32px, 10vw, 42px); }
+}
 </style>
 </head>
 <body>
@@ -247,13 +254,13 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
     <h1>What's upcoming <span class="soft">in AI/ML</span></h1>
     <p class="one">Every arXiv AI/ML and computer science paper since November 2023, cataloged by growth and connected to each other.</p>
     <div class="cta">
-      <a class="btn btn-p" href="map/">Open the map →</a>
-      <a class="tl" href="#now">See this month's results ↓</a>
+      <a class="btn btn-p" href="map/"><span>Explore the <span data-k="count-short"></span>map</span> →</a>
+      <a class="btn btn-s" href="#agent">Plug into autoresearch / MCP ↓</a>
     </div>
-    <p class="mnote">The map downloads about 6 MB and works best on a laptop.</p>
-    <div class="note"><a href="https://x.com/charoori_ai" target="_blank" rel="noopener">Contact the creator</a></div>
+    <p class="mnote">The map downloads about 8 MB and works best on a laptop.</p>
+    <div class="note"><a href="#now">See this month's results ↓</a> · <a href="https://x.com/charoori_ai" target="_blank" rel="noopener">Contact the creator</a></div>
     <a class="tile frame fade" href="map/" aria-label="Open the map">
-      <img src="preview.png" width="1600" height="1000" alt="The undercurrent map: about 459,000 papers drawn as points and grouped into topics, coloured from blue (shrinking) to orange (growing)" onerror="this.parentNode.hidden=true">
+      <img id="previewImg" src="preview.png" width="1600" height="1000" alt="The undercurrent map: computer-science arXiv papers drawn as points and grouped into topics, coloured from blue (shrinking) to orange (growing)" onerror="this.parentNode.hidden=true">
     </a>
   </div>
 </header>
@@ -275,7 +282,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
         <ol id="l-arr"><li class="empty">Loading…</li></ol>
       </div>
       <div class="tile">
-        <div class="th"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg><span class="label">New links</span><span class="win">6 months</span></div>
+        <div class="th"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg><span class="label" id="h-links">New links</span><span class="win">6 months</span></div>
         <ol id="l-links"><li class="empty">Loading…</li></ol>
       </div>
     </div>
@@ -285,16 +292,22 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
 
 
 <section id="agents">
+  <span id="agent" aria-hidden="true"></span>
   <div class="wrap">
     <div class="tile agent fade">
       <div>
-        <h2>Bring your own agent</h2>
-        <p>Your agent can call this free, read-only MCP server to compare topics, read abstracts and check whether an idea already exists. You can also <a href="https://github.com/Exorust/undercurrent#readme" target="_blank" rel="noopener">run the code locally</a>.</p>
+        <h2>Plug into autoresearch / MCP</h2>
+        <p>Connect Claude Code, Codex or Cursor to this free, read-only MCP server to compare topics, read abstracts and check whether an idea already exists. You can also <a href="https://github.com/Exorust/undercurrent#readme" target="_blank" rel="noopener">run the code locally</a>.</p>
       </div>
       <div>
+        <div class="mcp-tabs" role="group" aria-label="Agent client">
+          <button type="button" data-mcp="claude" aria-pressed="true">Claude Code</button>
+          <button type="button" data-mcp="codex" aria-pressed="false">Codex</button>
+          <button type="button" data-mcp="cursor" aria-pressed="false">Cursor</button>
+        </div>
         <div class="cmd">
-          <pre class="well"><code id="agentCommand">claude mcp add --transport http undercurrent https://charoori.com/undercurrent/api/mcp/</code></pre>
-          <button id="copyAgentCommand" class="btn btn-s" type="button" aria-label="Copy Claude Code MCP setup">Copy</button>
+          <pre class="well"><code id="agentCommand">claude mcp add --transport http undercurrent https://undercurrent.sh/api/mcp/</code></pre>
+          <button id="copyAgentCommand" class="btn btn-s" type="button" aria-label="Copy MCP setup">Copy</button>
         </div>
         <div id="agentCopyStatus" role="status" aria-live="polite"></div>
         <div class="alinks">
@@ -335,12 +348,26 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
 <script>
 (function () {
   document.documentElement.classList.add('js');
+  var MCP_CMDS = {
+    claude: ['Claude Code', 'claude mcp add --transport http undercurrent https://undercurrent.sh/api/mcp/'],
+    codex: ['Codex', '[mcp_servers.undercurrent]\nurl = "https://undercurrent.sh/api/mcp/"'],
+    cursor: ['Cursor', '{"mcpServers":{"undercurrent":{"url":"https://undercurrent.sh/api/mcp/"}}}']
+  };
+  var activeMcp = 'claude';
+  document.querySelectorAll('[data-mcp]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      activeMcp = btn.getAttribute('data-mcp');
+      document.querySelectorAll('[data-mcp]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+      document.getElementById('agentCommand').textContent = MCP_CMDS[activeMcp][1];
+      document.getElementById('agentCopyStatus').textContent = '';
+    });
+  });
   var copyAgent = document.getElementById('copyAgentCommand'), copyTimer;
   copyAgent.addEventListener('click', async function () {
     var status = document.getElementById('agentCopyStatus');
     try {
       await navigator.clipboard.writeText(document.getElementById('agentCommand').textContent);
-      copyAgent.textContent = 'Copied'; status.textContent = 'Claude Code setup copied';
+      copyAgent.textContent = 'Copied'; status.textContent = MCP_CMDS[activeMcp][0] + ' setup copied';
       clearTimeout(copyTimer); copyTimer = setTimeout(function () { copyAgent.textContent = 'Copy'; }, 2000);
     } catch (e) { status.textContent = 'Could not copy. Select and copy the code line.'; }
   });
@@ -385,7 +412,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
           .map(function (t) { return {c: t.c, label: t.label, growth: t.growth, recent: t.recent, prior: t.prior}; }),
         arriving: arr.sort(function (a, b) { return (b.a.growth == null) - (a.a.growth == null) || (b.a.growth || 0) - (a.a.growth || 0); })
           .filter(function (o) { if (seen[o.t.c]) return false; seen[o.t.c] = 1; return true; }).slice(0, 5)
-          .map(function (o) { return {t: {c: o.t.c, label: o.t.label}, a: {label: o.a.label, growth: o.a.growth, recent: o.a.recent}, short: short(o.a.label), n_arriving: per[o.t.c]}; }),
+          .map(function (o) { return {t: {c: o.t.c, label: o.t.label}, a: {c: o.a.c, label: o.a.label, growth: o.a.growth, is_new: o.a.is_new, recent: o.a.recent}, short: short(o.a.label), n_arriving: per[o.t.c]}; }),
         links: L.bridge_links.filter(function (b) { return b.status === 'new' || b.growth != null; })
           .sort(function (a, b) { return rank(a) - rank(b) || (b.growth || 0) - (a.growth || 0) || b.n_bridge - a.n_bridge; }).slice(0, 5)
           .map(function (b) { return {c1: b.c1, c2: b.c2, status: b.status, growth: b.growth, n_bridge: b.n_bridge, n_bridge_prior: b.n_bridge_prior, name1: name[b.c1], name2: name[b.c2]}; })};
@@ -396,6 +423,12 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
     var m = r[0], D = r[1];
     document.getElementById('pill').innerHTML = pill(m.last_complete, m.generated);
     set('last', ym(m.last_complete)); set('gen', day(m.generated));
+    if (m.n_points) {
+      var kCount = Math.floor(Number(m.n_points) / 1000) + 'k ';
+      set('count-short', kCount);
+      var prev = document.getElementById('previewImg');
+      if (prev) prev.alt = 'The undercurrent map: ' + fmt(m.n_points) + ' papers drawn as points and grouped into topics, coloured from blue (shrinking) to orange (growing)';
+    }
     var w = D.window || m.windows['6m'];
     var span = w.from && w.to ? (Number(w.to.slice(0, 4)) - Number(w.from.slice(0, 4))) * 12 + Number(w.to.slice(5, 7)) - Number(w.from.slice(5, 7)) + 1 : Number(String(D.window).replace('m', ''));
     var win = [3, 6, 12].indexOf(span) >= 0 ? span : 6;
@@ -407,9 +440,13 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
     }));
     list('l-arr', D.arriving.map(function (o) {
       var more = o.n_arriving > 1 ? ' · ' + o.n_arriving + ' arriving here' : '';
-      return '<li><a href="' + topicUrl(o.t.c) + '"><span class="t">' + esc(o.t.label) + '</span>' + fig(o.a.growth, o.a.recent, 'papers') +
-        '<span class="s">sub-topic: ' + esc(o.short) + more + '</span><span class="arrow" aria-hidden="true">→</span></a></li>';
+      var arrUrl = o.a.c != null ? 'map/?topic=0-' + o.a.c + '&win=' + win : topicUrl(o.t.c);
+      var arrTitle = o.a.label ? (o.short || short(o.a.label)) : o.t.label;
+      return '<li><a href="' + arrUrl + '"><span class="t">' + esc(arrTitle) + '</span>' + fig(o.a.is_new ? null : o.a.growth, o.a.recent, 'papers') +
+        '<span class="s">in ' + esc(o.t.label) + more + '</span><span class="arrow" aria-hidden="true">→</span></a></li>';
     }));
+    var hLinks = document.getElementById('h-links');
+    if (hLinks) hLinks.textContent = D.links.some(function (b) { return b.status === 'new'; }) ? 'New links' : 'Fastest-growing links';
     list('l-links', D.links.map(function (b) {
       var f = b.status === 'new'
         ? '<span class="fig"><span class="new">new</span>' + fmt(b.n_bridge) + ' bridge papers</span>'
@@ -427,6 +464,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, {rootMargin: '0px 0px -40px 0px'});
     document.querySelectorAll('.fade').forEach(function (el) { io.observe(el); });
+    setTimeout(function () { document.querySelectorAll('.fade:not(.in)').forEach(function (el) { el.classList.add('in'); }); }, 1000);
   } else document.querySelectorAll('.fade').forEach(function (el) { el.classList.add('in'); });
 })();
 </script>

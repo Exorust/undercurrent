@@ -7,8 +7,8 @@ import handler from './api/mcp.js';
 process.env.UC_ARXIV_SPACING_MS = '50'; // read per call, so setting it after the hoisted import works
 
 const root = new URL('../site/data/', import.meta.url);
-const base = (process.env.UC_DATA_BASE || 'https://undercurrent-five-kappa.vercel.app/data').replace(/\/$/, '');
-const calls = [], arxivCalls = []; let failArxiv = false, emptyAnd = false;
+const base = (process.env.UC_DATA_BASE || 'https://undercurrent.sh/data').replace(/\/$/, '');
+const calls = [], arxivCalls = []; let failArxiv = false, emptyAnd = false, stripInlineFor = null;
 const atom = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><entry>
 <id>http://arxiv.org/abs/2403.00813v1</id><title>UrbanGPT: Spatio-Temporal\n Models &amp; Evidence</title>
 <author><name>Ada Example</name></author><author><name>Bo Test</name></author>
@@ -18,7 +18,7 @@ const originalFetch = globalThis.fetch;
 globalThis.fetch = async (input, options) => {
   const url = String(input); calls.push(url);
   if (url.startsWith('https://export.arxiv.org/api/query?')) {
-    assert.equal(options.headers['User-Agent'], 'undercurrent-mcp/0.1 (+https://charoori.com/undercurrent/)');
+    assert.equal(options.headers['User-Agent'], 'undercurrent-mcp/0.1 (+https://undercurrent.sh/)');
     assert.ok(options.signal);
     arxivCalls.push({ url, t: Date.now() });
     if (failArxiv) throw new Error('offline failure');
@@ -27,7 +27,17 @@ globalThis.fetch = async (input, options) => {
     return new Response(atom, { headers: { 'Content-Type': 'application/atom+xml' } });
   }
   assert.ok(url.startsWith(base + '/'), `Unexpected network request: ${url}`);
-  try { return new Response(await readFile(new URL(url.slice(base.length + 1), root))); }
+  const rel = url.slice(base.length + 1);
+  try {
+    const raw = await readFile(new URL(rel, root));
+    if (stripInlineFor && rel === stripInlineFor.path) {
+      const obj = JSON.parse(raw.toString());
+      obj.top_cited = [{ row: stripInlineFor.row }];
+      obj.newest = [];
+      return new Response(JSON.stringify(obj));
+    }
+    return new Response(raw);
+  }
   catch (e) { if (e.code === 'ENOENT') return new Response('', { status: 404 }); throw e; }
 };
 let sequence = 0;
@@ -62,20 +72,48 @@ async function call(name, args) {
 const ok = step => console.log(`ok ${step}`);
 try {
   const init = await rpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'offline-test', version: '1' } });
-  assert.equal(init.serverInfo.name, 'undercurrent'); ok('initialize');
-  assert.equal((await rpc('tools/list', {})).tools.length, 7); ok('tools/list');
+  assert.equal(init.serverInfo.name, 'undercurrent');
+  assert.match(init.instructions, /https:\/\/undercurrent\.sh\/api\/mcp\//); ok('initialize');
+  const toolList = (await rpc('tools/list', {})).tools;
+  assert.equal(toolList.length, 7);
+  assert.ok(toolList.every(t => t.annotations?.readOnlyHint === true && t.annotations?.destructiveHint === false));
+  ok('tools/list + annotations');
   assert.equal((await rpc('prompts/list', {})).prompts.length, 1); ok('prompts/list');
   const topics = await call('list_topics', { level: 1, limit: 200 });
-  assert.equal(topics.length, 114); assert.ok(topics.every(t => Number.isInteger(t.papers))); ok('list_topics: 114 topics');
-  const topic = await call('get_topic', { level: 1, id: 63 });
-  assert.equal(topic.label, 'Urban Mobility and Spatiotemporal Forecasting');
-  assert.ok(topic.top_cited.every(p => p.title && p.url)); ok('get_topic: Urban Mobility and Spatiotemporal Forecasting');
+  const labels1 = JSON.parse(await readFile(new URL('labels-1.json', root), 'utf8'));
+  assert.equal(topics.length, labels1.clusters.length);
+  assert.ok(topics.every(t => Number.isInteger(t.papers))); ok(`list_topics: ${topics.length} topics`);
+  const sampleId = topics[0].id;
+  const expectedLabel = labels1.clusters.find(c => c.c === sampleId).label;
+  const topic = await call('get_topic', { level: 1, id: sampleId });
+  assert.equal(topic.label, expectedLabel);
+  assert.ok(topic.top_cited.every(p => p.title && p.url));
+  assert.ok(topic.top_cited.some(p => p.cit_pct != null));
+  ok(`get_topic: ${topic.label}`);
+  // P1.8: verify shard hydration preserves code_url, venue, and cit_pct
+  const shard0 = JSON.parse(await readFile(new URL('papers/0.json', root), 'utf8'));
+  const venues = JSON.parse(await readFile(new URL('venues.json', root), 'utf8'));
+  const codeRowIdx = shard0.findIndex(r => r[5] != null && r[6] != null && r[7] != null);
+  assert.ok(codeRowIdx >= 0, 'fixture papers/0.json has a row with venue, code_url, and cit_pct');
+  const altId = topics[1].id;
+  stripInlineFor = { path: `topic/1-3m-${altId}.json`, row: codeRowIdx };
+  const hydrated = await call('get_topic', { level: 1, id: altId, window: '3m' });
+  stripInlineFor = null;
+  const hp = hydrated.top_cited[0];
+  assert.equal(hp.id, shard0[codeRowIdx][0]);
+  assert.equal(hp.venue, venues[shard0[codeRowIdx][5]]);
+  assert.equal(hp.code_url, shard0[codeRowIdx][6]);
+  assert.equal(hp.cit_pct, shard0[codeRowIdx][7]);
+  ok('papers(): preserves code_url, venue, cit_pct from shards');
   assert.ok((await call('arriving', {})).length >= 10); ok('arriving');
-  const links = await call('links', { topic_id: 63 });
-  assert.ok(links.length && links.every(p => p.c1 === 63 || p.c2 === 63)); ok('links: topic filter');
-  const pair = await call('compare', { a: { level: 1, id: 63 }, b: { level: 1, id: 75 } });
+  const linkIdx = JSON.parse(await readFile(new URL('link-index-1-6m.json', root), 'utf8'));
+  const [c1, c2] = linkIdx[0].split('-').map(Number);
+  const links = await call('links', { topic_id: c1 });
+  assert.ok(links.length && links.every(p => p.c1 === c1 || p.c2 === c1)); ok('links: topic filter');
+  const pair = await call('compare', { a: { level: 1, id: c1 }, b: { level: 1, id: c2 } });
   assert.ok(Number.isFinite(pair.cosine_distance) && pair.cosine_distance >= 0 && pair.cosine_distance <= 1);
-  assert.equal(pair.link.n_bridge, 38); assert.ok(pair.bridge_papers.length); assert.ok(pair.arxiv_ids.includes(pair.bridge_papers[0].id));
+  assert.ok(pair.link && pair.link.n_bridge > 0); assert.ok(pair.bridge_papers.length);
+  assert.ok(pair.arxiv_ids.includes(pair.bridge_papers[0].id));
   ok('compare: distance and bridge papers');
   const live = await call('get_papers', { ids: ['2403.00813'] });
   assert.equal(live[0].title, 'UrbanGPT: Spatio-Temporal Models & Evidence');
@@ -103,8 +141,8 @@ try {
   assert.ok(s2.t - s1.t >= 50, `gap ${s2.t - s1.t} ms`); ok(`arXiv spacing: ${s2.t - s1.t} ms apart, in order`);
   const prompt = await rpc('prompts/get', { name: 'ideas_between', arguments: { a_label: 'Mobility', b_label: 'Driving' } });
   assert.equal(prompt.messages.length, 1); assert.match(prompt.messages[0].content.text, /Never cite an ID/); ok('ideas_between');
-  await call('compare', { a: { level: 0, id: 218 }, b: { level: 2, id: 12 } });
-  const noBridge = await call('compare', { a: { level: 1, id: 63 }, b: { level: 1, id: 63 } });
+  await call('compare', { a: { level: 0, id: 0 }, b: { level: 2, id: 0 } });
+  const noBridge = await call('compare', { a: { level: 1, id: c1 }, b: { level: 1, id: c1 } });
   assert.equal(noBridge.bridge_note, 'no bridge-paper file for this pair in the snapshot');
   assert.ok(Math.abs(noBridge.cosine_distance) < 1e-12);
   assert.equal(calls.filter(u => u.endsWith('centroids-0.bin')).length, 1);

@@ -44,22 +44,11 @@ export function createHandler({ store = blobStore, ideas = IDEAS, env = process.
       res.end(JSON.stringify(body));
     };
     if (!['GET', 'POST'].includes(req.method)) { res.setHeader('Allow', 'GET, POST'); return reply(405, { error: 'method' }); }
+    if (req.method === 'GET') {
+      return reply(200, ideas, 'public, max-age=300');
+    }
     const secret = env.UC_TOKEN_SECRET;
     if (!secret) return reply(500, { error: 'configuration' });
-    if (req.method === 'GET') {
-      const auth = req.headers?.authorization;
-      const token = typeof auth === 'string' && /^Bearer (\S+)$/i.exec(auth)?.[1];
-      const identity = verifyToken(token, secret, env.UC_REVOKED);
-      if (!identity) return reply(401, { error: 'auth', count: ideas.length });
-      if (identity.kind === 'i') {
-        try {
-          const path = `invites/${identity.subject}.json`, ts = new Date(now()).toISOString();
-          const previous = await store.read(path);
-          await store.write(path, { firstSeen: previous?.firstSeen || ts, lastSeen: ts });
-        } catch { /* Tracking must never block an invitation. */ }
-      }
-      return reply(200, ideas, 'private, no-store');
-    }
     const header = name => { const v = req.headers?.[name]; return (Array.isArray(v) ? v[0] : v) || ''; };
     const ip = header('x-forwarded-for').split(',')[0].trim() || header('x-real-ip').trim() || 'unknown', time = now();
     if (hits.size > 5000) for (const [key, value] of hits) if (value.until <= time) hits.delete(key);

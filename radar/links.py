@@ -17,8 +17,8 @@ Months are smallint indices, 0 = first month in papers (2023-11). E = last compl
 import argparse, re, sys
 import duckdb, numpy as np, pandas as pd
 from sklearn.feature_extraction.text import CountVectorizer
-from .harvest import DB
-from .signals import KW, PAPER_COLS, candidate_vocab, papers_sql, windows
+from .paths import db_path
+from .signals import KW, PAPER_COLS, candidate_vocab, papers_sql, stem, windows
 
 K_NBR = 14
 # bridge threshold, neighbours out of 14 in each of the top two clusters. 2026-11-07 full run: T=4 gave 20.2% of papers as
@@ -103,20 +103,29 @@ def norm_text(s):
 
 
 def match_phrases(texts, phrases):
-    """(phrase index, text index) for each text holding the phrase word for word, last word optionally plural:
-    the same as matching \\b<phrase>s?\\b on normal-form text. One pass over the words, phrases looked up by first word;
-    a DuckDB contains() scan per phrase measured 75 ms per phrase on 20k papers (about 12 min at full size)."""
-    first = {}
+    """(phrase index, text index) for each text holding the phrase word for word, matching singular and plural forms
+    on the final word via signals.stem() (e.g. 'world action models' <-> 'world action model', 'robot policies' <->
+    'robot policy', 'agent harnesses' <-> 'agent harness'). One pass over words; phrases indexed by first word."""
+    first, single = {}, {}
     for j, p in enumerate(phrases):
         w = p.split()
-        if w: first.setdefault(w[0], []).append((j, w))
+        if not w:
+            continue
+        if len(w) == 1:
+            single.setdefault(stem(w[0]), []).append(j)
+        else:
+            first.setdefault(w[0], []).append((j, w, stem(w[-1])))
     out = []
     for d, t in enumerate(texts):
         ws, seen = t.split(), set()
         for i, w in enumerate(ws):
-            for j, pw in first.get(w, ()):
+            if single:
+                for j in single.get(stem(w), ()):
+                    seen.add(j)
+            for j, pw, last_stem in first.get(w, ()):
                 e = i + len(pw)
-                if e <= len(ws) and ws[i + 1:e - 1] == pw[1:-1] and ws[e - 1] in (pw[-1], pw[-1] + "s"): seen.add(j)
+                if e <= len(ws) and ws[i + 1:e - 1] == pw[1:-1] and (ws[e - 1] == pw[-1] or stem(ws[e - 1]) == last_stem):
+                    seen.add(j)
         out += [(j, d) for j in sorted(seen)]
     return out
 
@@ -155,6 +164,10 @@ def selftest():
     assert norm_text("World-Action  Models, (WAM)") == "world action models wam"
     assert match_phrases(["we train world action models", "world action modelling", "a world action model", "agent harness"],
                          ["world action model", "agent harness"]) == [(0, 0), (0, 2), (1, 3)]
+    assert match_phrases(
+        ["a world action model", "world action models", "world action modelling", "a robot policy", "robot policies", "agent harnesses"],
+        ["world action models", "robot policies", "agent harness"],
+    ) == [(0, 0), (0, 1), (1, 3), (1, 4), (2, 5)]
 
 
 # ---------- database ----------
@@ -427,7 +440,7 @@ def main():
     a = ap.parse_args()
     if a.T is not None: T = a.T
     if a.selftest: selftest(); citelinks_selftest(); return
-    con = duckdb.connect(str(a.db or DB), read_only=a.calibrate)
+    con = duckdb.connect(str(a.db or db_path()), read_only=a.calibrate)
     if a.citelinks_only: citelinks(con); return
     month, lab, K, e, m0, E = load(con)
     print(f"{len(month)} points, months {m0}..{m0 + E} (last complete), run_id {meta_get(con, 'run_id')}", file=sys.stderr)
