@@ -52,6 +52,7 @@ def shard_of(row): return row // SHARD, row % SHARD
 
 
 LANDING = pathlib.Path(__file__).with_name("landing.html")
+DOCS_HTML = pathlib.Path(__file__).with_name("docs.html")
 
 
 def static_app(html):
@@ -446,6 +447,7 @@ Arriving growth null means new and sorts first; deep links pin the window to 3, 
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://undercurrent.sh/</loc><lastmod>{lastmod}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>
   <url><loc>https://undercurrent.sh/map/</loc><lastmod>{lastmod}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://undercurrent.sh/docs/</loc><lastmod>{lastmod}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://undercurrent.sh/llms.txt</loc><lastmod>{lastmod}</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
 </urlset>
 """)
@@ -670,6 +672,8 @@ def export(out, n_ideas):
     html = P["app"].read_text()
     assert "<head>" in html, "radar/app.html has no <head>"
     w.put("index.html", analytics(LANDING.read_text()).encode())
+    if DOCS_HTML.exists():
+        w.put("docs/index.html", analytics(DOCS_HTML.read_text(), "../").encode())
     for f in ("favicon.svg", "favicon-32.png", "apple-touch-icon.png"):   # real files: data-URI icons do not reach bookmarks or history
         w.put(f, LANDING.with_name(f).read_bytes())
     w.put("map/index.html", analytics(static_app(html), "../"))

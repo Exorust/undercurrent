@@ -325,7 +325,7 @@ if [ "$RESOLVED_MODE" = "monthly" ]; then
   say "deploy"
   mkdir -p "$SITE_DIR/.vercel" && cp tools/vercel-project.json "$SITE_DIR/.vercel/project.json" \
     || fail "vercel-link" "missing tools/vercel-project.json"
-  timeout 1800 vercel deploy "$SITE_DIR" --prod --yes --archive=tgz || fail "deploy" "vercel deploy failed"
+  timeout 1800 env VERCEL_CLI_NO_UPDATE_NOTIFIER=1 vercel deploy "$SITE_DIR" --prod --yes --archive=tgz || fail "deploy" "vercel deploy failed"
   touch "$PUBLISH_STAMP" "$MONTHLY_STAMP"
   printf '%s\n' "$CYCLE_DATE" > "$DAILY_DATE"
   say "done (monthly published for cycle $CYCLE_DATE)"
@@ -356,11 +356,11 @@ soft "institutions" "institutions" timeout 1800 $PY -m radar.institutions
 soft "hf-daily" "hf_daily" timeout 600 $PY -m radar.hf_daily --days 7
 soft "load-extra" "load_extra" timeout 1800 $PY -m radar.load_extra
 
+say "signals"
+timeout 1800 $PY -m radar.signals --top 40 || fail "signals" "signals failed"
 say "links"
 timeout 3600 $PY -m radar.links || fail "links" "links failed"
 soft "citations" "citations" timeout 1800 $PY -m radar.citations
-say "signals"
-timeout 1800 $PY -m radar.signals --top 40 || fail "signals" "signals failed"
 say "export (ideas=0)"
 timeout 3600 $PY -m radar.export --out "$SITE_DIR" --ideas 0 || fail "export" "export failed"
 run_preview_and_checks
@@ -378,7 +378,7 @@ fi
 say "deploy (+$NEW_POINTS mapped papers)"
 mkdir -p "$SITE_DIR/.vercel" && cp tools/vercel-project.json "$SITE_DIR/.vercel/project.json" \
   || fail "vercel-link" "missing tools/vercel-project.json"
-timeout 1800 vercel deploy "$SITE_DIR" --prod --yes --archive=tgz || fail "deploy" "vercel deploy failed"
+timeout 1800 env VERCEL_CLI_NO_UPDATE_NOTIFIER=1 vercel deploy "$SITE_DIR" --prod --yes --archive=tgz || fail "deploy" "vercel deploy failed"
 touch "$PUBLISH_STAMP"
 printf '%s\n' "$CYCLE_DATE" > "$DAILY_DATE"
 say "done (daily published +$NEW_POINTS papers for cycle $CYCLE_DATE)"

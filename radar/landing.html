@@ -3,179 +3,295 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>undercurrent: what is arriving in computer science research</title>
-<meta name="description" content="A map of every computer-science paper on arXiv since November 2023. See which topics grow faster than CS as a whole and which ones are starting to connect. Updated weekly.">
+<title>Undercurrent — Track Emerging AI/ML Research</title>
+<meta name="description" content="500k arXiv AI/ML and computer-science papers mapped onto a visual graph. Track emerging areas, find cross-field bridge papers, and wire into your local autoresearch loop via MCP.">
 <link rel="canonical" href="https://undercurrent.sh/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="undercurrent: what is arriving in computer science research">
-<meta property="og:description" content="Every arXiv CS paper since November 2023 on one map. Growth is measured against all of CS, so only topics outpacing the field light up.">
+<meta property="og:title" content="Undercurrent — Track Emerging AI/ML Research">
+<meta property="og:description" content="500k papers mapped onto a visual graph. Explore emerging areas or wire directly into your local autoresearch loop via MCP.">
 <meta property="og:url" content="https://undercurrent.sh/">
 <meta property="og:image" content="https://undercurrent.sh/preview.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="undercurrent: what is arriving in computer science research">
-<meta name="twitter:description" content="Every arXiv CS paper since November 2023 on one map. Growth is measured against all of CS, so only topics outpacing the field light up.">
+<meta name="twitter:title" content="Undercurrent — Track Emerging AI/ML Research">
+<meta name="twitter:description" content="500k papers mapped onto a visual graph. Explore emerging areas or wire directly into your local autoresearch loop via MCP.">
 <meta name="twitter:image" content="https://undercurrent.sh/preview.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 :root {
-  /* F55 Light QM palette */
-  --canvas: #ffffff;    /* page canvas */
-  --paper: #ffffff;     /* cards */
-  --line: #e6e5e1;      /* hairlines, input borders */
-  --ink: #1c1c1c;       /* primary text */
-  --graphite: #5f5f5f;  /* secondary text, labels */
-  --ash: #636363;       /* muted text or decoration */
+  --canvas: #ffffff;
+  --paper: #ffffff;
+  --side: #f7f7f5;
+  --line: #e6e5e1;
+  --ink: #1c1c1c;
+  --graphite: #5f5f5f;
+  --ash: #636363;
   --hover: #efefed;
-  --accent: #1c1c1c;      /* accent: primary button, eyebrow pill, logo, link hover/focus, "new" */
+  --accent: #1c1c1c;
   --accent-tint: #efefed;
-  --r: 14px; --serif: "Instrument Serif", Georgia, serif;
-  --sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --water: #2c5f9e;
+  --warm: #c4501b;
+  --r: 14px;
+  --serif: "Instrument Serif", Georgia, serif;
+  --sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 72px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body { margin: 0; background: var(--canvas); color: var(--ink); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+body.intro-lock { overflow: hidden; }
 a { color: inherit; }
 a:hover { color: var(--accent); }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
 .label { font: 500 12px/1.4 var(--sans); letter-spacing: .04em; color: var(--graphite); }
 .tile { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); }
-.well { background: var(--hover); border-radius: 10px; }
+.well { background: var(--side); border: 1px solid var(--line); border-radius: 10px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 10px; font: 500 14px/1 var(--sans);
-  text-decoration: none; letter-spacing: .02em; white-space: nowrap; cursor: pointer; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; border-radius: 10px; font: 500 14px/1 var(--sans);
+  text-decoration: none; letter-spacing: .01em; white-space: nowrap; cursor: pointer; transition: background .15s, border-color .15s, transform .15s; }
 .btn-p { background: var(--accent); border: 1px solid var(--accent); color: #ffffff; }
-.btn-p:hover { background: #1c1c1c; color: #ffffff; }
+.btn-p:hover { background: #2f2f2f; color: #ffffff; }
 .btn-s { background: var(--paper); border: 1px solid var(--line); color: var(--ink); }
-.btn-s:hover { background: var(--hover); color: var(--ink); }
+.btn-s:hover { background: var(--hover); color: var(--ink); border-color: #d5d4ce; }
 section { padding: 80px 0; border-top: 1px solid var(--line); }
-h2 { font: 400 clamp(32px, 3.2vw, 42px)/1.15 var(--serif); letter-spacing: -.02em; margin: 12px 0 16px; }
-h3 { font: 500 18px/1.3 var(--sans); margin: 0 0 8px; }
-.kicker { font: 400 13px/1.4 var(--sans); color: var(--graphite); }
+h2 { font: 400 clamp(32px, 3.2vw, 44px)/1.12 var(--serif); letter-spacing: -.02em; margin: 10px 0 14px; }
+h3 { font: 500 17px/1.3 var(--sans); margin: 0 0 8px; }
+.kicker { font: 500 12px/1.4 var(--sans); letter-spacing: .04em; color: var(--graphite); text-transform: uppercase; }
 .lead { color: var(--graphite); max-width: 640px; }
-.ico { width: 22px; height: 22px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ico { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
-/* nav */
-nav.top { position: sticky; top: 0; z-index: 10; background: var(--canvas); border-bottom: 1px solid var(--line); font: 500 12px/1 var(--sans); }
-nav.top .wrap { display: flex; align-items: center; gap: 24px; height: 52px; }
+/* ---------- Rippling Water Curtain + Parting Doors Intro ---------- */
+#introCurtain {
+  position: fixed; inset: 0; z-index: 200; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; user-select: none; -webkit-user-select: none;
+  background: transparent;
+}
+#introCurtain[hidden] { display: none; }
+.door-leaf {
+  position: absolute; top: 0; bottom: 0; width: 50.2%;
+  background: #faf9f6;
+  transition: transform 1.15s cubic-bezier(.76, 0, .24, 1), box-shadow 1.15s ease;
+  will-change: transform;
+}
+.door-leaf.left { left: 0; border-right: 1px solid rgba(28, 28, 28, .08); }
+.door-leaf.right { right: 0; border-left: 1px solid rgba(28, 28, 28, .08); }
+#introCurtain.opening { pointer-events: none; }
+#introCurtain.opening .door-leaf.left { transform: translateX(-102%); box-shadow: 24px 0 60px rgba(0, 0, 0, .09); }
+#introCurtain.opening .door-leaf.right { transform: translateX(102%); box-shadow: -24px 0 60px rgba(0, 0, 0, .09); }
+
+#rippleCanvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  transition: opacity .5s ease;
+}
+#introCurtain.opening #rippleCanvas { opacity: 0; }
+
+.intro-center {
+  position: relative; z-index: 2; text-align: center; padding: 0 24px;
+  transition: opacity .45s ease, transform .55s cubic-bezier(.22, 1, .36, 1);
+}
+#introCurtain.opening .intro-center { opacity: 0; transform: scale(1.035); }
+
+.intro-mark {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; margin-bottom: 18px;
+  opacity: 0; animation: intro-rise 1.1s cubic-bezier(.22, 1, .36, 1) .15s forwards;
+}
+.intro-word {
+  margin: 0;
+  font: 400 clamp(62px, 12vw, 152px)/0.96 var(--serif);
+  letter-spacing: -.04em;
+  color: var(--ink);
+  opacity: 0;
+  animation: intro-rise 1.25s cubic-bezier(.22, 1, .36, 1) .28s forwards;
+}
+.intro-sub {
+  margin: 18px 0 0;
+  font: 400 14px/1.5 var(--sans);
+  letter-spacing: .04em;
+  color: var(--graphite);
+  opacity: 0;
+  animation: intro-rise 1.1s ease .75s forwards;
+}
+@keyframes intro-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.intro-footer {
+  position: absolute; left: 0; right: 0; bottom: 28px; z-index: 3;
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  transition: opacity .35s ease;
+}
+#introCurtain.opening .intro-footer { opacity: 0; }
+.intro-skip {
+  appearance: none; border: 1px solid var(--line); background: rgba(255, 255, 255, .88);
+  color: var(--graphite); font: 500 13px/1 var(--sans);
+  min-height: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.intro-skip:hover { color: var(--ink); border-color: #cfcec7; background: #ffffff; }
+.intro-skip .sec { font-family: var(--mono); font-size: 12px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.intro-bar {
+  width: min(240px, 60vw); height: 2px; border-radius: 999px;
+  background: rgba(28, 28, 28, .1); overflow: hidden;
+}
+.intro-bar i {
+  display: block; height: 100%; width: 0%;
+  background: var(--water);
+  transition: width .12s linear;
+}
+
+/* ---------- Navigation ---------- */
+nav.top { position: sticky; top: 0; z-index: 20; background: rgba(255, 255, 255, .92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); font: 500 13px/1 var(--sans); }
+nav.top .wrap { display: flex; align-items: center; gap: 24px; height: 56px; }
 nav.top a { text-decoration: none; color: var(--graphite); }
 nav.top a:hover { color: var(--accent); }
-.crumb { display: flex; align-items: center; gap: 10px; white-space: nowrap; text-transform: lowercase; }
-.crumb .sep { color: var(--graphite); }
-.crumb a.brand { display: flex; align-items: center; gap: 8px; color: var(--ink); }
-.brand span { font: 400 22px/1 var(--serif); letter-spacing: -.02em; }
-.brand svg { width: 20px; height: 20px; }
-.navlinks { display: flex; gap: 22px; margin: 0 auto; }
-.navright { display: flex; align-items: center; gap: 18px; }
-.navright .gh { display: flex; color: var(--ink); padding: 4px; }
+.crumb { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.crumb a.brand { display: flex; align-items: center; gap: 9px; color: var(--ink); }
+.brand span { font: 400 23px/1 var(--serif); letter-spacing: -.02em; }
+.brand svg { width: 22px; height: 22px; }
+.navlinks { display: flex; gap: 24px; margin: 0 auto; }
+.navright { display: flex; align-items: center; gap: 16px; }
+.navright .gh { display: flex; color: var(--ink); padding: 6px; border-radius: 8px; }
+.navright .gh:hover { background: var(--hover); }
 .navright .gh svg { width: 18px; height: 18px; }
-nav.top .btn { padding: 9px 14px; font: 500 12px/1 var(--sans); letter-spacing: 0; color: #ffffff; }
+nav.top .btn { padding: 9px 15px; font: 500 13px/1 var(--sans); color: #ffffff; }
 nav.top .btn:hover { color: #ffffff; }
 nav.top .btn .short { display: none; }
 
-/* hero */
-.hero { text-align: center; padding: 88px 0 64px; border: 0; }
-.pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border: 1px solid var(--accent); border-radius: 999px;
-  background: var(--paper); color: var(--accent); font: 500 13px/1.4 var(--sans); }
+/* ---------- Hero ---------- */
+.hero { text-align: center; padding: 84px 0 64px; border: 0; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--side); color: var(--ink); font: 500 13px/1.4 var(--sans); flex-wrap: wrap; justify-content: center; column-gap: 6px; }
 .pill span { white-space: nowrap; }
-.pill { flex-wrap: wrap; justify-content: center; column-gap: 5px; }
-/* EyebrowPill + StatusDot from performativeUI (MIT, vorpus/performativeUI v0.7.0): glass pill, glowing dot that pulses */
-.pill { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); color: var(--accent); box-shadow: 0 0 10px currentColor; flex: none;
-  animation: pill-pulse-dot 1.6s ease-in-out infinite; }
-@keyframes pill-pulse-dot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.4); opacity: .6; } }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--warm); flex: none;
+  animation: pill-pulse-dot 1.8s ease-in-out infinite; }
+@keyframes pill-pulse-dot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .pill::before { animation: none; } }
-.hero h1 { white-space: nowrap; font: 400 min(80px, max(6.4vw, min(10vw, 36px)))/1.04 var(--serif); letter-spacing: -.035em; margin: 24px 0 24px; }
-.hero h1 .soft { color: var(--graphite); padding-bottom: .06em; }
-.hero p.one { font-size: 19px; color: var(--graphite); max-width: 720px; margin: 0 auto 36px; }
-.cta { display: flex; gap: 20px; justify-content: center; align-items: center; flex-wrap: wrap; }
-.cta .tl { font-size: 15px; color: var(--ink); text-underline-offset: 3px; }
-.cta .tl:hover { color: var(--accent); }
-.mnote { display: none; margin: 14px auto 0; font-size: 14px; color: var(--graphite); max-width: 320px; }
-.note { margin-top: 20px; font: 400 13px/1.4 var(--sans); color: var(--graphite); }
 
-/* snapshot */
+.hero h1 {
+  font: 400 clamp(44px, 6.4vw, 80px)/1.02 var(--serif);
+  letter-spacing: -.035em;
+  margin: 24px auto 18px;
+  max-width: 900px;
+}
+.hero p.one {
+  font-size: clamp(18px, 2vw, 22px);
+  line-height: 1.45;
+  color: var(--graphite);
+  max-width: 640px;
+  margin: 0 auto 38px;
+}
+
+/* Two big hero door buttons */
+.cta-doors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 320px));
+  gap: 14px;
+  justify-content: center;
+  margin: 0 auto;
+}
+.door-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  text-align: left; text-decoration: none;
+  padding: 18px 22px; min-height: 74px; border-radius: 14px;
+  transition: transform .16s ease, box-shadow .16s ease, background .16s ease, border-color .16s ease;
+}
+.door-btn:hover { transform: translateY(-1px); }
+.door-btn .db-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.door-btn .db-title { font: 600 16px/1.2 var(--sans); letter-spacing: -.01em; }
+.door-btn .db-sub { font: 400 13px/1.35 var(--sans); }
+.door-btn .db-arrow { font-size: 18px; flex: none; transition: transform .16s ease; }
+.door-btn:hover .db-arrow { transform: translateX(2px); }
+
+.door-btn.primary {
+  background: var(--ink); border: 1px solid var(--ink); color: #ffffff;
+  box-shadow: 0 6px 24px rgba(28, 28, 28, .12);
+}
+.door-btn.primary:hover { background: #2b2b2b; color: #ffffff; }
+.door-btn.primary .db-sub { color: rgba(255, 255, 255, .74); }
+
+.door-btn.secondary {
+  background: var(--paper); border: 1px solid #d5d4ce; color: var(--ink);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .04);
+}
+.door-btn.secondary:hover { background: var(--side); border-color: var(--ink); color: var(--ink); }
+.door-btn.secondary .db-sub { color: var(--graphite); }
+
+.mnote { display: none; margin: 14px auto 0; font-size: 14px; color: var(--graphite); max-width: 340px; }
+.note { margin-top: 22px; font: 400 13px/1.4 var(--sans); color: var(--graphite); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; }
+.note a { text-underline-offset: 3px; }
+
+/* map preview */
+.frame { display: block; margin-top: 48px; overflow: hidden; border-radius: 16px; box-shadow: 0 10px 44px rgba(0, 0, 0, .08); }
+.frame img { display: block; width: 100%; height: auto; transition: transform .3s; }
+.frame:hover img { transform: scale(1.008); }
+.frame[hidden] { display: none; }
+
+/* ---------- Emerging Areas ---------- */
 .now-head { margin-bottom: 32px; }
 .now { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.now .tile { padding: 20px 16px; }
-.now .th { flex-wrap: nowrap; white-space: nowrap; display: flex; align-items: center; gap: 6px; padding-bottom: 14px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
+.now .tile { padding: 20px 18px; }
+.now .th { flex-wrap: nowrap; white-space: nowrap; display: flex; align-items: center; gap: 7px; padding-bottom: 14px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
 .now .th .ico { width: 18px; height: 18px; color: var(--graphite); }
-.now .th .label { letter-spacing: 0; color: var(--ink); }
-.now .th .win { flex: none; white-space: nowrap; padding: 5px 7px; border: 1px solid var(--line); border-radius: 999px; background: var(--hover); margin-left: auto; font: 400 12px/1 var(--sans); color: var(--graphite); }
+.now .th .label { letter-spacing: 0; color: var(--ink); font-size: 13px; }
+.now .th .win { flex: none; white-space: nowrap; padding: 5px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--side); margin-left: auto; font: 400 12px/1 var(--sans); color: var(--graphite); }
 .now ol { list-style: none; margin: 0; padding: 0; }
-.now li a { position: relative; display: block; padding: 12px 24px 12px 6px; border-radius: 4px; text-decoration: none; border-bottom: 1px solid var(--line); }
+.now li a { position: relative; display: block; padding: 12px 24px 12px 6px; border-radius: 6px; text-decoration: none; border-bottom: 1px solid var(--line); }
 .now li:last-child a { border-bottom: 0; }
 .now li a:hover, .now li a:focus-visible { background: var(--hover); }
-.now li a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.now li a .arrow { position: absolute; right: 4px; top: 12px; color: var(--graphite); }
+.now li a .arrow { position: absolute; right: 6px; top: 12px; color: var(--graphite); }
 .now li a:hover .t, .now li a:focus-visible .t { color: var(--accent); text-decoration: underline; }
 .now .t { display: block; overflow-wrap: anywhere; font: 500 15px/1.35 var(--sans); color: var(--ink); }
 .now .s { display: block; font: 400 12px/1.5 var(--sans); color: var(--graphite); margin-top: 4px; overflow-wrap: anywhere; }
 .fig { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font: 400 13px/1.3 var(--sans); color: var(--graphite); font-variant-numeric: tabular-nums; }
 .fig .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .new { display: inline-block; font: 600 11px/1 var(--sans); letter-spacing: .04em; text-transform: uppercase; padding: 4px 7px; border-radius: 999px; color: var(--accent); background: var(--accent-tint); }
-.foot-note { margin-top: 20px; font: 400 12px/1.6 var(--sans); color: var(--graphite); }
+.foot-note { margin-top: 20px; font: 400 13px/1.6 var(--sans); color: var(--graphite); }
 .empty { color: var(--graphite); font: 400 13px/1.4 var(--sans); padding: 12px 0; }
+
 .shifts { margin-top: 16px; padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .shifts[hidden] { display: none; }
-.shifts-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--accent-tint); color: var(--accent); font: 600 12px/1.2 var(--sans); white-space: nowrap; }
-.shifts-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #c4501b; flex: none; }
+.shifts-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--side); border: 1px solid var(--line); color: var(--ink); font: 600 12px/1.2 var(--sans); white-space: nowrap; }
+.shifts-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--warm); flex: none; }
 .shifts-items { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1; min-width: 0; }
 .shift-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); font: 400 13px/1.3 var(--sans); color: var(--ink); text-decoration: none; max-width: 100%; }
 .shift-chip:hover, .shift-chip:focus-visible { background: var(--hover); color: var(--accent); }
 .shift-chip .sd { color: #a44017; font-variant-numeric: tabular-nums; font-weight: 500; white-space: nowrap; }
 
-/* map preview */
-.frame { display: block; margin-top: 48px; overflow: hidden; border-radius: 16px; box-shadow: 0 8px 40px rgba(0,0,0,.08); }
-.frame img { display: block; width: 100%; height: auto; transition: transform .3s; }
-.frame:hover img { transform: scale(1.01); }
-.frame[hidden] { display: none; }
+/* ---------- Wire into Local & Setup Section ---------- */
+.wire-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 28px; }
+.wire-switch { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--side); border: 1px solid var(--line); }
+.wire-switch button { border: 0; background: transparent; color: var(--graphite); font: 500 13px/1 var(--sans); padding: 10px 16px; border-radius: 8px; cursor: pointer; min-height: 40px; }
+.wire-switch button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
 
+.wire-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 28px; padding: 28px; align-items: start; }
+.wire-panel[hidden] { display: none; }
+.wire-panel h3 { font-size: 20px; margin: 0 0 10px; }
+.wire-panel p { margin: 0 0 14px; color: var(--graphite); font-size: 15px; }
+.wire-list { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 8px; font-size: 14px; color: var(--graphite); }
+.wire-list li { display: flex; gap: 8px; align-items: flex-start; }
+.wire-list li::before { content: "·"; color: var(--ink); font-weight: 700; }
+.wire-list strong { color: var(--ink); font-weight: 500; }
 
-/* reading the map */
-.read { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 32px; }
-.read .tile { padding: 22px 24px; }
-.read p { margin: 0 0 10px; color: var(--graphite); font-size: 15px; }
-.read p:last-child { margin-bottom: 0; }
-.read strong { color: var(--ink); font-weight: 500; }
-.scale { display: flex; gap: 4px; margin: 4px 0 14px; }
-.scale span { flex: 1; height: 10px; border-radius: 3px; }
-.scale-k { display: flex; justify-content: space-between; font: 400 12px/1.4 var(--sans); color: var(--graphite); margin: -8px 0 12px; }
-kbd { font: 500 12px/1 var(--sans); padding: 3px 6px; border-radius: 6px; background: var(--hover); border: 1px solid var(--line); color: var(--ink); }
-.swatch { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: 1px; margin: 0 3px 0 0; }
-.tours { list-style: none; margin: 0; padding: 0; }
-.tours li { margin: 0 0 10px; }
-.tours a { font-size: 15px; text-underline-offset: 3px; }
-
-/* method */
-.method { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 40px; }
-.rule { padding: 24px 26px; }
-.rule .label { display: block; margin-bottom: 10px; }
-.rule p { margin: 0; color: var(--graphite); font-size: 15px; }
-.formula { display: block; margin: 12px 0 0; padding: 12px 14px; font: 400 13px/1.6 var(--sans); color: var(--ink); overflow-wrap: anywhere; }
-.honest { margin-top: 16px; padding: 24px 26px; }
-.honest p { margin: 8px 0 0; color: var(--graphite); }
-.honest p strong { color: var(--ink); font-weight: 500; }
-.honest .q { font: 400 13px/1.6 var(--sans); color: var(--ink); }
-
-/* agent row */
-.agent { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 32px; align-items: center; padding: 24px 26px; }
-.agent h2 { font-size: 30px; margin: 0 0 6px; }
-.agent p { margin: 0; color: var(--graphite); font-size: 15px; }
-.mcp-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--hover); margin-bottom: 10px; }
-.mcp-tabs button { border: 0; background: transparent; color: var(--graphite); font: 500 12px/1 var(--sans); padding: 7px 11px; border-radius: 8px; cursor: pointer; }
-.mcp-tabs button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.mcp-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--side); border: 1px solid var(--line); margin-bottom: 10px; }
+.mcp-tabs button { border: 0; background: transparent; color: var(--graphite); font: 500 12px/1 var(--sans); padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+.mcp-tabs button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
 .cmd { display: flex; gap: 10px; align-items: stretch; }
 .cmd pre { flex: 1; min-width: 0; margin: 0; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.6 var(--mono); color: var(--ink); }
-.cmd button { flex: none; padding: 0 16px; letter-spacing: 0; }
-.alinks { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 14px; }
+.cmd button { flex: none; padding: 0 16px; min-height: 44px; }
+.code-lbl { display: block; margin: 16px 0 6px; font: 500 12px/1.4 var(--sans); color: var(--graphite); }
+.copy-status { color: var(--graphite); font-size: 13px; min-height: 20px; margin-top: 6px; }
+.alinks { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; font-size: 14px; }
 .alinks a { text-underline-offset: 3px; }
-#agentCopyStatus { color: var(--graphite); font-size: 13px; min-height: 20px; margin-top: 4px; }
 
+/* ---------- Footer ---------- */
 footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
 .fcols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding: 28px 30px; }
 .fcols .label { display: block; margin: 0 0 14px; }
@@ -183,7 +299,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
 .fcols li { margin: 0 0 8px; }
 .fcols a { color: var(--ink); text-decoration: none; font-size: 14px; }
 .fcols a:hover { color: var(--accent); text-decoration: underline; }
-.fline { margin: 20px 0 0; font: 400 12px/1.6 var(--sans); color: var(--graphite); }
+.fline { margin: 20px 0 0; font: 400 12px/1.6 var(--sans); color: var(--graphite); display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; }
 
 .fade { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
@@ -196,30 +312,24 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
   .navright { margin-left: auto; }
 }
 @media (max-width: 860px) {
-  .now, .method, .read, .agent { grid-template-columns: 1fr; }
-  .agent { gap: 16px; }
-  section { padding: 64px 0; }
+  .now, .wire-panel { grid-template-columns: 1fr; }
+  section { padding: 60px 0; }
 }
-@media (max-width: 640px) {
+@media (max-width: 680px) {
+  .cta-doors { grid-template-columns: 1fr; max-width: 400px; }
   .mnote { display: block; }
   .fcols { grid-template-columns: 1fr; gap: 20px; }
 }
 @media (max-width: 480px) {
   .wrap { padding: 0 16px; }
-  .hero { padding: 48px 0 48px; }
-  .hero p.one { font-size: 17px; }
+  .hero { padding: 52px 0 44px; }
   .pill { font-size: 12px; padding: 6px 12px; }
   nav.top .wrap { gap: 12px; }
-  .crumb { gap: 7px; }
-  .navright { gap: 10px; }
   nav.top .btn .long { display: none; }
   nav.top .btn .short { display: inline; }
-  .cta .btn { flex: 1 1 100%; justify-content: center; }
   .cmd { flex-direction: column; }
-  .cmd button { padding: 10px 16px; justify-content: center; }
-}
-@media (max-width: 420px) {
-  .hero h1 { white-space: normal; font-size: clamp(32px, 10vw, 42px); }
+  .cmd button { padding: 10px 16px; }
+  .wire-panel { padding: 20px 16px; }
 }
 </style>
 </head>
@@ -230,10 +340,33 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
   <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12c0-4 3-7 8-7 0 4-3 7-8 7z"/><path d="M12 14c0-3-2.5-5.5-7-5.5 0 3 2.5 5.5 7 5.5z"/></symbol>
 </svg>
 
+<!-- Rippling Water Curtain + Parting Doors Intro -->
+<div id="introCurtain" role="dialog" aria-modal="true" aria-label="Undercurrent intro" hidden>
+  <div class="door-leaf left" aria-hidden="true"></div>
+  <div class="door-leaf right" aria-hidden="true"></div>
+  <canvas id="rippleCanvas" aria-hidden="true"></canvas>
+  <div class="intro-center">
+    <span class="intro-mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32" width="40" height="40"><rect x="1" y="1" width="30" height="30" rx="9" fill="#ffffff" stroke="#e6e5e1"/>
+        <path d="M6 13c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke="#1c1c1c" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M6 20c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke="#1c1c1c" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </span>
+    <p class="intro-word">Undercurrent</p>
+    <p class="intro-sub">500k AI/ML papers, mapped by momentum</p>
+  </div>
+  <div class="intro-footer">
+    <div class="intro-bar" aria-hidden="true"><i id="introBarFill"></i></div>
+    <button type="button" id="introSkip" class="intro-skip">
+      <span>Enter site</span>
+      <span class="sec" id="introCountdown">10s</span>
+    </button>
+  </div>
+</div>
+
 <nav class="top" aria-label="Main">
   <div class="wrap">
     <div class="crumb">
-      <a class="brand" href="#top" aria-label="undercurrent, back to top">
+      <a class="brand" href="#top" aria-label="Undercurrent, back to top">
         <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="#ffffff" stroke="#e6e5e1"/>
           <path d="M6 13c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke="#1c1c1c" stroke-width="1.8" stroke-linecap="round"/>
           <path d="M6 20c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke="#1c1c1c" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -242,14 +375,15 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
     </div>
     <div class="navlinks">
       <a href="#now">Emerging areas</a>
-      <a href="#agents">Your agent</a>
+      <a href="#wire">Wire into Local</a>
+      <a href="docs/">Docs</a>
     </div>
     <div class="navright">
-      <a class="wide" href="https://charoori.com/blog/">Writing</a>
-      <a class="gh" href="https://github.com/Exorust/undercurrent" target="_blank" rel="noopener" aria-label="undercurrent on GitHub" title="Source on GitHub">
+      <a class="wide" href="docs/">Setup guide</a>
+      <a class="gh" href="https://github.com/Exorust/undercurrent" target="_blank" rel="noopener" aria-label="Undercurrent on GitHub" title="Source on GitHub">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
       </a>
-      <a class="btn btn-p" href="map/"><span class="long">Open the map</span><span class="short">Map</span> →</a>
+      <a class="btn btn-p" href="map/"><span class="long">Open Map</span><span class="short">Map</span> →</a>
     </div>
   </div>
 </nav>
@@ -257,16 +391,34 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
 <main>
 <header class="hero" id="top">
   <div class="wrap">
-    <div class="pill" id="pill">Updated weekly from arXiv</div>
-    <h1>What's upcoming <span class="soft">in AI/ML</span></h1>
-    <p class="one">Every arXiv AI/ML and computer science paper since November 2023, cataloged by growth and connected to each other.</p>
-    <div class="cta">
-      <a class="btn btn-p" href="map/"><span>Explore the <span data-k="count-short"></span>map</span> →</a>
-      <a class="btn btn-s" href="#agent">Plug into autoresearch / MCP ↓</a>
+    <div class="pill" id="pill">Updated daily from arXiv · Free · No signup</div>
+    <h1>Track Emerging AI/ML Research</h1>
+    <p class="one">500k papers mapped onto a visual graph</p>
+    <div class="cta-doors">
+      <a class="door-btn primary" href="map/">
+        <span class="db-text">
+          <span class="db-title">Map</span>
+          <span class="db-sub">Explore the <span data-k="count-short">500k </span>visual paper graph</span>
+        </span>
+        <span class="db-arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="door-btn secondary" href="#wire">
+        <span class="db-text">
+          <span class="db-title">Wire into Local</span>
+          <span class="db-sub">Autoresearch / Research loop via MCP</span>
+        </span>
+        <span class="db-arrow" aria-hidden="true">↓</span>
+      </a>
     </div>
-    <p class="mnote">The map downloads about 8 MB and works best on a laptop.</p>
-    <div class="note"><a href="#now">See this month's results ↓</a> · <a href="https://x.com/charoori_ai" target="_blank" rel="noopener">Contact the creator</a></div>
-    <a class="tile frame fade" href="map/" aria-label="Open the map">
+    <p class="mnote">The interactive map downloads about 8 MB and works best on a laptop.</p>
+    <div class="note">
+      <a href="#now">Jump to emerging areas ↓</a>
+      <span aria-hidden="true">·</span>
+      <a href="docs/">Local setup &amp; docs</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://x.com/charoori_ai" target="_blank" rel="noopener">Contact</a>
+    </div>
+    <a class="tile frame fade" href="map/" aria-label="Open the interactive map">
       <img id="previewImg" src="preview.png" width="1600" height="1000" alt="The undercurrent map: computer-science arXiv papers drawn as points and grouped into topics, coloured from blue (shrinking) to orange (growing)" onerror="this.parentNode.hidden=true">
     </a>
   </div>
@@ -275,9 +427,9 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
 <section id="now">
   <div class="wrap">
     <div class="now-head fade">
-      <div class="kicker">Right now</div>
-      <h2>Emerging growth areas this month</h2>
-      <p class="lead" style="margin:0">Read from the same data files the map uses. Click any item to explore it on the map.</p>
+      <div class="kicker">Emerging areas</div>
+      <h2>What is breaking out right now</h2>
+      <p class="lead" style="margin:0">Computed directly from the paper graph. Click any topic, arriving sub-topic, or cross-field bridge to inspect it on the map.</p>
     </div>
     <div class="now fade">
       <div class="tile">
@@ -301,14 +453,36 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
   </div>
 </section>
 
-
-<section id="agents">
+<section id="wire">
+  <span id="agents" aria-hidden="true"></span>
   <span id="agent" aria-hidden="true"></span>
   <div class="wrap">
-    <div class="tile agent fade">
+    <div class="wire-head fade">
       <div>
-        <h2>Plug into autoresearch / MCP</h2>
-        <p>Connect Claude Code, Codex or Cursor to this free, read-only MCP server to compare topics, read abstracts and check whether an idea already exists. You can also <a href="https://github.com/Exorust/undercurrent#readme" target="_blank" rel="noopener">run the code locally</a>.</p>
+        <div class="kicker">Autoresearch &amp; local setup</div>
+        <h2>Wire into your research loop</h2>
+        <p class="lead" style="margin:0">Give Claude Code, Codex, or Cursor live access to rising papers and cross-field bridges — zero install remotely, or full run tracking and live map control locally.</p>
+      </div>
+      <div class="wire-switch" role="group" aria-label="Setup mode">
+        <button type="button" data-wire="remote" aria-pressed="true">Remote MCP (5 sec)</button>
+        <button type="button" data-wire="local" aria-pressed="false">Run Locally</button>
+      </div>
+    </div>
+
+    <!-- Mode 1: Remote MCP -->
+    <div class="tile wire-panel fade" id="wireRemote">
+      <div>
+        <h3>Zero-install Remote MCP</h3>
+        <p>Connect directly to <code style="font-family:var(--mono);font-size:13px">https://undercurrent.sh/api/mcp/</code> with no login or API key. Built for overnight <code style="font-family:var(--mono);font-size:13px">autoresearch</code> loops on laptops or cloud GPUs.</p>
+        <ul class="wire-list">
+          <li><strong>Unstick plateaus:</strong> call <code style="font-family:var(--mono);font-size:12px">find_experiment_evidence</code> to pull code-backed bridge papers from adjacent rising topics.</li>
+          <li><strong>Check prior art:</strong> call <code style="font-family:var(--mono);font-size:12px">novelty_check</code> and <code style="font-family:var(--mono);font-size:12px">compare</code> before spending GPU hours.</li>
+          <li><strong>Replay traces privately:</strong> drop <code style="font-family:var(--mono);font-size:12px">results.tsv</code> or <code style="font-family:var(--mono);font-size:12px">.bib</code> files onto the map — 100% in your browser.</li>
+        </ul>
+        <div class="alinks">
+          <a class="btn btn-s" href="docs/#autoresearch">Read Autoresearch Docs →</a>
+          <a href="llms.txt">llms.txt</a>
+        </div>
       </div>
       <div>
         <div class="mcp-tabs" role="group" aria-label="Agent client">
@@ -318,20 +492,54 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
         </div>
         <div class="cmd">
           <pre class="well"><code id="agentCommand">claude mcp add --transport http undercurrent https://undercurrent.sh/api/mcp/</code></pre>
-          <button id="copyAgentCommand" class="btn btn-s" type="button" aria-label="Copy MCP setup">Copy</button>
+          <button id="copyAgentCommand" class="btn btn-p" type="button" aria-label="Copy MCP setup">Copy</button>
         </div>
-        <div id="agentCopyStatus" role="status" aria-live="polite"></div>
+        <div id="agentCopyStatus" class="copy-status" role="status" aria-live="polite"></div>
+
+        <span class="code-lbl">Drop-in hook for <code style="font-family:var(--mono)">program.md</code> (every 10 trials or 5 consecutive discards)</span>
+        <div class="cmd">
+          <pre class="well"><code id="progCommand">Every 10 trials or 5 consecutive discards, call undercurrent:find_experiment_evidence with your goal, current bottleneck, and tried ideas. Cite [arXiv:ID] in results.tsv when testing a suggested mechanism.</code></pre>
+          <button id="copyProgCommand" class="btn btn-s" type="button" aria-label="Copy program.md hook">Copy</button>
+        </div>
+        <div id="progCopyStatus" class="copy-status" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <!-- Mode 2: Local Workbench -->
+    <div class="tile wire-panel fade" id="wireLocal" hidden>
+      <div>
+        <h3>Run Locally (Full Workbench + Live Map Control)</h3>
+        <p>Run the Python server on <code style="font-family:var(--mono);font-size:13px">localhost:8765</code> for full-abstract SQL search, private run trace logging in DuckDB, and letting your coding agent drive the live WebGL map.</p>
+        <ul class="wire-list">
+          <li><strong>Live run tracing:</strong> <code style="font-family:var(--mono);font-size:12px">start_run</code>, <code style="font-family:var(--mono);font-size:12px">log_step</code>, and <code style="font-family:var(--mono);font-size:12px">open_trace</code> pop open a live <code style="font-family:var(--mono);font-size:12px">?run=</code> trace tab backed by local <code style="font-family:var(--mono);font-size:12px">workbench.duckdb</code>.</li>
+          <li><strong>Agent-driven map views:</strong> call <code style="font-family:var(--mono);font-size:12px">render_lens</code> to color up to 3 custom paper groups and push a structured briefing straight into your open browser tab.</li>
+          <li><strong>100% private:</strong> experiment logs, saved selections, and local queries never leave your machine.</li>
+        </ul>
         <div class="alinks">
-          <a href="llms.txt">Codex, Cursor and other agents</a>
-          <a href="map/?tour=compare">Copy an idea prompt for any chat AI</a>
-          <a href="https://github.com/Exorust/undercurrent" target="_blank" rel="noopener">Source</a>
+          <a class="btn btn-p" href="docs/#local-setup">Full Local Setup &amp; Docs →</a>
+          <a href="https://github.com/Exorust/undercurrent" target="_blank" rel="noopener">GitHub Repo</a>
         </div>
+      </div>
+      <div>
+        <span class="code-lbl" style="margin-top:0">1. Clone and start the local server</span>
+        <div class="cmd">
+          <pre class="well"><code id="localRunCmd">git clone https://github.com/Exorust/undercurrent.git &amp;&amp; cd undercurrent
+python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m radar.serve</code></pre>
+          <button id="copyLocalRun" class="btn btn-s" type="button" aria-label="Copy local run commands">Copy</button>
+        </div>
+        <div id="localRunStatus" class="copy-status" role="status" aria-live="polite"></div>
+
+        <span class="code-lbl">2. Connect your local coding agent (Claude Code / Codex)</span>
+        <div class="cmd">
+          <pre class="well"><code id="localMcpCmd">claude mcp add --transport http undercurrent-local http://localhost:8765/mcp</code></pre>
+          <button id="copyLocalMcp" class="btn btn-p" type="button" aria-label="Copy local MCP setup">Copy</button>
+        </div>
+        <div id="localMcpStatus" class="copy-status" role="status" aria-live="polite"></div>
       </div>
     </div>
   </div>
 </section>
-
-
 </main>
 
 <footer>
@@ -339,26 +547,221 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
     <div class="tile fcols">
       <div>
         <span class="label">Undercurrent</span>
-        <ul><li><a href="map/">Open the map</a></li><li><a href="#now">Emerging areas</a></li></ul>
+        <ul>
+          <li><a href="map/">Open Map</a></li>
+          <li><a href="#now">Emerging areas</a></li>
+          <li><a href="#wire">Wire into Local</a></li>
+          <li><a href="docs/">Setup &amp; Docs</a></li>
+        </ul>
       </div>
       <div>
         <span class="label">By Chandrahas Aroori</span>
-        <ul><li><a href="https://charoori.com/">charoori.com</a></li><li><a href="https://charoori.com/blog/">Writing</a></li>
-          <li><a href="https://github.com/Exorust" target="_blank" rel="noopener">GitHub</a></li><li><a href="https://x.com/charoori_ai" target="_blank" rel="noopener">X</a></li></ul>
+        <ul>
+          <li><a href="https://charoori.com/">charoori.com</a></li>
+          <li><a href="https://charoori.com/blog/">Writing</a></li>
+          <li><a href="https://github.com/Exorust" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://x.com/charoori_ai" target="_blank" rel="noopener">X</a></li>
+        </ul>
       </div>
       <div>
         <span class="label">Source and data</span>
-        <ul><li><a href="https://github.com/Exorust/undercurrent" target="_blank" rel="noopener">Source code</a></li><li><a href="https://arxiv.org" target="_blank" rel="noopener">arXiv</a></li>
-          <li><a href="https://www.semanticscholar.org" target="_blank" rel="noopener">Semantic Scholar</a></li></ul>
+        <ul>
+          <li><a href="https://github.com/Exorust/undercurrent" target="_blank" rel="noopener">Source code</a></li>
+          <li><a href="https://arxiv.org" target="_blank" rel="noopener">arXiv</a></li>
+          <li><a href="https://www.semanticscholar.org" target="_blank" rel="noopener">Semantic Scholar</a></li>
+          <li><a href="llms.txt">llms.txt</a></li>
+        </ul>
       </div>
     </div>
-    <p class="fline">Last updated <span data-k="gen">7 November 2026</span> · data through <span data-k="last">October 2026</span></p>
+    <p class="fline">
+      <span>Last updated <span data-k="gen">20 December 2026</span> · data through <span data-k="last">November 2026</span></span>
+      <a href="?intro=1" id="replayIntro">Replay water intro</a>
+    </p>
   </div>
 </footer>
 
 <script>
 (function () {
   document.documentElement.classList.add('js');
+
+  /* ---------- 1. Water-Ripple Curtain + 10s Parting Doors ---------- */
+  (function initIntro() {
+    var curtain = document.getElementById('introCurtain');
+    var canvas = document.getElementById('rippleCanvas');
+    var skipBtn = document.getElementById('introSkip');
+    var cdEl = document.getElementById('introCountdown');
+    var barEl = document.getElementById('introBarFill');
+    if (!curtain || !canvas) return;
+
+    var params = new URLSearchParams(location.search);
+    var forceIntro = params.get('intro') === '1';
+    var skipParam = params.get('skip_intro') === '1';
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var seen = false;
+    try { seen = sessionStorage.getItem('uc.introSeen') === '1'; } catch (e) {}
+    var isBot = !!navigator.webdriver;
+
+    if (!forceIntro && (skipParam || reduced || seen || isBot)) return;
+
+    var DURATION_MS = 10000;
+    var startTs = performance.now();
+    var opened = false;
+    var rafId = 0;
+
+    curtain.hidden = false;
+    document.body.classList.add('intro-lock');
+
+    var ctx = canvas.getContext('2d');
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var W = 0, H = 0;
+    function resize() {
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    var ripples = [];
+    function spawnRipple(x, y, maxR, speed, strength) {
+      ripples.push({
+        x: x, y: y, r: 6,
+        maxR: maxR || Math.hypot(W, H) * 0.52,
+        speed: speed || (0.85 + Math.random() * 0.45),
+        strength: strength || 1,
+        phase: Math.random() * Math.PI * 2,
+        rings: 3
+      });
+      if (ripples.length > 26) ripples.shift();
+    }
+
+    // Seed gentle center & current ripples immediately
+    spawnRipple(W * 0.5, H * 0.48, Math.hypot(W, H) * 0.58, 1.05, 1.0);
+    spawnRipple(W * 0.36, H * 0.54, Math.hypot(W, H) * 0.42, 0.85, 0.7);
+    spawnRipple(W * 0.64, H * 0.44, Math.hypot(W, H) * 0.42, 0.9, 0.7);
+
+    var lastAuto = startTs;
+    var lastPointer = 0;
+    curtain.addEventListener('pointermove', function (e) {
+      var now = performance.now();
+      if (now - lastPointer > 130) {
+        lastPointer = now;
+        spawnRipple(e.clientX, e.clientY, Math.min(W, H) * 0.38, 1.25, 0.75);
+      }
+    });
+
+    function drawFrame(now) {
+      if (opened) return;
+      var elapsed = now - startTs;
+      var pct = Math.min(1, elapsed / DURATION_MS);
+      if (barEl) barEl.style.width = (pct * 100).toFixed(1) + '%';
+      if (cdEl) cdEl.textContent = Math.max(0, Math.ceil((DURATION_MS - elapsed) / 1000)) + 's';
+
+      if (now - lastAuto > 850) {
+        lastAuto = now;
+        var angle = (elapsed * 0.0007) + Math.random() * 1.4;
+        var spread = Math.min(W, H) * 0.22;
+        spawnRipple(
+          W * 0.5 + Math.cos(angle) * spread * (0.4 + Math.random() * 0.8),
+          H * 0.5 + Math.sin(angle) * spread * (0.3 + Math.random() * 0.6),
+          Math.hypot(W, H) * (0.36 + Math.random() * 0.22),
+          0.78 + Math.random() * 0.42,
+          0.75 + Math.random() * 0.35
+        );
+      }
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Subtle drifting horizontal undercurrent wave lines
+      var t = elapsed * 0.0011;
+      ctx.lineWidth = 1;
+      for (var w = 0; w < 6; w++) {
+        var baseY = H * (0.22 + w * 0.115);
+        ctx.beginPath();
+        for (var x = 0; x <= W; x += 24) {
+          var y = baseY + Math.sin(x * 0.0045 + t + w * 1.1) * (10 + w * 1.5)
+                        + Math.cos(x * 0.009 - t * 0.7 + w) * 4;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = 'rgba(44, 95, 158, 0.055)';
+        ctx.stroke();
+      }
+
+      // Concentric water ripples with subtle organic perturbation
+      for (var i = ripples.length - 1; i >= 0; i--) {
+        var rp = ripples[i];
+        rp.r += rp.speed * 1.65;
+        if (rp.r > rp.maxR) { ripples.splice(i, 1); continue; }
+        var life = 1 - (rp.r / rp.maxR);
+        var easeFade = life * life;
+        for (var k = 0; k < rp.rings; k++) {
+          var rk = rp.r - k * 22;
+          if (rk <= 4) continue;
+          var alpha = easeFade * (0.16 - k * 0.042) * rp.strength;
+          if (alpha <= 0.004) continue;
+          ctx.beginPath();
+          var segs = 64;
+          for (var s = 0; s <= segs; s++) {
+            var a = (s / segs) * Math.PI * 2;
+            var wobble = 1 + 0.018 * Math.sin(a * 4 + rp.phase + t * 1.4) + 0.01 * Math.cos(a * 7 - t);
+            var rx = rp.x + Math.cos(a) * rk * wobble;
+            var ry = rp.y + Math.sin(a) * rk * wobble * 0.92;
+            if (s === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+          }
+          ctx.closePath();
+          ctx.lineWidth = k === 0 ? 1.4 : 0.9;
+          ctx.strokeStyle = k === 0
+            ? 'rgba(44, 95, 158, ' + alpha.toFixed(4) + ')'
+            : 'rgba(28, 28, 28, ' + (alpha * 0.75).toFixed(4) + ')';
+          ctx.stroke();
+        }
+      }
+
+      if (elapsed >= DURATION_MS) {
+        openDoors();
+      } else {
+        rafId = requestAnimationFrame(drawFrame);
+      }
+    }
+
+    function openDoors() {
+      if (opened) return;
+      opened = true;
+      cancelAnimationFrame(rafId);
+      try { sessionStorage.setItem('uc.introSeen', '1'); } catch (e) {}
+      curtain.classList.add('opening');
+      document.body.classList.remove('intro-lock');
+      setTimeout(function () {
+        curtain.hidden = true;
+        window.removeEventListener('resize', resize);
+      }, 1220);
+    }
+
+    curtain.addEventListener('click', openDoors);
+    if (skipBtn) skipBtn.addEventListener('click', function (e) { e.stopPropagation(); openDoors(); });
+    window.addEventListener('keydown', function onKey(e) {
+      if (opened) { window.removeEventListener('keydown', onKey); return; }
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+        e.preventDefault();
+        openDoors();
+      }
+    });
+
+    rafId = requestAnimationFrame(drawFrame);
+  })();
+
+  /* ---------- 2. Wire-in Mode Switcher & Copy Buttons ---------- */
+  var wireBtns = document.querySelectorAll('[data-wire]');
+  wireBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var mode = btn.getAttribute('data-wire');
+      wireBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+      document.getElementById('wireRemote').hidden = mode !== 'remote';
+      document.getElementById('wireLocal').hidden = mode !== 'local';
+    });
+  });
+
   var MCP_CMDS = {
     claude: ['Claude Code', 'claude mcp add --transport http undercurrent https://undercurrent.sh/api/mcp/'],
     codex: ['Codex', '[mcp_servers.undercurrent]\nurl = "https://undercurrent.sh/api/mcp/"'],
@@ -373,18 +776,32 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
       document.getElementById('agentCopyStatus').textContent = '';
     });
   });
-  var copyAgent = document.getElementById('copyAgentCommand'), copyTimer;
-  copyAgent.addEventListener('click', async function () {
-    var status = document.getElementById('agentCopyStatus');
-    try {
-      await navigator.clipboard.writeText(document.getElementById('agentCommand').textContent);
-      copyAgent.textContent = 'Copied'; status.textContent = MCP_CMDS[activeMcp][0] + ' setup copied';
-      clearTimeout(copyTimer); copyTimer = setTimeout(function () { copyAgent.textContent = 'Copy'; }, 2000);
-    } catch (e) { status.textContent = 'Could not copy. Select and copy the code line.'; }
-  });
+
+  function bindCopy(btnId, codeId, statusId, labelFn) {
+    var btn = document.getElementById(btnId), timer;
+    if (!btn) return;
+    btn.addEventListener('click', async function () {
+      var st = document.getElementById(statusId);
+      try {
+        await navigator.clipboard.writeText(document.getElementById(codeId).textContent);
+        btn.textContent = 'Copied';
+        if (st) st.textContent = labelFn();
+        clearTimeout(timer);
+        timer = setTimeout(function () { btn.textContent = 'Copy'; }, 2000);
+      } catch (e) {
+        if (st) st.textContent = 'Could not copy. Select and copy manually.';
+      }
+    });
+  }
+  bindCopy('copyAgentCommand', 'agentCommand', 'agentCopyStatus', function () { return MCP_CMDS[activeMcp][0] + ' MCP setup copied'; });
+  bindCopy('copyProgCommand', 'progCommand', 'progCopyStatus', function () { return 'program.md hook copied'; });
+  bindCopy('copyLocalRun', 'localRunCmd', 'localRunStatus', function () { return 'Local run commands copied'; });
+  bindCopy('copyLocalMcp', 'localMcpCmd', 'localMcpStatus', function () { return 'Local MCP command copied'; });
+
+  /* ---------- 3. Live Emerging Areas & Changelog Data ---------- */
   var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   var STEPS = [0.5, 0.71, 0.9, 1.11, 1.41, 2.0];
-  var G = ['#2c5f9e','#6c93c3','#a9bcd4','#a6a6a6','#e5b183','#df8743','#c4501b'];   // map growth scale, used as dots only
+  var G = ['#2c5f9e','#6c93c3','#a9bcd4','#a6a6a6','#e5b183','#df8743','#c4501b'];
   var LEVEL = 1;
   function ym(s) { var p = s.split('-'); return MONTHS[+p[1] - 1] + ' ' + p[0]; }
   function day(s) { var d = s.slice(0, 10).split('-'); return (+d[2]) + ' ' + MONTHS[+d[1] - 1] + ' ' + d[0]; }
@@ -392,7 +809,6 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
   function step(g) { var s = 0; while (s < STEPS.length && g >= STEPS[s]) s++; return s; }
   function set(k, v) { document.querySelectorAll('[data-k="' + k + '"]').forEach(function (e) { e.textContent = v; }); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-  // sub-topic labels are term lists ("turn, turn taking, duplex, taking"): drop terms contained in a longer one, keep three
   function short(label) {
     var t = label.split(', ');
     return t.filter(function (a) { return !t.some(function (b) { return b !== a && b.indexOf(a) >= 0; }); }).slice(0, 3).join(', ');
@@ -406,13 +822,11 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
   }
   function get(f) { return fetch('data/' + f).then(function (r) { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); }); }
 
-  // eyebrow pill: the weekly job rebuilds the site; growth compares complete months, so name both dates
-  function pill(last, gen) {
-    var p = last.split('-'), y = +p[0], mo = +p[1] - 1;
-    return '<span>Updated weekly' + (gen ? ', last on ' + day(gen) : '') + '</span> · <span>growth through ' + MONTHS[mo] + ' ' + y + '</span>';
+  function pill(last, gen, nPoints) {
+    var countPart = nPoints ? '<span>' + fmt(nPoints) + ' papers</span> · ' : '';
+    return countPart + '<span>Updated daily' + (gen ? ', last on ' + day(gen) : '') + '</span> · <span>Free · No signup</span>';
   }
 
-  // landing.json holds the five rows of each list; if it fails, build the same rows from the full topics and links files
   function fromFull() {
     return Promise.all([get('topics-' + LEVEL + '-6m.json'), get('links-' + LEVEL + '-6m.json')]).then(function (r) {
       var T = r[0], L = r[1], arr = [], name = {}, per = {}, seen = {};
@@ -430,13 +844,12 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
     });
   }
 
-  Promise.all([get('meta.json'), get('landing.json').catch(function (e) { console.warn('undercurrent: landing.json failed, using the full files', e); return fromFull(); })]).then(function (r) {
+  Promise.all([get('meta.json'), get('landing.json').catch(function () { return fromFull(); })]).then(function (r) {
     var m = r[0], D = r[1];
-    document.getElementById('pill').innerHTML = pill(m.last_complete, m.generated);
+    document.getElementById('pill').innerHTML = pill(m.last_complete, m.generated, m.n_points);
     set('last', ym(m.last_complete)); set('gen', day(m.generated));
     if (m.n_points) {
-      var kCount = Math.floor(Number(m.n_points) / 1000) + 'k ';
-      set('count-short', kCount);
+      set('count-short', Math.floor(Number(m.n_points) / 1000) + 'k ');
       var prev = document.getElementById('previewImg');
       if (prev) prev.alt = 'The undercurrent map: ' + fmt(m.n_points) + ' papers drawn as points and grouped into topics, coloured from blue (shrinking) to orange (growing)';
     }
@@ -466,13 +879,11 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
         '<span class="s">' + fmt(b.n_bridge_prior) + (b.n_bridge_prior === 1 ? ' bridge paper' : ' bridge papers') + ' in the 6 months before</span><span class="arrow" aria-hidden="true">→</span></a></li>';
     }));
     document.getElementById('winnote').textContent = 'Window: ' + ym(w.from) + ' to ' + ym(w.to) + ' against the 6 months before, corrected for CS growth (×' + w.vol_ratio.toFixed(2) + '). ' + (m.windows && m.windows['28d'] ? 'Switch to 28 days, 3 or 12 months on the map.' : 'Switch to 3 or 12 months on the map.');
-  }).catch(function (e) {
-    console.warn('undercurrent: could not read the data files', e);
-    document.getElementById('pill').textContent = 'Updated weekly from arXiv';
+  }).catch(function () {
+    document.getElementById('pill').textContent = 'Updated daily from arXiv · Free · No signup';
     ['l-grow', 'l-arr', 'l-links'].forEach(function (id) { list(id, ['<li class="empty">Could not load the data. <a href="map/">Open the map</a>.</li>']); });
   });
 
-  // Optional changelog highlight block when data/changelog.json exists on newer snapshots
   get('changelog.json').then(function (ch) {
     if (!ch || typeof ch !== 'object') return;
     var rising = Array.isArray(ch.rising) ? ch.rising : [];
@@ -485,10 +896,8 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
         : t.c != null ? 'map/?topic=' + lv + '-' + t.c + '&win=6' : 'map/';
       var delta = t.delta_growth != null ? (t.delta_growth >= 0 ? '+' : '') + Number(t.delta_growth).toFixed(2) + '×'
         : t.growth != null ? '×' + Number(t.growth).toFixed(2)
-        : t.delta_recent != null ? '+' + fmt(t.delta_recent)
         : t.recent != null ? fmt(t.recent) + ' papers' : '';
-      var title = t.label || ('Topic ' + t.c);
-      chips.push('<a class="shift-chip" href="' + href + '"><span>' + esc(title) + '</span>' + (delta ? '<span class="sd">' + esc(delta) + '</span>' : '') + '</a>');
+      chips.push('<a class="shift-chip" href="' + href + '"><span>' + esc(t.label || ('Topic ' + t.c)) + '</span>' + (delta ? '<span class="sd">' + esc(delta) + '</span>' : '') + '</a>');
     });
     cross.slice(0, 2).forEach(function (b) {
       var lv = b.level != null ? b.level : 1;
@@ -496,10 +905,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
       var href = a1 && a2 ? 'map/?link_anchors=' + encodeURIComponent(a1) + ',' + encodeURIComponent(a2) + '&level=' + lv + '&win=28d'
         : (b.c1 != null && b.c2 != null) ? 'map/?link=' + lv + '-' + Math.min(b.c1, b.c2) + '-' + Math.max(b.c1, b.c2) + '&win=6' : 'map/?view=connect';
       var n1 = b.label1 || b.name1 || ('Topic ' + b.c1), n2 = b.label2 || b.name2 || ('Topic ' + b.c2);
-      var delta = b.status === 'new' ? 'new link'
-        : b.delta_bridge != null ? '+' + fmt(b.delta_bridge) + ' bridges'
-        : b.growth != null ? '×' + Number(b.growth).toFixed(2)
-        : b.n_bridge != null ? fmt(b.n_bridge) + ' bridges' : '';
+      var delta = b.status === 'new' ? 'new link' : b.growth != null ? '×' + Number(b.growth).toFixed(2) : '';
       chips.push('<a class="shift-chip" href="' + href + '"><span>' + esc(n1) + ' ↔ ' + esc(n2) + '</span>' + (delta ? '<span class="sd">' + esc(delta) + '</span>' : '') + '</a>');
     });
     if (!chips.length) return;
@@ -508,8 +914,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
     if (lbl && since && since.length >= 10) lbl.textContent = 'Latest shifts since ' + day(since);
     document.getElementById('shiftsItems').innerHTML = chips.join('');
     var blk = document.getElementById('shiftsBlock');
-    blk.hidden = false;
-    blk.classList.add('in');
+    blk.hidden = false; blk.classList.add('in');
   }).catch(function () {});
 
   if ('IntersectionObserver' in window) {

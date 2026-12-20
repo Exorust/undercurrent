@@ -1130,6 +1130,12 @@ def h_loop_graph_js(h, q, body, cur): _serve_js(h, "loop_graph.js")
 def h_albums_js(h, q, body, cur): _serve_js(h, "albums.js")
 
 
+def h_docs(h, q, body, cur):
+    f = REPO_ROOT / "radar" / "docs.html"
+    if not f.exists(): raise E(404, "not_found", "radar/docs.html is missing")
+    h.send_bytes(200, f.read_bytes(), "text/html; charset=utf-8", {"Cache-Control": "no-cache"})
+
+
 def _json_list(val):
     if not val: return []
     try:
@@ -1397,7 +1403,7 @@ ROUTES = {("GET", "/"): h_index, ("GET", "/points.bin"): h_points, ("GET", "/met
           ("GET", "/selections"): h_selections_get, ("POST", "/selections"): h_selections_post,
           ("POST", "/selections/delete"): h_selections_delete, ("POST", "/ideas"): h_ideas_post, ("GET", "/ideas"): h_ideas_get,
           ("GET", "/runs"): h_runs, ("GET", "/run"): h_run,
-          ("GET", "/fault"): h_fault, ("GET", "/topic"): h_topic, ("GET", "/filter.js"): h_filterjs,
+          ("GET", "/fault"): h_fault, ("GET", "/topic"): h_topic, ("GET", "/docs"): h_docs, ("GET", "/docs/"): h_docs, ("GET", "/filter.js"): h_filterjs,
           ("GET", "/loop_graph.js"): h_loop_graph_js, ("GET", "/albums.js"): h_albums_js, ("GET", "/filterdata"): h_filterdata,
           ("GET", "/institutions"): h_institutions, ("GET", "/countries"): h_countries, ("GET", "/rows"): h_rows}
 from . import mcp_local
@@ -1444,7 +1450,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(body, dict): raise bad("body must be a JSON object")
             fn = ROUTES.get((method, url.path))
             if fn is None: raise E(404, "not_found", f"no route {method} {url.path}")
-            if CFG["slow"] and url.path not in ("/", "/meta", "/points.bin", "/filter.js", "/loop_graph.js", "/albums.js"): time.sleep(CFG["slow"])
+            if CFG["slow"] and url.path not in ("/", "/docs", "/docs/", "/meta", "/points.bin", "/filter.js", "/loop_graph.js", "/albums.js"): time.sleep(CFG["slow"])
             cur = S.con.cursor()
             try: out = fn(self, q, body, cur)
             finally: cur.close()

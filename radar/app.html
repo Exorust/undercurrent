@@ -276,6 +276,17 @@ kbd{font:500 12px/1 "JetBrains Mono",ui-monospace,monospace;color:var(--color-mu
 #savedBox>summary{display:none}
 #leftNote{flex:none;margin:6px 6px 8px;font-size:12px;line-height:1.4;color:var(--color-muted)}
 #leftNote:empty{display:none}
+.local-card{background:#fff;border:1px solid var(--color-hair);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:7px;color:var(--color-text)}
+.local-card .lc-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;font:600 12px/1.2 Inter,sans-serif}
+.local-card .lc-x{border:0;background:transparent;color:var(--color-muted);cursor:pointer;padding:2px 5px;border-radius:6px;font-size:14px;line-height:1}
+.local-card .lc-x:hover{background:var(--color-hover);color:var(--color-text)}
+.local-card p{margin:0;font-size:12px;line-height:1.4;color:var(--color-muted)}
+.local-card code{font:11px/1.4 "JetBrains Mono",monospace;background:var(--color-well);padding:3px 5px;border-radius:5px;word-break:break-all;color:var(--color-text)}
+.local-card .lc-act{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.local-card .lc-act button,.local-card .lc-act a{font:500 12px/1 Inter,sans-serif;padding:6px 9px;border-radius:7px;border:1px solid var(--color-hair);background:var(--color-well);color:var(--color-text);text-decoration:none;cursor:pointer}
+.local-card .lc-act button:hover,.local-card .lc-act a:hover{background:var(--color-hover)}
+#docsLink{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 8px;border-radius:8px;color:var(--color-muted);text-decoration:none;font-size:12px;font-weight:500}
+#docsLink:hover{color:var(--color-text);background:var(--color-hover)}
 #sideFoot{flex:none;display:flex;align-items:center;gap:6px;padding:8px 0 0 0;border-top:1px solid var(--color-hair)}
 #status{font-size:12px;color:var(--color-muted);display:inline-flex;align-items:center;gap:5px;border:1px solid var(--color-hair);border-radius:9999px;padding:1px 8px 1px 6px;line-height:16px;max-width:110px;overflow:hidden;white-space:nowrap}
 #statusHost{overflow:hidden;text-overflow:ellipsis}
@@ -805,6 +816,7 @@ button.fchip:hover:not(:disabled),button.fsel:hover:not(:disabled){background:va
   <div id="sideFoot">
     <button id="agentBtn" aria-label="Connect agent" class="nu" data-act="agentDlg" aria-haspopup="dialog" title="Connect your agent (MCP)"><i data-i="plug"></i><span class="vl">Connect agent</span></button>
     <button id="setBtn" aria-label="Settings" class="nu" data-act="settings" aria-haspopup="dialog" aria-expanded="false" title="Settings (,)"><i data-i="gear"></i><span class="vl">Settings</span></button>
+    <a id="docsLink" href="/docs" title="Setup &amp; Docs"><span class="vl">Docs</span></a>
     <span id="status">server: <span id="statusHost"></span> <span id="statusDot">●</span></span>
     <a id="ghLink" target="_blank" rel="noopener" aria-label="undercurrent on GitHub" title="undercurrent on GitHub"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
   </div>
@@ -1380,8 +1392,9 @@ async function sapi(path, body) {
 }
 function staticUI() {  // hide what needs the server; one line says where it lives
   $('status').hidden = true; $('savedBox').hidden = true; $('hname').setAttribute('href', '../');
+  if ($('docsLink')) $('docsLink').setAttribute('href', '../docs/');
   const cu = document.querySelector('[data-act=win][data-n=custom]'); cu.hidden = true; cu.title = 'Custom windows are ' + LOCAL_ONLY;
-  $('leftNote').textContent = `Web snapshot. Saving, custom windows and full-text search are ${LOCAL_ONLY}.`;
+  $('leftNote').innerHTML = `Web snapshot. Saving, custom windows and full-text search are ${LOCAL_ONLY}. <a href="../docs/">Setup guide →</a>`;
 }
 
 // ---------- points.bin ----------
@@ -2140,7 +2153,24 @@ function setWindow(w) {
 function renderServerNote(meta) {
   const time = String(meta.started || '').match(/[T ](\d{2}:\d{2})/);
   const removed = String(meta.stale_removed || '').replace(/pid (\d+) not running/g, 'process $1 was not running');
-  $('leftNote').textContent = removed ? (time ? 'Server started ' + time[1] + '. ' : '') + 'Removed stale lock ' + removed + '.' : '';
+  const staleHtml = removed ? `<div style="margin-bottom:6px">${esc((time ? 'Server started ' + time[1] + '. ' : '') + 'Removed stale lock ' + removed + '.')}</div>` : '';
+  const dismissed = lsGet('uc.localSetupDismissed') === '1';
+  const localUrl = location.origin + '/mcp';
+  const cmd = `claude mcp add --transport http undercurrent-local ${localUrl}`;
+  const cardHtml = dismissed ? '' : `<div class="local-card" id="localSetupCard">
+    <div class="lc-hd"><span>Local workbench active</span><button type="button" class="lc-x" id="dismissLocalSetup" aria-label="Dismiss local setup">×</button></div>
+    <p>Wire your coding agent for live traces &amp; lenses:</p>
+    <code>${esc(cmd)}</code>
+    <div class="lc-act"><button type="button" id="copyLocalMcpBtn">Copy MCP</button><a href="/docs#local-agent">Setup docs →</a></div>
+  </div>`;
+  $('leftNote').innerHTML = staleHtml + cardHtml;
+  const dis = $('dismissLocalSetup');
+  if (dis) dis.addEventListener('click', () => { lsSet('uc.localSetupDismissed', '1'); renderServerNote(meta); });
+  const cp = $('copyLocalMcpBtn');
+  if (cp) cp.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(cmd); cp.textContent = 'Copied'; setTimeout(() => { cp.textContent = 'Copy MCP'; }, 1800); }
+    catch (e) { toast('Could not copy command'); }
+  });
 }
 async function loadPhrases() {
   try { const j = await api('/phrases?level=1&' + winQS()); S.phraseList = j.phrases; S.phrasesUnavailable = false; }

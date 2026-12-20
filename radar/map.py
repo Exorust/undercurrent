@@ -257,7 +257,7 @@ def incremental_map(con=None, q_chunk=256, b_chunk=32768):
     """
     own_con = con is None
     if own_con:
-        con = duckdb.connect(str(db_path()), config={"memory_limit": "768MB"})
+        con = duckdb.connect(str(db_path()), config={"memory_limit": "1GB", "preserve_insertion_order": "false", "threads": "4"})
     try:
         con.execute(SCHEMA)
         _ensure_map_meta_cols(con)
@@ -310,11 +310,17 @@ def incremental_map(con=None, q_chunk=256, b_chunk=32768):
             if prev_pts["n"] == n_base:
                 base_xy = np.asarray(prev_pts["xy"], np.float32).copy()
 
-        _, V_base = fetch_vecs(
-            con,
-            "select p.row, e.vec from point_index p join embeddings e using(id) order by p.row",
-        )
-        assert len(V_base) == n_base, f"point_index has {n_base} rows, embeddings join has {len(V_base)}"
+        V_base = np.empty((n_base, V_new.shape[1]), dtype=np.float32)
+        seen = 0
+        reader = con.sql(
+            "select p.row, e.vec from point_index p join embeddings e using(id)"
+        ).to_arrow_reader(batch_size=2048)
+        for batch in reader:
+            r_arr = batch.column(0).to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
+            v_flat = batch.column(1).values.to_numpy(zero_copy_only=False)
+            V_base[r_arr] = v_flat.reshape(len(r_arr), -1)
+            seen += len(r_arr)
+        assert seen == n_base, f"point_index has {n_base} rows, embeddings join has {seen}"
 
         print(f"incremental: placing {n_new} new papers against {n_base} frozen points (chunk {q_chunk}x{b_chunk})...",
               file=sys.stderr, flush=True)
