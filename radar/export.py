@@ -440,6 +440,15 @@ meta.json: also extra {{comment_share, venue_share, code_share, inst_known_share
 landing.json: window bounds, arriving_total, and five rows per front-page list: growing, arriving, links.
 Arriving growth null means new and sorts first; deep links pin the window to 3, 6, or 12 months.
 """)
+    w.put("robots.txt", "User-agent: *\nAllow: /\nSitemap: https://undercurrent.sh/sitemap.xml\n")
+    lastmod = datetime.now().strftime("%Y-%m-%d")
+    w.put("sitemap.xml", f"""<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://undercurrent.sh/</loc><lastmod>{lastmod}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>https://undercurrent.sh/map/</loc><lastmod>{lastmod}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://undercurrent.sh/llms.txt</loc><lastmod>{lastmod}</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
+</urlset>
+""")
 
 
 # ---------- export ----------
