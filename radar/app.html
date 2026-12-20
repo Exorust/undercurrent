@@ -778,7 +778,7 @@ button.fchip:hover:not(:disabled),button.fsel:hover:not(:disabled){background:va
 <div id="app">
 <nav id="side" aria-label="Main">
   <div id="logoRow">
-    <span id="crumb"><a id="crumbLink">charoori</a><span class="sep" aria-hidden="true">/</span><a id="hname"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="#fff" stroke="#e6e5e1"/><path d="M6 13c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke="#1c1c1c" stroke-width="1.8" stroke-linecap="round"/><path d="M6 20c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke="#1c1c1c" stroke-width="1.8" stroke-linecap="round"/></svg><span>undercurrent</span></a></span>
+    <span id="crumb"><a id="hname"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="#fff" stroke="#e6e5e1"/><path d="M6 13c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke="#1c1c1c" stroke-width="1.8" stroke-linecap="round"/><path d="M6 20c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke="#1c1c1c" stroke-width="1.8" stroke-linecap="round"/></svg><span>undercurrent</span></a></span>
     <button id="sideBtn" class="ib nu" data-act="side" aria-label="Collapse sidebar" title="Collapse sidebar" aria-expanded="true"><i data-i="sidebar"></i></button>
   </div>
   <div id="verbs" role="group" aria-label="Actions">
@@ -1088,7 +1088,7 @@ const RMQ = matchMedia('(prefers-reduced-motion: reduce)'), RM = {get matches() 
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const $ = id => document.getElementById(id);
 $('helpGh').href = 'https:' + '//github.com/Exorust/undercurrent';
-$('crumbLink').href = 'https:' + '//charoori.com/'; $('ghLink').href = 'https:' + '//github.com/Exorust/undercurrent'; // same split: outbound links, not loaded libraries
+$('ghLink').href = 'https:' + '//github.com/Exorust/undercurrent'; // same split: outbound links, not loaded libraries
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt = v => Number(v).toLocaleString('en-US');
 const pct = v => (v * 100).toFixed(1) + '%';
