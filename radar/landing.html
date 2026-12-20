@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Undercurrent — Track Emerging AI/ML Research</title>
+<title>Undercurrent - Track Emerging AI/ML Research</title>
 <meta name="description" content="500k arXiv AI/ML and computer-science papers mapped onto a visual graph. Track emerging areas, find cross-field bridge papers, and wire into your local autoresearch loop via MCP.">
 <link rel="canonical" href="https://undercurrent.sh/">
 <meta property="og:type" content="website">
@@ -275,9 +275,9 @@ nav.top .btn .short { display: none; }
 .wire-panel[hidden] { display: none; }
 .wire-panel h3 { font-size: 20px; margin: 0 0 10px; }
 .wire-panel p { margin: 0 0 14px; color: var(--graphite); font-size: 15px; }
-.wire-list { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 8px; font-size: 14px; color: var(--graphite); }
-.wire-list li { display: flex; gap: 8px; align-items: flex-start; }
-.wire-list li::before { content: "·"; color: var(--ink); font-weight: 700; }
+.wire-list { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 10px; font-size: 14px; line-height: 1.55; color: var(--graphite); }
+.wire-list li { display: block; position: relative; padding-left: 14px; overflow-wrap: anywhere; }
+.wire-list li::before { content: "·"; position: absolute; left: 0; top: 0; color: var(--ink); font-weight: 700; }
 .wire-list strong { color: var(--ink); font-weight: 500; }
 
 .mcp-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--side); border: 1px solid var(--line); margin-bottom: 10px; }
@@ -461,7 +461,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
       <div>
         <div class="kicker">Autoresearch &amp; local setup</div>
         <h2>Wire into your research loop</h2>
-        <p class="lead" style="margin:0">Give Claude Code, Codex, or Cursor live access to rising papers and cross-field bridges — zero install remotely, or full run tracking and live map control locally.</p>
+        <p class="lead" style="margin:0">Give Claude Code, Codex, or Cursor live access to rising papers and cross-field bridges: zero install remotely, or full run tracking and live map control locally.</p>
       </div>
       <div class="wire-switch" role="group" aria-label="Setup mode">
         <button type="button" data-wire="remote" aria-pressed="true">Remote MCP (5 sec)</button>
@@ -477,7 +477,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
         <ul class="wire-list">
           <li><strong>Unstick plateaus:</strong> call <code style="font-family:var(--mono);font-size:12px">find_experiment_evidence</code> to pull code-backed bridge papers from adjacent rising topics.</li>
           <li><strong>Check prior art:</strong> call <code style="font-family:var(--mono);font-size:12px">novelty_check</code> and <code style="font-family:var(--mono);font-size:12px">compare</code> before spending GPU hours.</li>
-          <li><strong>Replay traces privately:</strong> drop <code style="font-family:var(--mono);font-size:12px">results.tsv</code> or <code style="font-family:var(--mono);font-size:12px">.bib</code> files onto the map — 100% in your browser.</li>
+          <li><strong>Replay traces privately:</strong> drop <code style="font-family:var(--mono);font-size:12px">results.tsv</code> or <code style="font-family:var(--mono);font-size:12px">.bib</code> files onto the map, 100% in your browser.</li>
         </ul>
         <div class="alinks">
           <a class="btn btn-s" href="docs/#autoresearch">Read Autoresearch Docs →</a>
