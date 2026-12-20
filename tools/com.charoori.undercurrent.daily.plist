@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Unified daily + monthly LaunchAgent for Undercurrent (Astra P0.6 & P1.3).
+
+  IMPORTANT — DO NOT INSTALL until tools/replay_30d.py passes all drift, RAM, and accuracy gates!
+
+  Migration (once 30-day replay passes):
+    1. Unload and remove the old weekly LaunchAgent so two coordinators never compete:
+         launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.charoori.undercurrent.weekly.plist 2>/dev/null || true
+         rm -f ~/Library/LaunchAgents/com.charoori.undercurrent.weekly.plist
+    2. Install and load this daily LaunchAgent:
+         cp tools/com.charoori.undercurrent.daily.plist ~/Library/LaunchAgents/
+         launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.charoori.undercurrent.daily.plist
+
+  Fires 4 times per day (04:00, 10:00, 16:00, 22:00 local time); tools/scheduler.sh checks
+  the US/Eastern arXiv announcement cycle date (>= 20:30 ET = next cycle) and handles
+  script-side first-Sunday monthly rebuild detection without launchd's Day+Weekday OR bug.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.charoori.undercurrent.daily</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>/Users/chandu/myproj/field-radar/tools/scheduler.sh</string>
+    <string>--mode</string>
+    <string>auto</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Hour</key><integer>4</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Hour</key><integer>10</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Hour</key><integer>16</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Hour</key><integer>22</integer><key>Minute</key><integer>0</integer></dict>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key><string>/opt/homebrew/bin:/Users/chandu/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>HOME</key><string>/Users/chandu</string>
+  </dict>
+  <key>StandardOutPath</key><string>/Users/chandu/myproj/field-radar/data/log/launchd-daily.log</string>
+  <key>StandardErrorPath</key><string>/Users/chandu/myproj/field-radar/data/log/launchd-daily.log</string>
+  <key>LowPriorityIO</key><true/>
+  <key>Nice</key><integer>10</integer>
+</dict>
+</plist>

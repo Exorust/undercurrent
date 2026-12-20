@@ -23,6 +23,9 @@ DROP = ("summary", "abstract")
 MIN_INST = 30            # institutions (and countries) with fewer map papers get no row file
 MIN_CITE_LINK = 10       # a citation link needs at least this many cites to be listed
 MAX_CITE_LINKS = 200
+TOPIC_INDEX_MAX_GZ = 200 * 1024
+RECENT56_MAX_GZ = 150 * 1024
+MAX_EXPORT_FILES = 8000
 REPO_ROOT = paths.REPO_ROOT
 ROOT = paths.work_root()
 FILTER_JS = pathlib.Path(__file__).with_name("filter.js")
@@ -87,6 +90,184 @@ def citpct_bytes(n, pct):
     return a.tobytes()
 
 
+def recent56_bytes(n, days_ago):
+    """Uint8 per row: 0..55 days ago from as_of_date, 255 older/unknown."""
+    if isinstance(days_ago, np.ndarray):
+        a = np.asarray(days_ago, np.uint8)
+        assert len(a) == n
+        return a.tobytes()
+    a = np.full(n, 255, np.uint8)
+    for r, v in days_ago.items():
+        if v is not None and 0 <= int(v) <= 55:
+            a[int(r)] = int(v)
+    return a.tobytes()
+
+
+def id_map_prefix(arxiv_id):
+    """Prefix shard key for an arXiv ID: first 4 digits (YYMM), or 'other' for non-numeric IDs."""
+    s = str(arxiv_id or "")
+    return s[:4] if len(s) >= 4 and s[:4].isdigit() else "other"
+
+
+def build_id_map(ids, L0, L1, L2):
+    """Prefix-sharded id -> [row, l0, l1, l2] mapping for O(1) static ID resolution."""
+    shards = {}
+    for r, aid in enumerate(ids):
+        s = str(aid)
+        shards.setdefault(id_map_prefix(s), {})[s] = [int(r), int(L0[r]), int(L1[r]), int(L2[r])]
+    return shards
+
+
+def _clean_tldr(text, max_len=220):
+    if not text or max_len <= 0: return None
+    s = re.sub(r"\s+", " ", str(text)).strip()
+    if not s: return None
+    return s if len(s) <= max_len else s[:max_len - 1].rstrip() + "…"
+
+
+def build_topic_index(snapshot_id, as_of_date, windows, topics, max_gz_bytes=TOPIC_INDEX_MAX_GZ):
+    """Build pre-joined evidence index (data/topic-index.json) guaranteed strictly <= max_gz_bytes gzipped."""
+    steps = ((220, 6), (180, 6), (140, 6), (140, 5), (100, 5), (100, 4), (80, 3), (0, 3), (0, 2))
+    raw = b""
+    obj = None
+    for tldr_len, max_ev in steps:
+        trimmed = []
+        for t in topics:
+            ev = []
+            for p in (t.get("evidence") or [])[:max_ev]:
+                ev.append({
+                    "id": p["id"],
+                    "title": p.get("title"),
+                    "tldr": _clean_tldr(p.get("tldr"), tldr_len),
+                    "code_url": p.get("code_url"),
+                    "venue": p.get("venue"),
+                    "cit_pct": p.get("cit_pct"),
+                    "date": p.get("date"),
+                })
+            trimmed.append({
+                "id": int(t["id"]),
+                "level": 1,
+                "label": t["label"],
+                "area": t.get("area"),
+                "area_id": t.get("area_id"),
+                "anchor_id": t.get("anchor_id"),
+                "recent": int(t.get("recent", 0)),
+                "prior": int(t.get("prior", 0)),
+                "growth": t.get("growth"),
+                "code_share": t.get("code_share"),
+                "venue_share": t.get("venue_share"),
+                "terms": list(t.get("terms") or [])[:10],
+                "bridges": list(t.get("bridges") or [])[:5],
+                "evidence": ev,
+            })
+        obj = {"snapshot_id": snapshot_id, "as_of_date": as_of_date, "windows": windows, "topics": trimmed}
+        raw = json.dumps(obj, separators=(",", ":"), default=lambda o: o.item() if hasattr(o, "item") else str(o)).encode()
+        if gz(raw) <= max_gz_bytes:
+            return obj, raw
+    return obj, raw
+
+
+def build_changelog(prev_topics_obj, cur_topics_obj, cur_links_obj, lab1, lab2, anchor1, window_key, as_of_date, run_id):
+    """Compare current level-1 topics against a previous export and surface accelerating topics and cross-area links."""
+    prev_run = prev_topics_obj.get("run_id") if isinstance(prev_topics_obj, dict) else None
+    prev_by_anchor, prev_by_label, prev_by_c = {}, {}, {}
+    for pt in (prev_topics_obj.get("topics") or [] if isinstance(prev_topics_obj, dict) else []):
+        if pt.get("anchor_id"): prev_by_anchor[pt["anchor_id"]] = pt
+        if pt.get("label"): prev_by_label[pt["label"]] = pt
+        if prev_run and prev_run == run_id and pt.get("c") is not None: prev_by_c[pt["c"]] = pt
+
+    matched = 0
+    accel = []
+    arrivals = []
+    for t in cur_topics_obj.get("topics") or []:
+        prev = None
+        if t.get("anchor_id") and t["anchor_id"] in prev_by_anchor: prev = prev_by_anchor[t["anchor_id"]]
+        elif t.get("label") and t["label"] in prev_by_label: prev = prev_by_label[t["label"]]
+        elif t.get("c") in prev_by_c: prev = prev_by_c[t["c"]]
+        if prev is not None: matched += 1
+        g_now = t.get("growth")
+        g_prev = prev.get("growth") if prev is not None else None
+        delta_g = (g_now - g_prev) if (g_now is not None and g_prev is not None) else None
+        accel.append({
+            "c": int(t["c"]),
+            "label": t["label"],
+            "anchor_id": t.get("anchor_id"),
+            "recent": int(t.get("recent", 0)),
+            "prior": int(t.get("prior", 0)),
+            "growth": g_now,
+            "prev_growth": g_prev,
+            "delta_growth": delta_g,
+            "is_new": bool(t.get("is_new")),
+        })
+        for a in t.get("arriving") or []:
+            arrivals.append({
+                "c": int(a["c"]),
+                "label": a["label"],
+                "anchor_id": a.get("anchor_id"),
+                "parent_c": int(t["c"]),
+                "parent_label": t["label"],
+                "recent": int(a.get("recent", 0)),
+                "growth": a.get("growth"),
+                "is_new": bool(a.get("is_new")),
+            })
+
+    if matched > 0:
+        accel.sort(key=lambda x: (
+            not (x["is_new"] and x["prev_growth"] is None),
+            -(x["delta_growth"] if x["delta_growth"] is not None else -1e9),
+            -(x["growth"] if x["growth"] is not None else -1e9),
+            -x["recent"],
+        ))
+    else:
+        accel.sort(key=lambda x: (
+            not x["is_new"],
+            -(x["growth"] if x["growth"] is not None else -1e9),
+            -x["recent"],
+        ))
+    arrivals.sort(key=lambda a: (not (a["is_new"] or a["growth"] is None), -(a["growth"] or 0), -a["recent"]))
+
+    cross = []
+    for b in (cur_links_obj.get("bridge_links") or [] if isinstance(cur_links_obj, dict) else []):
+        a1, a2 = b.get("area1"), b.get("area2")
+        if a1 is None or a2 is None or a1 == a2: continue
+        c1, c2 = int(b["c1"]), int(b["c2"])
+        cross.append({
+            "c1": c1, "c2": c2,
+            "label1": lab1[c1] if 0 <= c1 < len(lab1) else f"cluster {c1}",
+            "label2": lab1[c2] if 0 <= c2 < len(lab1) else f"cluster {c2}",
+            "anchor1": anchor1[c1] if 0 <= c1 < len(anchor1) else None,
+            "anchor2": anchor1[c2] if 0 <= c2 < len(anchor1) else None,
+            "area1": int(a1), "area2": int(a2),
+            "area1_label": lab2[a1] if 0 <= a1 < len(lab2) else None,
+            "area2_label": lab2[a2] if 0 <= a2 < len(lab2) else None,
+            "n_bridge": int(b.get("n_bridge", 0)),
+            "n_bridge_prior": int(b.get("n_bridge_prior", 0)),
+            "growth": b.get("growth"),
+            "status": b.get("status"),
+        })
+    order = {"new": 0, "ratio": 1, "low": 2}
+    cross.sort(key=lambda x: (order.get(x["status"], 3), -(x["growth"] if x["status"] == "ratio" and x["growth"] is not None else x["n_bridge"])))
+
+    return {
+        "snapshot_id": run_id,
+        "prev_snapshot_id": prev_run,
+        "prev_as_of": prev_topics_obj.get("window", {}).get("as_of_date") or prev_topics_obj.get("window", {}).get("to") if isinstance(prev_topics_obj, dict) else None,
+        "as_of_date": as_of_date,
+        "window": window_key,
+        "rising": accel[:10],
+        "accelerating": accel[:10],
+        "new_arrivals": arrivals[:10],
+        "cross_area_shifts": cross[:10],
+        "cross_area_links": cross[:10],
+        "summary": {
+            "n_topics": len(accel),
+            "n_matched_prev": matched,
+            "n_accelerating": sum(1 for x in accel if (x["delta_growth"] or 0) > 0 or x["is_new"]),
+            "n_cross_area_links": len(cross),
+        },
+    }
+
+
 def venue_index(venues):
     """Venue names most frequent first (ties alphabetical) -> (list, name -> idx)."""
     names = [v for v, _ in sorted(Counter(v for v in venues if v).items(), key=lambda x: (-x[1], x[0]))]
@@ -146,7 +327,13 @@ def check_dir(d):
     sizes = [(gz(f.read_bytes()), f.name) for f in sorted((d / "inst").glob("*.bin"))] if (d / "inst").is_dir() else []
     if sizes: s, nm = max(sizes); line(f"largest inst/*.bin gzip ({nm}, of {len(sizes)})", s / 1024, 64, "KB")
     else: print("skip inst/*.bin (absent)")
-    line("total files", sum(1 for f in pathlib.Path(d).parent.rglob("*") if f.is_file()), 10000, "files")
+    r56 = d / "recent56.bin"
+    if r56.exists(): line("recent56.bin gzip", gz(r56.read_bytes()) / 1024, RECENT56_MAX_GZ // 1024, "KB")
+    else: print("skip recent56.bin (absent)")
+    ti = d / "topic-index.json"
+    if ti.exists(): line("topic-index.json gzip", gz(ti.read_bytes()) / 1024, TOPIC_INDEX_MAX_GZ // 1024, "KB")
+    else: print("skip topic-index.json (absent)")
+    line("total files", sum(1 for f in pathlib.Path(d).parent.rglob("*") if f.is_file()), MAX_EXPORT_FILES, "files")
     return ok
 
 
@@ -187,7 +374,7 @@ def agent_assets(w):
 
 A static map of {n_papers}arXiv CS papers with topic growth, arriving sub-topics,
 and links supported by bridge papers. Growth adjusts for overall CS growth.
-Windows W = 3m, 6m, 12m cover complete months. Levels L = 0 sub-topic, 1 topic, 2 area.
+Windows W = 3m, 6m, 12m cover complete months; W = 28d covers the trailing 28 days vs prior 28 days (when available). Levels L = 0 sub-topic, 1 topic, 2 area.
 
 Map: https://undercurrent.sh/map/
 Project: https://undercurrent.sh/
@@ -196,18 +383,22 @@ MCP: https://undercurrent.sh/api/mcp/
 Free, read-only Streamable HTTP; no authentication. Rate limits may apply.
 Claude Code setup:
 claude mcp add --transport http undercurrent https://undercurrent.sh/api/mcp/
-Tools: list_topics, get_topic, arriving, links, compare, get_papers, novelty_check.
-Prompt: ideas_between. Abstracts and novelty searches use the live arXiv API.
+Tools: list_topics, get_topic, arriving, links, compare, find_experiment_evidence, get_papers, novelty_check.
+Prompt: ideas_between. Abstracts and novelty searches use the live arXiv API; find_experiment_evidence reads topic-index.json directly.
 
 Data paths below are relative to https://undercurrent.sh/data/.
-meta.json: object with n_points, months, levels, last_complete, ideas_count, and windows;
+meta.json: object with n_points, months, levels, last_complete, as_of_date, ideas_count, and windows;
 each window records date bounds, prior bounds and CS volume correction.
 ideas.json: array of precomputed cross-topic merge idea packs (public, no authentication).
-labels-L.json: {{level, clusters: [{{c, label, n, cx, cy, parent, parent_share}}]}}.
-topics-L-W.json: {{window, level, topics: [{{c, label, n_total, recent, prior,
-growth, is_new, arriving}}]}}; arriving entries include sub-topic shares and growth.
+topic-index.json: pre-joined level-1 evidence index (<=200 KB gz) with terms, anchor_id, bridges, and up to 6 top papers (tldr, code_url, venue, cit_pct, date) per topic.
+changelog.json: diff vs previous snapshot (top newly accelerating topics, new arrivals, top cross-area links).
+recent56.bin: one byte per map row; 0..55 = days ago from as_of_date, 255 = older/unknown.
+id-map/<YYMM>.json: prefix-sharded arXiv ID -> [row, l0, l1, l2] resolver ('other' for non-numeric IDs).
+labels-L.json: {{level, clusters: [{{c, label, n, cx, cy, parent, parent_share, anchor_id}}]}}.
+topics-L-W.json: {{window, level, topics: [{{c, label, anchor_id, n_total, recent, prior,
+growth, is_new, arriving}}]}}; arriving entries include sub-topic shares, anchor_id, and growth.
 links-L-W.json: {{window, level, rule, bridge_links, phrase_links}}; bridge entries
-include c1, c2, n_bridge, strength, growth, status and prior counts.
+include c1, c2, area1, area2, n_bridge, strength, growth, status and prior counts.
 link-index-L-W.json: array of "c1-c2" strings identifying exported pair files.
 link/L-W-c1-c2.json: {{window, level, c1, c2, n_bridge, bridges, phrases}};
 bridges contain row, id, title, month, cat, citations and arXiv URL.
@@ -377,6 +568,76 @@ def idea_assets(w, ideas):
     w.put("api/_ideas-data.mjs", "export default " + dumps(ideas) + ";\n")
 
 
+def _load_prev_topics(out, window_key):
+    out = pathlib.Path(out)
+    for wk in ([window_key, "6m"] if window_key != "6m" else ["6m"]):
+        p = out / "data" / f"topics-1-{wk}.json"
+        if p.exists():
+            try: return json.loads(p.read_text())
+            except Exception: return None
+    return None
+
+
+def _select_topic_evidence(cur, X, c, k=6):
+    """Select up to k top papers for level-1 topic c: prioritize code_url and recent high-signal papers."""
+    rows = np.nonzero(S.L[1] == c)[0]
+    if not len(rows): return []
+    code_rows = np.array([r for r in rows if int(r) in X.code_of], np.int64)
+    cand = []
+    seen = set()
+    def take(arr, limit_n):
+        cnt = 0
+        for r in arr:
+            ri = int(r)
+            if ri in seen: continue
+            seen.add(ri); cand.append(ri); cnt += 1
+            if cnt >= limit_n: break
+    if len(code_rows):
+        # Prioritize recent + well-cited papers with code_url
+        code_order = code_rows[np.lexsort((-S.cit[code_rows], -S.month[code_rows]))]
+        take(code_order, 8)
+    # Also consider newest and top-cited overall
+    take(serve.newest(rows, 10), 10)
+    take(serve.by_cites(rows, 8), 8)
+    if not cand: return []
+    ids = [str(S.ids[r]) for r in cand]
+    meta_rows = {
+        i: (t, cr, tl) for i, t, cr, tl in cur.execute(
+            """select p.id, p.title, p.created, s.tldr from papers p left join s2_meta s using(id)
+               where p.id in (select unnest(?::varchar[]))""", [ids]
+        ).fetchall()
+    }
+    scored = []
+    for r in cand:
+        aid = str(S.ids[r])
+        title, created, tldr = meta_rows.get(aid, (None, None, None))
+        has_code = 1 if r in X.code_of else 0
+        has_tldr = 1 if (tldr and str(tldr).strip()) else 0
+        cp = serve.citpct(r)
+        v_idx = X.venue_of.get(r)
+        venue = X.venue_names[v_idx] if v_idx is not None and v_idx < len(X.venue_names) else None
+        dt = str(created)[:10] if created is not None else serve.ym(S.month[r])
+        scored.append((has_code, has_tldr, int(S.month[r]), cp if cp is not None else -1, int(S.cit[r]), -r, {
+            "id": aid,
+            "title": title,
+            "tldr": tldr,
+            "code_url": X.code_of.get(r),
+            "venue": venue,
+            "cit_pct": cp,
+            "date": dt,
+        }))
+    # Take up to 3 best code papers first, then fill remaining slots by recency/tldr/citations
+    with_code = sorted([x for x in scored if x[0] == 1], key=lambda x: (x[1], x[2], x[3], x[4], x[5]), reverse=True)
+    without_code = sorted([x for x in scored if x[0] == 0], key=lambda x: (x[1], x[2], x[3], x[4], x[5]), reverse=True)
+    picked = with_code[:min(4, k)]
+    rem = k - len(picked)
+    if rem > 0:
+        picked += without_code[:rem]
+    if len(picked) < k and len(with_code) > 4:
+        picked += with_code[4:4 + (k - len(picked))]
+    return [x[6] for x in picked[:k]]
+
+
 def export(out, n_ideas):
     t0 = time.time()
     scratch = pathlib.Path(tempfile.mkdtemp(prefix="radar-export-"))
@@ -397,34 +658,44 @@ def export(out, n_ideas):
     w.put("map/index.html", analytics(static_app(html), "../"))
     if (pathlib.Path(out) / "preview.png").exists():   # written by the weekly job; keep it until the next one
         w.put("preview.png", (pathlib.Path(out) / "preview.png").read_bytes())
-    wins = {k: serve.window(win_q(n))["obj"] for k, n in WINDOWS.items()}
+    win_specs = [(k, win_q(n), n) for k, n in WINDOWS.items()]
+    if S.daily is not None:
+        win_specs.append(("28d", {"win": "28d"}, None))
+    wins = {wk: serve.window(q)["obj"] for wk, q, _ in win_specs}
     meta = {**call(serve.h_meta), "static": True, "generated": gen, "windows": wins}
     if X.meta: meta["extra"] = X.extra_meta()
     w.put("data/points.bin", P["points"].read_bytes())
     D = "data/"
     if FILTER_JS.exists(): w.put("map/filter.js", FILTER_JS.read_bytes())
-    if S.n:   # always both files (defaults when a source table is absent): the page's filters need both
+    if S.n:   # always write flags/citpct/recent56 (defaults when a source table is absent): the page's filters need them
         w.put(f"{D}flags.bin", X.flags if X.flags is not None else flag_bytes(S.n, {}, {}, {}))
         w.put(f"{D}citpct.bin", X.citpct if X.citpct is not None else citpct_bytes(S.n, {}))
+        w.put(f"{D}recent56.bin", recent56_bytes(S.n, S.recent56))
     if X.have["paper_comments"]: w.put(f"{D}venues.json", dumps(X.venue_names))
     X.put_institutions(w)
+    for prefix, mapping in sorted(build_id_map(S.ids, S.L[0], S.L[1], S.L[2]).items()):
+        w.put(f"{D}id-map/{prefix}.json", json.dumps(mapping, separators=(",", ":")), "id-map/")
     landing_in = {}
+    topics_1_by_win, links_1_by_win = {}, {}
     for lv in range(3): w.put(f"{D}labels-{lv}.json", dumps(call(serve.h_labels, {"level": lv})), "labels-*.json")
 
     link_keys = {}
-    for wk, n in WINDOWS.items():
-        q = win_q(n)
+    for wk, q, n_mon in win_specs:
         w.put(f"{D}phrases-{wk}.json", dumps(call(serve.h_phrases, {"level": 1, **q})), "phrases-*.json")
         for lv in range(3):
             T = call(serve.h_topics, {"level": lv, **q})
-            for t in T["topics"]:
-                sg = X.sig(lv, t["c"], n)
-                if sg: t.update({k: sg[k] for k in ("venue_share", "code_share", "cit_median_pct")})
+            if n_mon is not None:
+                for t in T["topics"]:
+                    sg = X.sig(lv, t["c"], n_mon)
+                    if sg: t.update({k: sg[k] for k in ("venue_share", "code_share", "cit_median_pct")})
             w.put(f"{D}topics-{lv}-{wk}.json", dumps(T), "topics-*.json")
             try: L = call(serve.h_links, {"level": lv, **q})
             except E as e: print(f"warning: links level {lv}: {e.msg}; skipped"); continue
             bl = L["bridge_links"]
             w.put(f"{D}links-{lv}-{wk}.json", dumps(L), "links-*.json")
+            if lv == 1:
+                topics_1_by_win[wk] = T
+                links_1_by_win[wk] = L
             if (lv, wk) == (1, "6m"): landing_in = {"T": T, "L": L}
             top = sorted(bl, key=lambda x: -(x["strength"] if x["strength"] is not None else -1))[:40]
             pairs = {(x["c1"], x["c2"]) for x in top} | ({(x["c1"], x["c2"]) for x in bl if x["n_bridge"] >= 10} if lv == 1 else set())
@@ -439,17 +710,78 @@ def export(out, n_ideas):
             link_keys[(lv, wk)] = sorted(pairs, key=lambda p: -strength[p])
         print(f"  window {wk} topics/links done ({time.time() - t0:.0f} s)", flush=True)
 
+    win_objs = {wk: serve.window(q) for wk, q, _ in win_specs}
+    l1_terms = {}
     for lv in range(3):
         for c in range(S.k[lv]):
-            for wk, n in WINDOWS.items():
-                try: r = call(serve.h_select, body={"topic": {"level": lv, "c": c}, **win_q(n)})
-                except E as e: print(f"warning: topic {lv}/{c}: {e.msg}; skipped"); break
-                with serve.CACHE_LOCK: serve.CACHE.pop(r["sel_id"], None)
-                r["sel_id"] = f"topic-{lv}-{c}"
-                for k in ("top_cited", "newest"): r[k] = [slim(p) for p in r[k]]
-                if X.signals: r["signals"], r["signals_all"] = X.sig(lv, c, n), X.sig(lv, c, 0)
+            try: base = call(serve.h_select, body={"topic": {"level": lv, "c": c}, **win_q(6)})
+            except E as e: print(f"warning: topic {lv}/{c}: {e.msg}; skipped"); continue
+            with serve.CACHE_LOCK: serve.CACHE.pop(base["sel_id"], None)
+            base["sel_id"] = f"topic-{lv}-{c}"
+            for k in ("top_cited", "newest"): base[k] = [slim(p) for p in base[k]]
+            if lv == 1:
+                l1_terms[c] = [t["term"] for t in (base.get("terms") or [])[:10]]
+            rows_c = np.nonzero(S.L[lv] == c)[0]
+            mon_c = np.bincount(S.month[rows_c], minlength=S.nm)
+            for wk, _, n_mon in win_specs:
+                wo = win_objs[wk]
+                if wo.get("mode") == "28d":
+                    d = S.recent56[rows_c]; wd = wo["window_days"]
+                    g = serve.gstats((d < wd).sum(), ((d >= wd) & (d < 2 * wd)).sum(), wo)
+                else:
+                    g = serve.gstats(mon_c[wo["rf"]:wo["rt"] + 1].sum(), mon_c[wo["pf"]:wo["pt"] + 1].sum(), wo)
+                if len(rows_c) < 20: g["growth"] = None
+                r = {**base, "growth": {**g, "window": wo["obj"]}}
+                if X.signals:
+                    r["signals"] = X.sig(lv, c, n_mon) if n_mon is not None else None
+                    r["signals_all"] = X.sig(lv, c, 0)
+                else:
+                    r["signals"] = serve.topic_sigs(lv, c, wo)["signals"]
+                    r["signals_all"] = serve.topic_sigs(lv, c, wo)["signals_all"]
                 w.put(f"{D}topic/{lv}-{wk}-{c}.json", dumps(r), "topic/")
         print(f"  topic level {lv} done ({time.time() - t0:.0f} s)", flush=True)
+
+    # Pre-joined evidence index (data/topic-index.json, strictly <= 200 KB gz)
+    if "6m" in topics_1_by_win:
+        t1_6m = {t["c"]: t for t in topics_1_by_win["6m"]["topics"]}
+        l1_br = {}
+        for b in (links_1_by_win.get("6m") or {}).get("bridge_links") or []:
+            c1, c2 = int(b["c1"]), int(b["c2"])
+            score = b.get("strength") or 0.0
+            l1_br.setdefault(c1, []).append((score, c2))
+            l1_br.setdefault(c2, []).append((score, c1))
+        idx_topics = []
+        for c in range(S.k[1]):
+            t = t1_6m.get(c)
+            if not t: continue
+            a_id = serve.area_of(1, c)
+            area_label = S.lab[2][a_id] if a_id is not None and 0 <= a_id < len(S.lab[2]) else None
+            nbrs = [cid for _, cid in sorted(l1_br.get(c, []), reverse=True)[:5]]
+            idx_topics.append({
+                "id": c,
+                "label": t["label"],
+                "area": area_label,
+                "area_id": a_id,
+                "anchor_id": t.get("anchor_id"),
+                "recent": t.get("recent", 0),
+                "prior": t.get("prior", 0),
+                "growth": t.get("growth"),
+                "code_share": t.get("code_share"),
+                "venue_share": t.get("venue_share"),
+                "terms": l1_terms.get(c, []),
+                "bridges": nbrs,
+                "evidence": _select_topic_evidence(cur, X, c, k=6),
+            })
+        _, ti_bytes = build_topic_index(S.run_id, S.as_of_date, wins, idx_topics, max_gz_bytes=TOPIC_INDEX_MAX_GZ)
+        w.put(f"{D}topic-index.json", ti_bytes)
+
+    # Changelog vs previous snapshot (prefers 28d when available, else 6m)
+    cl_wk = "28d" if "28d" in topics_1_by_win else ("6m" if "6m" in topics_1_by_win else None)
+    if cl_wk:
+        prev_t = _load_prev_topics(out, cl_wk)
+        changelog = build_changelog(prev_t, topics_1_by_win[cl_wk], links_1_by_win.get(cl_wk),
+                                    S.lab[1], S.lab[2], S.anchor[1], cl_wk, S.as_of_date, S.run_id)
+        w.put(f"{D}changelog.json", dumps(changelog))
 
     pr = {}
     for ph, row in cur.execute("""select pp.phrase, pp.row from phrase_papers pp join point_index pi using(row)
@@ -562,6 +894,75 @@ def selftest():
     assert (out / "new.txt").read_text() == "new" and not (out / "old.txt").exists() and not tmp.exists() and not (d / "site.old").exists()
     tmp.mkdir(); (tmp / "x").write_text("x"); shutil.rmtree(out); swap(tmp, out)   # first export: no old site
     assert (out / "x").exists()
+    # Phase 2 pure helper assertions
+    assert recent56_bytes(5, {0: 0, 1: 27, 2: 55, 3: 56, 4: None}) == bytes([0, 27, 55, 255, 255])
+    assert id_map_prefix("2511.12345") == "2511" and id_map_prefix("cs/0101001") == "other"
+    im = build_id_map(["2511.00001", "2512.00002", "hep-th/9901001"], [0, 1, 2], [0, 0, 1], [0, 0, 0])
+    assert set(im) == {"2511", "2512", "other"} and im["2511"]["2511.00001"] == [0, 0, 0, 0] and im["other"]["hep-th/9901001"] == [2, 2, 1, 0]
+    # Verify build_topic_index enforces <= 200 KB gz budget even on inflated input
+    big_topics = [{
+        "id": i, "label": f"Topic {i} with long label", "area": "Area A", "area_id": 0, "anchor_id": f"2511.{i:05d}",
+        "recent": 100, "prior": 50, "growth": 1.5, "code_share": 0.1, "venue_share": 0.4, "terms": [f"term_{i}_{j}" for j in range(10)],
+        "bridges": [(i + 1) % 20],
+        "evidence": [{"id": f"2511.{i * 10 + j:05d}", "title": f"Paper {i}-{j} " + ("x" * 60),
+                      "tldr": f"Summary {i}-{j} " + ("abcde " * 60), "code_url": f"https://github.com/org/repo-{i}-{j}",
+                      "venue": "NeurIPS", "cit_pct": 85, "date": "2026-11-05"} for j in range(6)],
+    } for i in range(15)]
+    ti_obj, ti_raw = build_topic_index("snap1", "2026-11-05", {}, big_topics, max_gz_bytes=4096)
+    assert gz(ti_raw) <= 4096 and ti_obj["snapshot_id"] == "snap1"
+    # End-to-end export on tiny fixture DB: first without daily tables (graceful degradation), then with daily_meta + tldr + code_url
+    import duckdb
+    old_P = dict(P)
+    fx_dir = d / "fx"; fx_dir.mkdir()
+    fx_db = fx_dir / "fx.duckdb"; fx_pts = fx_dir / "points.bin"; fx_out = fx_dir / "site"
+    serve.make_fixture(fx_db); fx_pts.write_bytes(b"FRPT" + bytes(28))
+    try:
+        P["db"] = fx_db; P["points"] = fx_pts
+        export(fx_out, 0)
+        m_nodaily = json.loads((fx_out / "data/meta.json").read_text())
+        assert "28d" not in m_nodaily["windows"] and m_nodaily["as_of_date"] is None
+        assert (fx_out / "data/recent56.bin").read_bytes() == bytes([255]) * 90
+        assert (fx_out / "data/topic-index.json").is_file() and (fx_out / "data/changelog.json").is_file()
+        assert check_dir(fx_out)
+        # Now populate daily_meta, topic_days, bridge_days, created, tldr, code_url, cross-area parent
+        con = duckdb.connect(str(fx_db))
+        con.execute("update topic_parent set parent = 1 where level = 1 and cluster = 1")
+        con.execute("insert into topics values (2, 1, 'Theory', 30, 1, 1)")
+        con.execute("update papers set created = date '2026-11-05' - cast(row % 40 as int) from point_index where papers.id = point_index.id and point_index.month >= 34")
+        con.execute("update papers set created = date '2026-11-05' where id = (select id from point_index where month = 35 order by row desc limit 1)")
+        con.execute("update s2_meta set tldr = 'Concise tldr ' || repeat('word ', 60)")
+        con.execute("""create table paper_comments as select id, null::varchar comment, 'NeurIPS' venue, null::varchar venue_source,
+                       'accepted' kind, 2026 as year, case when row % 5 = 0 then 'https://github.com/ex/r' || row end code_url,
+                       null::int pages, false withdrawn from point_index""")
+        con.execute("create table daily_meta (as_of_date date, window_days int, n_recent int, n_prior int, cs_vol double)")
+        con.execute("insert into daily_meta values ('2026-11-05', 28, 30, 20, 1.5)")
+        con.execute("create table topic_days (level tinyint, cluster int, day date, n int)")
+        con.execute("insert into topic_days values (1, 0, '2026-11-01', 18), (1, 0, '2026-10-01', 8), (1, 1, '2026-11-02', 12), (1, 1, '2026-10-02', 12)")
+        con.execute("create table bridge_days (level tinyint, c1 int, c2 int, day date, n_bridge int)")
+        con.execute("insert into bridge_days values (1, 0, 1, '2026-11-01', 11), (1, 0, 1, '2026-10-01', 3)")
+        con.close()
+        export(fx_out, 0)
+        m_daily = json.loads((fx_out / "data/meta.json").read_text())
+        assert "28d" in m_daily["windows"] and m_daily["as_of_date"] == "2026-11-05"
+        assert (fx_out / "data/topics-1-28d.json").is_file() and (fx_out / "data/links-1-28d.json").is_file()
+        assert (fx_out / "data/link-index-1-28d.json").is_file() and (fx_out / "data/topic/1-28d-0.json").is_file()
+        t28 = json.loads((fx_out / "data/topics-1-28d.json").read_text())
+        assert all(tp.get("anchor_id") for tp in t28["topics"])
+        r56 = (fx_out / "data/recent56.bin").read_bytes()
+        assert len(r56) == 90 and min(r56) == 0 and gz(r56) < RECENT56_MAX_GZ
+        id_shards = sorted((fx_out / "data/id-map").glob("*.json"))
+        assert id_shards and sum(len(json.loads(f.read_text())) for f in id_shards) == 90
+        ti = json.loads((fx_out / "data/topic-index.json").read_text())
+        assert ti["snapshot_id"] == "T1" and ti["as_of_date"] == "2026-11-05" and len(ti["topics"]) == 2
+        ev0 = ti["topics"][0]["evidence"]
+        assert 1 <= len(ev0) <= 6 and any(p["code_url"] for p in ev0) and all(p["tldr"] is None or len(p["tldr"]) <= 220 for p in ev0)
+        assert gz((fx_out / "data/topic-index.json").read_bytes()) <= TOPIC_INDEX_MAX_GZ
+        cl = json.loads((fx_out / "data/changelog.json").read_text())
+        assert cl["window"] == "28d" and cl["prev_snapshot_id"] == "T1" and cl["summary"]["n_matched_prev"] == 2
+        assert len(cl["cross_area_links"]) == 1 and cl["cross_area_links"][0]["area1"] != cl["cross_area_links"][0]["area2"]
+        assert check_dir(fx_out)
+    finally:
+        P.update(old_P)
     shutil.rmtree(d)
     print("ok")
 

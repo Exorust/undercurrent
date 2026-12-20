@@ -13,7 +13,7 @@ Test hooks: --fake-llm / RADAR_LLM_FAKE (a program that gets the prompt on stdin
 """
 import argparse, atexit, collections, json, logging, math, os, pathlib, re, secrets, signal, socket, subprocess
 import sys, tempfile, threading, time, urllib.parse
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import duckdb, numpy as np
 from . import harvest, paths
@@ -134,8 +134,30 @@ def ym_abs(s): y, m = map(int, str(s)[:7].split("-")); return y * 12 + m - 1
 def ym(i): a = S.m0 + int(i); return f"{a // 12}-{a % 12 + 1:02d}"
 
 
+def _as_date(v):
+    if v is None: return None
+    if isinstance(v, datetime): return v.date()
+    if isinstance(v, date): return v
+    return date.fromisoformat(str(v)[:10])
+
+
 def window(q):
-    """Window from query/body keys `from`, `to` (YYYY-MM); default the last 6 complete months."""
+    """Window from query/body keys `win`/`window` ('28d') or `from`, `to` (YYYY-MM); default the last 6 complete months."""
+    win_tag = q.get("win") or q.get("window")
+    if win_tag == "28d":
+        if getattr(S, "daily", None) is None:
+            raise bad("28d window is not available in this snapshot")
+        d = S.daily
+        return dict(
+            mode="28d", rf=None, rt=None, pf=None, pt=None,
+            r_from=d["r_from"], r_to=d["as_of"], p_from=d["p_from"], p_to=d["p_to"],
+            window_days=d["window_days"], vol=d["vol"],
+            obj={"win": "28d", "as_of_date": d["as_of"].isoformat(),
+                 "from": d["r_from"].isoformat(), "to": d["as_of"].isoformat(),
+                 "prior_from": d["p_from"].isoformat(), "prior_to": d["p_to"].isoformat(),
+                 "last_complete": ym(S.E), "window_days": d["window_days"], "n_months": None,
+                 "vol_recent": d["vr"], "vol_prior": d["vp"], "vol_ratio": d["vol"]},
+        )
     f, t = q.get("from"), q.get("to")
     if f is None and t is None: rf, rt, pf, pt = month_window(S.E, 6)
     else:
@@ -149,7 +171,7 @@ def window(q):
         try: rf, rt, pf, pt = month_window(rt, rt - rf + 1)
         except ValueError as e: raise bad(f"{e}; the longest window ending {t} is {(rt + 1) // 2} months")
     vr, vp = int(S.vol[rf:rt + 1].sum()), int(S.vol[pf:pt + 1].sum())
-    return dict(rf=rf, rt=rt, pf=pf, pt=pt, vol=vr / max(vp, 1),
+    return dict(mode="month", rf=rf, rt=rt, pf=pf, pt=pt, vol=vr / max(vp, 1),
                 obj={"from": ym(rf), "to": ym(rt), "prior_from": ym(pf), "prior_to": ym(pt), "last_complete": ym(S.E),
                      "n_months": rt - rf + 1, "vol_recent": vr, "vol_prior": vp, "vol_ratio": vr / max(vp, 1)})
 
@@ -260,12 +282,138 @@ def load():
                 and run_date=(select max(run_date) from signals where signal='S3' and run_tag='live')""").fetchall()]
     _, S.V = harvest.fetch_vecs(con, "select p.row, e.vec from point_index p join embeddings e using(id) order by p.row")
     if len(S.V) != n: die(f"{n - len(S.V)} points have no vector; rerun radar.map")
-    S.C = {}
+    S.C, S.anchor = {}, {}
     for lv in range(3):
         v = S.L[lv] >= 0
         M = sparse.csr_matrix((np.ones(v.sum(), np.float32), (S.L[lv][v], np.nonzero(v)[0])), shape=(S.k[lv], n))
         C = np.asarray(M @ S.V); S.C[lv] = C / np.maximum(np.linalg.norm(C, axis=1, keepdims=True), 1e-12)
+        best_sim = np.full(S.k[lv], -np.inf, np.float64)
+        best_row = np.full(S.k[lv], -1, np.int64)
+        for start in range(0, n, 16384):
+            end = min(start + 16384, n)
+            labs = S.L[lv][start:end]; ok = labs >= 0
+            if not ok.any(): continue
+            rows_ok = np.nonzero(ok)[0] + start; labs_ok = labs[ok]
+            vecs = S.V[rows_ok]
+            norms = np.maximum(np.linalg.norm(vecs, axis=1), 1e-12)
+            dots = np.einsum("ij,ij->i", vecs, S.C[lv][labs_ok]) / norms
+            for c_id in np.unique(labs_ok):
+                mask = labs_ok == c_id
+                d_c = dots[mask]; idx_max = int(np.argmax(d_c)); sim_val = float(d_c[idx_max])
+                if sim_val > best_sim[c_id]:
+                    best_sim[c_id] = sim_val; best_row[c_id] = int(rows_ok[mask][idx_max])
+        S.anchor[lv] = [str(S.ids[r]) if r >= 0 else None for r in best_row]
+    _load_daily(con, n)
     S.load_s = time.time() - t0
+
+
+def _load_daily(con, n):
+    """Load daily 28d tables (daily_meta, topic_days, bridge_days) with graceful fallback to papers.created."""
+    S.daily, S.as_of_date = None, None
+    S.recent56 = np.full(n, 255, np.uint8)
+    S.TD_rec, S.TD_pri, S.TD_has_bridges = None, None, False
+    if n == 0: return
+    def fill_recent56(as_of, span):
+        if "paper_day_age" in S.tables:
+            try:
+                got = con.execute("select row, days_ago from paper_day_age").fetchnumpy()
+                rs = np.asarray(got["row"], np.int64); ag = np.asarray(got["days_ago"], np.int64)
+                ok = (rs >= 0) & (rs < n) & (ag >= 0) & (ag <= 255)
+                S.recent56[rs[ok]] = ag[ok].astype(np.uint8)
+                return
+            except Exception:
+                pass
+        lo = as_of - timedelta(days=span - 1)
+        try:
+            got = con.execute("""
+                select pi.row, datediff('day', p.created, ?::date) ago
+                from point_index pi join papers p using(id)
+                where p.created is not null and p.created between ? and ?
+                  and (p.submitted is null or datediff('day', p.submitted, p.created) <= 60)
+            """, [as_of, lo, as_of]).fetchnumpy()
+            rs = np.asarray(got["row"], np.int64); ag = np.asarray(got["ago"], np.int64)
+            ok = (rs >= 0) & (rs < n) & (ag >= 0) & (ag < min(span, 56))
+            S.recent56[rs[ok]] = ag[ok].astype(np.uint8)
+        except Exception:
+            pass
+    if "daily_meta" in S.tables and "topic_days" in S.tables:
+        row = con.execute("select as_of_date, window_days, n_recent, n_prior, cs_vol from daily_meta limit 1").fetchone()
+        if row and row[0] is not None:
+            as_of = _as_date(row[0]); wd = int(row[1] or 28)
+            r_from = as_of - timedelta(days=wd - 1)
+            p_to = as_of - timedelta(days=wd)
+            p_from = as_of - timedelta(days=2 * wd - 1)
+            vr, vp = int(row[2] or 0), int(row[3] or 0)
+            vol = float(row[4]) if row[4] and float(row[4]) > 0 else (vr / max(vp, 1))
+            if vr > 0:
+                td_r = {lv: np.zeros(S.k[lv], np.int64) for lv in range(3)}
+                td_p = {lv: np.zeros(S.k[lv], np.int64) for lv in range(3)}
+                for lv, c, nr_, np_ in con.execute("""
+                    select level, cluster,
+                           coalesce(sum(n) filter (where day between ? and ?), 0),
+                           coalesce(sum(n) filter (where day between ? and ?), 0)
+                    from topic_days where cluster >= 0 and day between ? and ? group by 1, 2
+                """, [r_from, as_of, p_from, p_to, p_from, as_of]).fetchall():
+                    lv, c = int(lv), int(c)
+                    if 0 <= lv < 3 and 0 <= c < S.k[lv]:
+                        td_r[lv][c] = int(nr_); td_p[lv][c] = int(np_)
+                fill_recent56(as_of, 2 * wd)
+                S.as_of_date = as_of.isoformat()
+                S.TD_rec, S.TD_pri = td_r, td_p
+                S.TD_has_bridges = "bridge_days" in S.tables
+                S.daily = dict(as_of=as_of, window_days=wd, r_from=r_from, p_from=p_from, p_to=p_to, vr=vr, vp=vp, vol=vol)
+                return
+    # Fallback for older DuckDB snapshots without daily_meta / topic_days: derive directly from papers.created
+    try:
+        mx = con.execute("""
+            select max(p.created) from point_index pi join papers p using(id)
+            where p.created is not null and (p.submitted is null or datediff('day', p.submitted, p.created) <= 45)
+        """).fetchone()[0]
+    except Exception:
+        mx = None
+    if mx is None: return
+    as_of = _as_date(mx); wd = 28
+    r_from = as_of - timedelta(days=wd - 1)
+    p_to = as_of - timedelta(days=wd)
+    p_from = as_of - timedelta(days=2 * wd - 1)
+    fill_recent56(as_of, 2 * wd)
+    m_rec = S.recent56 < wd
+    m_pri = (S.recent56 >= wd) & (S.recent56 < 2 * wd)
+    vr, vp = int(m_rec.sum()), int(m_pri.sum())
+    if vr <= 0: return
+    td_r, td_p = {}, {}
+    for lv in range(3):
+        lr = S.L[lv][m_rec]; lp = S.L[lv][m_pri]
+        td_r[lv] = np.bincount(lr[lr >= 0], minlength=S.k[lv]).astype(np.int64)
+        td_p[lv] = np.bincount(lp[lp >= 0], minlength=S.k[lv]).astype(np.int64)
+    S.as_of_date = as_of.isoformat()
+    S.TD_rec, S.TD_pri = td_r, td_p
+    S.TD_has_bridges = False
+    S.daily = dict(as_of=as_of, window_days=wd, r_from=r_from, p_from=p_from, p_to=p_to, vr=vr, vp=vp, vol=vr / max(vp, 1))
+
+
+def area_of(lv, c):
+    """Level-2 area cluster id for (lv, c), or None if unmapped."""
+    if c is None or c < 0: return None
+    if lv == 2: return int(c)
+    if lv == 1:
+        p = S.parent.get((1, 2), {}).get(c)
+        return int(p[0]) if p is not None else None
+    p2 = S.parent.get((0, 2), {}).get(c)
+    if p2 is not None: return int(p2[0])
+    p1 = S.parent.get((0, 1), {}).get(c)
+    if p1 is not None:
+        p2 = S.parent.get((1, 2), {}).get(p1[0])
+        return int(p2[0]) if p2 is not None else None
+    return None
+
+
+def normalize_arxiv_id(raw):
+    s = str(raw or "").strip()
+    s = re.sub(r"^https?://arxiv\.org/(?:abs|pdf)/", "", s, flags=re.I)
+    s = re.sub(r"^arXiv:", "", s, flags=re.I)
+    s = re.sub(r"\.pdf$", "", s, flags=re.I)
+    return s.strip()
 
 
 def phrase_links(con, lv):
@@ -414,7 +562,7 @@ def h_meta(h, q, body, cur):
     m = S.meta
     fl = lambda k: float(m[k]) if m.get(k) not in (None, "", "null") else None
     return {"run_id": S.run_id, "n_points": S.n, "months": [ym(i) for i in range(S.E + 1)], "last_complete": ym(S.E),
-            "categories": S.cats, "levels": {str(lv): len([1 for (l, _) in S.tinfo if l == lv]) for lv in (2, 1, 0)},
+            "as_of_date": S.as_of_date, "categories": S.cats, "levels": {str(lv): len([1 for (l, _) in S.tinfo if l == lv]) for lv in (2, 1, 0)},
             "bridge_T": S.T, "onset_share": S.onset_share, "knn_recall14": fl("knn_recall14"), "knn_bridge_agree": fl("knn_bridge_agree"),
             "backtest_line": m.get("backtest_line", BACKTEST_LINE), "level0_links": S.level0, "stale_removed": S.stale, "started": S.started, "extra": S.extra}
 
@@ -423,8 +571,60 @@ def h_labels(h, q, body, cur):
     lv = qint(q, "level", 0, 3, 1)
     par = S.parent.get((lv, lv + 1), {}) if lv < 2 else {}
     return {"level": lv, "clusters": [{"c": c, "label": S.tinfo[(lv, c)][0], "n": S.tinfo[(lv, c)][1], "cx": S.tinfo[(lv, c)][2],
-                                       "cy": S.tinfo[(lv, c)][3], "parent": par.get(c, (None, None))[0], "parent_share": par.get(c, (None, None))[1]}
+                                       "cy": S.tinfo[(lv, c)][3], "parent": par.get(c, (None, None))[0], "parent_share": par.get(c, (None, None))[1],
+                                       "anchor_id": S.anchor[lv][c]}
                                       for c in range(S.k[lv]) if (lv, c) in S.tinfo]}
+
+
+def h_resolve(h, q, body, cur):
+    raw = normalize_arxiv_id(q.get("id"))
+    if not raw: raise bad("id is required")
+    aid = raw
+    r = S.id_to_row.get(aid)
+    if r is None and re.search(r"v\d+$", aid):
+        stripped = re.sub(r"v\d+$", "", aid)
+        if stripped in S.id_to_row:
+            aid = stripped; r = S.id_to_row[aid]
+    if r is None:
+        return {"id": aid, "found": False, "row": None, "l0": None, "l1": None, "l2": None,
+                "anchor_l0": None, "anchor_l1": None, "anchor_l2": None, "title": None}
+    l0, l1, l2 = int(S.L[0][r]), int(S.L[1][r]), int(S.L[2][r])
+    row_t = cur.execute("select title from papers where id = ?", [aid]).fetchone()
+    return {"id": aid, "found": True, "row": int(r), "l0": l0, "l1": l1, "l2": l2,
+            "anchor_l0": S.anchor[0][l0] if l0 >= 0 else None,
+            "anchor_l1": S.anchor[1][l1] if l1 >= 0 else None,
+            "anchor_l2": S.anchor[2][l2] if l2 >= 0 else None,
+            "title": row_t[0] if row_t else None}
+
+
+def h_recent56(h, q, body, cur):
+    h.send_bytes(200, S.recent56.tobytes(), "application/octet-stream",
+                 {"X-N": str(S.n), "X-As-Of": S.as_of_date or "", "Cache-Control": "no-cache"})
+
+
+def h_changelog(h, q, body, cur):
+    """Local summary of top rising topics and cross-area shifts (mirrors static data/changelog.json)."""
+    wk = "28d" if S.daily is not None else "6m"
+    wq = {"win": "28d"} if wk == "28d" else {}
+    T1 = h_topics(None, {"level": "1", **wq}, None, cur)
+    L1 = h_links(None, {"level": "1", "cross_area": "1", **wq}, None, cur)
+    rising = sorted(
+        [{"c": t["c"], "level": 1, "label": t["label"], "anchor_id": t.get("anchor_id"),
+          "recent": t["recent"], "prior": t["prior"], "growth": t["growth"], "is_new": t["is_new"]}
+         for t in T1["topics"]],
+        key=lambda x: (not x["is_new"], -(x["growth"] if x["growth"] is not None else -1e9), -x["recent"])
+    )[:10]
+    cross = [
+        {"c1": b["c1"], "c2": b["c2"], "level": 1, "label1": S.lab[1][b["c1"]], "label2": S.lab[1][b["c2"]],
+         "anchor1": S.anchor[1][b["c1"]], "anchor2": S.anchor[1][b["c2"]],
+         "area1": b["area1"], "area2": b["area2"],
+         "area1_label": S.lab[2][b["area1"]] if b["area1"] is not None and b["area1"] < len(S.lab[2]) else None,
+         "area2_label": S.lab[2][b["area2"]] if b["area2"] is not None and b["area2"] < len(S.lab[2]) else None,
+         "n_bridge": b["n_bridge"], "n_bridge_prior": b["n_bridge_prior"], "growth": b["growth"], "status": b["status"]}
+        for b in L1["bridge_links"][:10]
+    ]
+    return {"snapshot_id": S.run_id, "as_of_date": S.as_of_date, "window": wk,
+            "rising": rising, "accelerating": rising, "cross_area_shifts": cross, "cross_area_links": cross}
 
 
 def h_paper(h, q, body, cur):
@@ -440,6 +640,7 @@ def sigwin(w):
     """topic_signals window for a request window, or None. Cached signals exist only for the standard windows: the
     latest 3, 6 or 12 complete months ending at the last complete month. Any other period or length gets None
     (null signals; the inspector hides the lines) rather than numbers from a different window."""
+    if w.get("mode") == "28d": return None
     n = w["obj"]["n_months"]
     return n if n in SIG_WINS and w["rt"] == S.E and w["rf"] == S.E - n + 1 else None
 
@@ -452,15 +653,22 @@ def topic_sigs(lv, c, w):
 
 def h_topic(h, q, body, cur):
     lv, w = qint(q, "level", 0, 3, 1), window(q); c = qint(q, "c", 0, S.k[lv])
-    r, p = S.TM[lv][c, w["rf"]:w["rt"] + 1].sum(), S.TM[lv][c, w["pf"]:w["pt"] + 1].sum()
-    return {"window": w["obj"], "level": lv, "c": c, "label": S.lab[lv][c], "n_total": S.tinfo.get((lv, c), (0, 0))[1], **gstats(r, p, w),
-            **topic_sigs(lv, c, w)}
+    if w.get("mode") == "28d":
+        r, p = S.TD_rec[lv][c], S.TD_pri[lv][c]
+    else:
+        r, p = S.TM[lv][c, w["rf"]:w["rt"] + 1].sum(), S.TM[lv][c, w["pf"]:w["pt"] + 1].sum()
+    return {"window": w["obj"], "level": lv, "c": c, "label": S.lab[lv][c], "anchor_id": S.anchor[lv][c],
+            "n_total": S.tinfo.get((lv, c), (0, 0))[1], **gstats(r, p, w), **topic_sigs(lv, c, w)}
 
 
 def h_topics(h, q, body, cur):
     lv, w = qint(q, "level", 0, 3, 1), window(q)
-    rf, rt, pf, pt = w["rf"], w["rt"], w["pf"], w["pt"]
-    rec = lambda lv_: (S.TM[lv_][:, rf:rt + 1].sum(1), S.TM[lv_][:, pf:pt + 1].sum(1))
+    is_28d = w.get("mode") == "28d"
+    if is_28d:
+        rec = lambda lv_: (S.TD_rec[lv_], S.TD_pri[lv_])
+    else:
+        rf, rt, pf, pt = w["rf"], w["rt"], w["pf"], w["pt"]
+        rec = lambda lv_: (S.TM[lv_][:, rf:rt + 1].sum(1), S.TM[lv_][:, pf:pt + 1].sum(1))
     arriving = collections.defaultdict(list)
     if lv > 0:
         r0, p0 = rec(0); par = S.parent.get((0, lv), {})
@@ -469,17 +677,17 @@ def h_topics(h, q, body, cur):
             # ponytail: chain immediate parents; parent_share stays the fine cluster's level-1 share.
             par = {c: (upper[p][0], share) for c, (p, share) in S.parent.get((0, 1), {}).items() if p in upper}
         # ponytail: both shares use level-0 topic_months up to rt (no future leakage in historical windows, no partial months).
-        total = S.TM[0][:, :rt + 1].sum(1)
+        total = np.maximum(S.TM[0].sum(1), r0) if is_28d else S.TM[0][:, :rt + 1].sum(1)
         corpus_share = float(r0.sum()) / max(int(total.sum()), 1)
         for c in range(S.k[0]):
             share = float(r0[c]) / max(int(total[c]), 1)
             if r0[c] >= 30 and share >= 1.6 * corpus_share and c in par:
-                arriving[par[c][0]].append({"c": c, "label": S.lab[0][c], **gstats(r0[c], p0[c], w),
+                arriving[par[c][0]].append({"c": c, "label": S.lab[0][c], "anchor_id": S.anchor[0][c], **gstats(r0[c], p0[c], w),
                     "onset": ym(S.onset0[c]) if S.onset0[c] >= 0 else None, "parent_share": par[c][1],
                     "window_share": share, "corpus_share": corpus_share})
     r, p = rec(lv); win = sigwin(w)
     return {"window": w["obj"], "level": lv, "topics": [
-        {"c": c, "label": S.lab[lv][c], "n_total": S.tinfo.get((lv, c), (0, 0))[1], **gstats(r[c], p[c], w),
+        {"c": c, "label": S.lab[lv][c], "anchor_id": S.anchor[lv][c], "n_total": S.tinfo.get((lv, c), (0, 0))[1], **gstats(r[c], p[c], w),
          **{k: ((S.sig.get((lv, c, win)) if win else None) or {}).get(k) for k in ("venue_share", "code_share", "cit_median_pct")},
          "arriving": sorted(arriving.get(c, []), key=lambda a: a["window_share"], reverse=True)} for c in range(S.k[lv])]}
 
@@ -487,13 +695,27 @@ def h_topics(h, q, body, cur):
 def h_phrases(h, q, body, cur):
     from .links import phrase_eff
     lv, w = qint(q, "level", 0, 3, 1), window(q)
-    counts = cur.execute("""with rising as (
-        select distinct key as phrase from signals where signal = 'S3' and run_tag = 'live'
-        and run_date = (select max(run_date) from signals where run_tag = 'live'))
-        select r.phrase, count(pp.row), count(*) filter (where pi.month between ? and ?),
-               count(*) filter (where pi.month between ? and ?)
-        from rising r left join phrase_papers pp using(phrase) left join point_index pi using(row)
-        group by r.phrase order by r.phrase""", [w["rf"], w["rt"], w["pf"], w["pt"]]).fetchall()
+    if w.get("mode") == "28d":
+        wd = w["window_days"]
+        by_ph = {ph: [0, 0, 0] for ph in S.rising}
+        if S.rising:
+            for ph, row in cur.execute("""select pp.phrase, pp.row from phrase_papers pp
+                    where pp.phrase in (select unnest(?::varchar[]))""", [S.rising]).fetchall():
+                st = by_ph.get(ph)
+                if st is None or row is None or row < 0 or row >= S.n: continue
+                st[0] += 1
+                d = int(S.recent56[row])
+                if d < wd: st[1] += 1
+                elif d < 2 * wd: st[2] += 1
+        counts = [(ph, st[0], st[1], st[2]) for ph, st in sorted(by_ph.items())]
+    else:
+        counts = cur.execute("""with rising as (
+            select distinct key as phrase from signals where signal = 'S3' and run_tag = 'live'
+            and run_date = (select max(run_date) from signals where run_tag = 'live'))
+            select r.phrase, count(pp.row), count(*) filter (where pi.month between ? and ?),
+                   count(*) filter (where pi.month between ? and ?)
+            from rising r left join phrase_papers pp using(phrase) left join point_index pi using(row)
+            group by r.phrase order by r.phrase""", [w["rf"], w["rt"], w["pf"], w["pt"]]).fetchall()
     topics = collections.defaultdict(list)
     for ph, c, sh, label in cur.execute("""select p.phrase, p.cluster, p.share, t.label from phrase_topics p
             left join topics t on t.level = p.level and t.cluster = p.cluster
@@ -523,30 +745,70 @@ def cite_pairs(cur, lv, rf, rt):
     return out
 
 
+def _daily_bridge_rows(lv, wd):
+    """Fallback daily bridge counts from S.recent56 + S.K when bridge_days table is absent."""
+    from .links import bridge_pairs
+    idx = np.nonzero(S.recent56 < 2 * wd)[0]
+    if not len(idx): return []
+    br, c1, c2, _, _ = bridge_pairs(S.L[lv], S.K[idx], S.T, own=S.L[lv][idx])
+    if not br.any(): return []
+    counts = collections.defaultdict(lambda: [0, 0])
+    is_rec = S.recent56[idx] < wd
+    for a, b, rec in zip(c1[br].tolist(), c2[br].tolist(), is_rec[br].tolist()):
+        counts[(a, b)][0 if rec else 1] += 1
+    return [(a, b, v[0], v[1]) for (a, b), v in counts.items()]
+
+
 def h_links(h, q, body, cur):
     lv, w = link_level(q), window(q)
-    rf, rt, pf, pt = w["rf"], w["rt"], w["pf"], w["pt"]
-    nr, np_ = S.TM[lv][:, rf:rt + 1].sum(1), S.TM[lv][:, pf:pt + 1].sum(1)
-    rows = cur.execute("""select c1, c2, coalesce(sum(n_bridge) filter (where month between ? and ?), 0),
-                                 coalesce(sum(n_bridge) filter (where month between ? and ?), 0)
-                          from topic_links where level = ? and month between ? and ? group by 1, 2""", [rf, rt, pf, pt, lv, pf, rt]).fetchall()
-    cl = cite_pairs(cur, lv, rf, rt)
+    cross_area = str(q.get("cross_area") or "").lower() in ("1", "true", "yes")
+    if w.get("mode") == "28d":
+        nr, np_ = S.TD_rec[lv], S.TD_pri[lv]
+        if S.TD_has_bridges:
+            rows = cur.execute("""select c1, c2,
+                                         coalesce(sum(n_bridge) filter (where day between ? and ?), 0),
+                                         coalesce(sum(n_bridge) filter (where day between ? and ?), 0)
+                                  from bridge_days where level = ? and day between ? and ? group by 1, 2""",
+                               [w["r_from"], w["r_to"], w["p_from"], w["p_to"], lv, w["p_from"], w["r_to"]]).fetchall()
+        else:
+            rows = _daily_bridge_rows(lv, w["window_days"])
+        cl = {}
+    else:
+        rf, rt, pf, pt = w["rf"], w["rt"], w["pf"], w["pt"]
+        nr, np_ = S.TM[lv][:, rf:rt + 1].sum(1), S.TM[lv][:, pf:pt + 1].sum(1)
+        rows = cur.execute("""select c1, c2, coalesce(sum(n_bridge) filter (where month between ? and ?), 0),
+                                     coalesce(sum(n_bridge) filter (where month between ? and ?), 0)
+                              from topic_links where level = ? and month between ? and ? group by 1, 2""", [rf, rt, pf, pt, lv, pf, rt]).fetchall()
+        cl = cite_pairs(cur, lv, rf, rt)
     out = []
     for c1, c2, br, bp in rows:
         if br == 0: continue
+        a1, a2 = area_of(lv, int(c1)), area_of(lv, int(c2))
+        if cross_area and lv < 2 and (a1 is None or a2 is None or a1 == a2): continue
         n1, n2, n1p, n2p = (int(x) for x in (nr[c1], nr[c2], np_[c1], np_[c2]))
         st = link_status(br, bp); sp = (bp + 1) / (n1p + n2p + 1)
-        out.append({"c1": c1, "c2": c2, "n_bridge": int(br), "n_bridge_prior": int(bp), "n1": n1, "n2": n2, "n1_prior": n1p, "n2_prior": n2p,
+        out.append({"c1": int(c1), "c2": int(c2), "area1": a1, "area2": a2, "n_bridge": int(br), "n_bridge_prior": int(bp),
+                    "n1": n1, "n2": n2, "n1_prior": n1p, "n2_prior": n2p,
                     "strength": br / math.sqrt(n1 * n2) if n1 and n2 else None, "share_now": br / (n1 + n2) if n1 + n2 else None,
-                    "share_prior": None if st == "new" else sp, "growth": (br / (n1 + n2)) / sp if st == "ratio" else None, "status": st, "n_cites": cl.get((c1, c2), (0, 0, 0))[0]})
+                    "share_prior": None if st == "new" else sp, "growth": (br / (n1 + n2)) / sp if st == "ratio" else None,
+                    "status": st, "n_cites": cl.get((c1, c2), (0, 0, 0))[0]})
     seen = {(x["c1"], x["c2"]) for x in out}
-    cite_links = sorted(({"c1": a, "c2": b, "n_cites": v[0], "n_1to2": v[1], "n_2to1": v[2]} for (a, b), v in cl.items()
-                         if v[0] >= 10 and (a, b) not in seen), key=lambda x: (-x["n_cites"], x["c1"], x["c2"]))[:200]
+    cite_links = sorted((
+        {"c1": a, "c2": b, "area1": area_of(lv, a), "area2": area_of(lv, b), "n_cites": v[0], "n_1to2": v[1], "n_2to1": v[2]}
+        for (a, b), v in cl.items()
+        if v[0] >= 10 and (a, b) not in seen
+        and not (cross_area and lv < 2 and (area_of(lv, a) is None or area_of(lv, b) is None or area_of(lv, a) == area_of(lv, b)))
+    ), key=lambda x: (-x["n_cites"], x["c1"], x["c2"]))[:200]
     order = {"new": 0, "ratio": 1, "low": 2}
     out.sort(key=lambda x: (order[x["status"]], -(x["growth"] if x["status"] == "ratio" else x["n_bridge"])))
+    phrase_links_out = [
+        {"c1": a, "c2": b, "area1": area_of(lv, a), "area2": area_of(lv, b), "phrases": v}
+        for (a, b), v in sorted(S.plinks[lv].items())
+        if not (cross_area and lv < 2 and (area_of(lv, a) is None or area_of(lv, b) is None or area_of(lv, a) == area_of(lv, b)))
+    ]
     return {"window": w["obj"], "level": lv, "rule": {"k": 14, "T": S.T, "strength": "B/sqrt(n1*n2)", "share": "B/(n1+n2)"},
             "bridge_links": out, "cite_links": cite_links, "phrase_window": "whole corpus",
-            "phrase_links": [{"c1": a, "c2": b, "phrases": v} for (a, b), v in sorted(S.plinks[lv].items())]}
+            "phrase_links": phrase_links_out}
 
 
 def h_link(h, q, body, cur):
@@ -554,19 +816,30 @@ def h_link(h, q, body, cur):
     c1, c2 = qint(q, "c1", 0, S.k[lv]), qint(q, "c2", 0, S.k[lv])
     if c1 == c2: raise bad("c1 and c2 must differ")
     c1, c2 = min(c1, c2), max(c1, c2)
-    b = cur.execute("select row, k1, k2 from bridges where level = ? and c1 = ? and c2 = ? and month between ? and ?",
-                    [lv, c1, c2, w["rf"], w["rt"]]).fetchall()
+    if w.get("mode") == "28d":
+        from .links import bridge_pairs
+        idx = np.nonzero(S.recent56 < w["window_days"])[0]
+        if len(idx):
+            br, bc1, bc2, k1, k2 = bridge_pairs(S.L[lv], S.K[idx], S.T, own=S.L[lv][idx])
+            hit = br & (bc1 == c1) & (bc2 == c2)
+            b = [(int(idx[i]), int(k1[i]), int(k2[i])) for i in np.nonzero(hit)[0]]
+        else:
+            b = []
+    else:
+        b = cur.execute("select row, k1, k2 from bridges where level = ? and c1 = ? and c2 = ? and month between ? and ?",
+                        [lv, c1, c2, w["rf"], w["rt"]]).fetchall()
     kk = {r: (k1, k2) for r, k1, k2 in b}
     top = by_cites(np.array(sorted(kk), np.int64), 30)
     cites = {"n_cites": 0, "n_1to2": 0, "n_2to1": 0, "top": []}
-    if "topic_citelinks" in S.tables:
+    if w.get("mode") != "28d" and "topic_citelinks" in S.tables:
         t = cite_pairs(cur, lv, w["rf"], w["rt"]).get((c1, c2), (0, 0, 0))
         cites.update(n_cites=int(t[0]), n_1to2=int(t[1]), n_2to1=int(t[2]))
     if "citelink_evidence" in S.tables:
         ev = cur.execute("select cited_row, sum(n) from citelink_evidence where level = ? and ((c1 = ? and c2 = ?) or (c1 = ? and c2 = ?)) and cited_row >= 0 and cited_row < ? "
                          "group by cited_row order by sum(n) desc, cited_row limit 30", [lv, c1, c2, c2, c1, S.n]).fetchall()
         cites["top"] = [{**p, "n": int(n)} for p, (_, n) in zip(papers(cur, [r for r, _ in ev]), ev)]
-    return {"window": w["obj"], "level": lv, "c1": c1, "c2": c2, "n_bridge": len(b), "cites": cites,
+    return {"window": w["obj"], "level": lv, "c1": c1, "c2": c2, "area1": area_of(lv, c1), "area2": area_of(lv, c2),
+            "n_bridge": len(b), "cites": cites,
             "bridges": [{**p, "k1": kk[p["row"]][0], "k2": kk[p["row"]][1]} for p in papers(cur, top)],
             "phrases": S.plinks[lv].get((c1, c2), [])}
 
@@ -632,7 +905,11 @@ def stats(cur, rows, w):
     n = len(rows)
     if not n: raise E(422, "empty_selection", "no embedded papers left in this selection")
     mon = np.bincount(S.month[rows], minlength=S.nm)
-    g = gstats(mon[w["rf"]:w["rt"] + 1].sum(), mon[w["pf"]:w["pt"] + 1].sum(), w)
+    if w.get("mode") == "28d":
+        d = S.recent56[rows]; wd = w["window_days"]
+        g = gstats((d < wd).sum(), ((d >= wd) & (d < 2 * wd)).sum(), w)
+    else:
+        g = gstats(mon[w["rf"]:w["rt"] + 1].sum(), mon[w["pf"]:w["pt"] + 1].sum(), w)
     if n < 20: g["growth"] = None          # ponytail: same minimum as the lasso (F25); counts still shown
     top, new = by_cites(rows, 10), newest(rows, 10)
     ps = {p["row"]: p for p in papers(cur, np.concatenate([top, new]))}
@@ -881,6 +1158,7 @@ def h_rows(h, q, body, cur):
 
 
 ROUTES = {("GET", "/"): h_index, ("GET", "/points.bin"): h_points, ("GET", "/meta"): h_meta, ("GET", "/labels"): h_labels,
+          ("GET", "/resolve"): h_resolve, ("GET", "/recent56.bin"): h_recent56, ("GET", "/changelog"): h_changelog,
           ("GET", "/phrases"): h_phrases, ("GET", "/paper"): h_paper, ("GET", "/topics"): h_topics, ("GET", "/links"): h_links, ("GET", "/link"): h_link,
           ("POST", "/select"): h_select, ("GET", "/distance"): h_distance, ("GET", "/colour/dist"): h_colour_dist,
           ("GET", "/selections"): h_selections_get, ("POST", "/selections"): h_selections_post,
@@ -1094,8 +1372,9 @@ def selftest():
     def ok(cond, what): assert cond, what; print("ok", what)
     st, m = req("/meta"); ok(st == 200 and "999999" in (m["stale_removed"] or "") and P["pid"].read_text().strip() == str(os.getpid()), "stale serve.pid removed and replaced")
     ok(m["levels"] == {"2": 1, "1": 2, "0": 3} and m["last_complete"] == "2026-10" and len(m["months"]) == 36, "/meta levels and months")
-    assert set(m) == {"run_id", "n_points", "months", "last_complete", "categories", "levels", "bridge_T", "onset_share",
+    assert set(m) == {"run_id", "n_points", "months", "last_complete", "as_of_date", "categories", "levels", "bridge_T", "onset_share",
                       "knn_recall14", "knn_bridge_agree", "backtest_line", "level0_links", "stale_removed", "started", "extra"}
+    assert m["as_of_date"] is None and req("/topics?win=28d")[0] == 400
     assert datetime.fromisoformat(m["started"])
     ok(req("/meta", host="evil.example")[0] == 403, "Host guard")
     ok(req("/select", {"rows": [1, 2]}, origin=None)[0] == 403 and req("/select", {"rows": [1]}, origin="http://attacker.test")[0] == 403, "Origin guard")
@@ -1322,6 +1601,49 @@ def selftest():
     with CACHE_LOCK: CACHE.clear()
     st, restored = req("/select", {"sel_id": late_sel["sel_id"]})
     ok(st == 200 and restored["rows"] == [90] and restored["missing"] == 0, "P0.1 saved selection restores out-of-order id via id_to_row")
+    # Phase 2 contracts: anchor_id, /resolve, cross_area=1, daily 28d (fallback & daily_meta/topic_days/bridge_days)
+    tp_check = req("/topics?level=1")[1]["topics"]
+    ok(all(x.get("anchor_id") in S.id_to_row for x in tp_check), "medoid anchor_id present on /topics")
+    st, res_ok = req(f"/resolve?id={urllib.parse.quote(str(S.ids[0]))}")
+    ok(st == 200 and res_ok["found"] is True and res_ok["row"] == 0 and res_ok["anchor_l1"] in S.id_to_row and res_ok["title"], "/resolve finds mapped paper")
+    st, res_miss = req("/resolve?id=9999.99999")
+    ok(st == 200 and res_miss["found"] is False and res_miss["row"] is None, "/resolve returns found=False for missing id")
+    ok(req("/resolve")[0] == 400, "/resolve requires id")
+    # cross_area=1 on /links
+    S.con.close()
+    c = duckdb.connect(str(P["db"]))
+    c.execute("update topic_parent set parent = 1 where level = 1 and cluster = 1")
+    c.execute("update topic_parent set parent = 1 where level = 0 and cluster = 2")
+    c.execute("insert into topics values (2, 1, 'theory', 30, 1, 1)")
+    # Populate papers.created for 28d fallback first (without daily_meta)
+    c.execute("update papers set created = date '2026-11-05' - cast(row % 40 as int) from point_index where papers.id = point_index.id and point_index.month >= 34")
+    c.execute("update papers set created = date '2026-11-05' where id = (select id from point_index where month = 35 order by row desc limit 1)")
+    c.close(); load()
+    st, m_fb = req("/meta"); ok(st == 200 and m_fb["as_of_date"] == "2026-11-05", "28d fallback derives as_of_date from papers.created")
+    st, t28_fb = req("/topics?level=1&win=28d")
+    ok(st == 200 and t28_fb["window"]["win"] == "28d" and t28_fb["window"]["as_of_date"] == "2026-11-05", "28d fallback /topics works")
+    st, l_all = req("/links?level=0")
+    ok(st == 200 and all("area1" in x and "area2" in x for x in l_all["bridge_links"]), "/links includes area1/area2")
+    st, l_xa = req("/links?level=0&cross_area=1")
+    ok(st == 200 and all(x["area1"] != x["area2"] for x in l_xa["bridge_links"] + l_xa["cite_links"]), "/links cross_area=1 filters same-area links")
+    st, hd_r56, r56 = raw("/recent56.bin")
+    ok(st == 200 and len(r56) == S.n and hd_r56["X-As-Of"] == "2026-11-05", "/recent56.bin served")
+    # Now add explicit daily_meta, topic_days, bridge_days tables
+    S.con.close()
+    c = duckdb.connect(str(P["db"]))
+    c.execute("create table daily_meta (as_of_date date, window_days int, n_recent int, n_prior int, cs_vol double)")
+    c.execute("insert into daily_meta values ('2026-11-05', 28, 50, 40, 1.25)")
+    c.execute("create table topic_days (level tinyint, cluster int, day date, n int)")
+    c.execute("insert into topic_days values (1, 0, '2026-11-01', 22), (1, 0, '2026-10-01', 10), (1, 1, '2026-11-02', 15)")
+    c.execute("create table bridge_days (level tinyint, c1 int, c2 int, day date, n_bridge int)")
+    c.execute("insert into bridge_days values (1, 0, 1, '2026-11-01', 12), (1, 0, 1, '2026-10-01', 4)")
+    c.close(); load()
+    st, t28 = req("/topics?level=1&win=28d")
+    ok(st == 200 and t28["topics"][0]["recent"] == 22 and t28["topics"][0]["prior"] == 10 and abs(t28["window"]["vol_ratio"] - 1.25) < 1e-9,
+       "daily_meta + topic_days drives 28d /topics")
+    st, l28 = req("/links?level=1&win=28d&cross_area=1")
+    ok(st == 200 and len(l28["bridge_links"]) == 1 and l28["bridge_links"][0]["n_bridge"] == 12 and l28["bridge_links"][0]["area1"] != l28["bridge_links"][0]["area2"],
+       "bridge_days drives 28d /links with cross_area=1")
     srv.shutdown(); srv.server_close(); S.wb.close(); S.con.close()
     import shutil; shutil.rmtree(tmp, ignore_errors=True)
     print(f"ok ({time.time() - t0:.1f} s)")

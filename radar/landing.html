@@ -120,6 +120,14 @@ nav.top .btn .short { display: none; }
 .new { display: inline-block; font: 600 11px/1 var(--sans); letter-spacing: .04em; text-transform: uppercase; padding: 4px 7px; border-radius: 999px; color: var(--accent); background: var(--accent-tint); }
 .foot-note { margin-top: 20px; font: 400 12px/1.6 var(--sans); color: var(--graphite); }
 .empty { color: var(--graphite); font: 400 13px/1.4 var(--sans); padding: 12px 0; }
+.shifts { margin-top: 16px; padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.shifts[hidden] { display: none; }
+.shifts-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--accent-tint); color: var(--accent); font: 600 12px/1.2 var(--sans); white-space: nowrap; }
+.shifts-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #c4501b; flex: none; }
+.shifts-items { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1; min-width: 0; }
+.shift-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); font: 400 13px/1.3 var(--sans); color: var(--ink); text-decoration: none; max-width: 100%; }
+.shift-chip:hover, .shift-chip:focus-visible { background: var(--hover); color: var(--accent); }
+.shift-chip .sd { color: #a44017; font-variant-numeric: tabular-nums; font-weight: 500; white-space: nowrap; }
 
 /* map preview */
 .frame { display: block; margin-top: 48px; overflow: hidden; border-radius: 16px; box-shadow: 0 8px 40px rgba(0,0,0,.08); }
@@ -285,6 +293,10 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
         <div class="th"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg><span class="label" id="h-links">New links</span><span class="win">6 months</span></div>
         <ol id="l-links"><li class="empty">Loading…</li></ol>
       </div>
+    </div>
+    <div id="shiftsBlock" class="tile shifts fade" hidden>
+      <span class="shifts-badge" id="shiftsLabel">Latest shifts</span>
+      <div class="shifts-items" id="shiftsItems"></div>
     </div>
     <div class="foot-note" id="winnote">Window: the last 6 complete months against the 6 before, corrected for CS growth.</div>
   </div>
@@ -454,12 +466,52 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
       return '<li><a href="map/?link=' + LEVEL + '-' + b.c1 + '-' + b.c2 + '&win=' + win + '"><span class="t">' + esc(b.name1) + ' ↔ ' + esc(b.name2) + '</span>' + f +
         '<span class="s">' + fmt(b.n_bridge_prior) + (b.n_bridge_prior === 1 ? ' bridge paper' : ' bridge papers') + ' in the 6 months before</span><span class="arrow" aria-hidden="true">→</span></a></li>';
     }));
-    document.getElementById('winnote').textContent = 'Window: ' + ym(w.from) + ' to ' + ym(w.to) + ' against the 6 months before, corrected for CS growth (×' + w.vol_ratio.toFixed(2) + '). Switch to 3 or 12 months on the map.';
+    document.getElementById('winnote').textContent = 'Window: ' + ym(w.from) + ' to ' + ym(w.to) + ' against the 6 months before, corrected for CS growth (×' + w.vol_ratio.toFixed(2) + '). ' + (m.windows && m.windows['28d'] ? 'Switch to 28 days, 3 or 12 months on the map.' : 'Switch to 3 or 12 months on the map.');
   }).catch(function (e) {
     console.warn('undercurrent: could not read the data files', e);
     document.getElementById('pill').textContent = 'Updated weekly from arXiv';
     ['l-grow', 'l-arr', 'l-links'].forEach(function (id) { list(id, ['<li class="empty">Could not load the data. <a href="map/">Open the map</a>.</li>']); });
   });
+
+  // Optional changelog highlight block when data/changelog.json exists on newer snapshots
+  get('changelog.json').then(function (ch) {
+    if (!ch || typeof ch !== 'object') return;
+    var rising = Array.isArray(ch.rising) ? ch.rising : [];
+    var cross = Array.isArray(ch.cross_area_shifts) ? ch.cross_area_shifts : [];
+    if (!rising.length && !cross.length) return;
+    var chips = [];
+    rising.slice(0, 3).forEach(function (t) {
+      var lv = t.level != null ? t.level : 1;
+      var href = t.anchor_id ? 'map/?topic_anchor=' + encodeURIComponent(t.anchor_id) + '&level=' + lv + '&win=28d'
+        : t.c != null ? 'map/?topic=' + lv + '-' + t.c + '&win=6' : 'map/';
+      var delta = t.delta_growth != null ? (t.delta_growth >= 0 ? '+' : '') + Number(t.delta_growth).toFixed(2) + '×'
+        : t.growth != null ? '×' + Number(t.growth).toFixed(2)
+        : t.delta_recent != null ? '+' + fmt(t.delta_recent)
+        : t.recent != null ? fmt(t.recent) + ' papers' : '';
+      var title = t.label || ('Topic ' + t.c);
+      chips.push('<a class="shift-chip" href="' + href + '"><span>' + esc(title) + '</span>' + (delta ? '<span class="sd">' + esc(delta) + '</span>' : '') + '</a>');
+    });
+    cross.slice(0, 2).forEach(function (b) {
+      var lv = b.level != null ? b.level : 1;
+      var a1 = b.anchor1 || b.anchor_id1, a2 = b.anchor2 || b.anchor_id2;
+      var href = a1 && a2 ? 'map/?link_anchors=' + encodeURIComponent(a1) + ',' + encodeURIComponent(a2) + '&level=' + lv + '&win=28d'
+        : (b.c1 != null && b.c2 != null) ? 'map/?link=' + lv + '-' + Math.min(b.c1, b.c2) + '-' + Math.max(b.c1, b.c2) + '&win=6' : 'map/?view=connect';
+      var n1 = b.label1 || b.name1 || ('Topic ' + b.c1), n2 = b.label2 || b.name2 || ('Topic ' + b.c2);
+      var delta = b.status === 'new' ? 'new link'
+        : b.delta_bridge != null ? '+' + fmt(b.delta_bridge) + ' bridges'
+        : b.growth != null ? '×' + Number(b.growth).toFixed(2)
+        : b.n_bridge != null ? fmt(b.n_bridge) + ' bridges' : '';
+      chips.push('<a class="shift-chip" href="' + href + '"><span>' + esc(n1) + ' ↔ ' + esc(n2) + '</span>' + (delta ? '<span class="sd">' + esc(delta) + '</span>' : '') + '</a>');
+    });
+    if (!chips.length) return;
+    var lbl = document.getElementById('shiftsLabel');
+    var since = ch.since || ch.prev_date || ch.prev_as_of;
+    if (lbl && since && since.length >= 10) lbl.textContent = 'Latest shifts since ' + day(since);
+    document.getElementById('shiftsItems').innerHTML = chips.join('');
+    var blk = document.getElementById('shiftsBlock');
+    blk.hidden = false;
+    blk.classList.add('in');
+  }).catch(function () {});
 
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, {rootMargin: '0px 0px -40px 0px'});

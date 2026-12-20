@@ -469,7 +469,7 @@ tr.hl{background:var(--color-selected)}
   #caption{display:none}
   #tabs{height:var(--sheet-h,60%);grid-template-rows:46px minmax(0,1fr)}
   input,select,input[type=text],input[type=search],#searchBox input#q{font-size:max(16px,1rem)!important}
-  #titleControls button:is(.tb,#q1,#q2,#infoBtn,#menuBtn),#winSum,#sheetHead button,#tabbar button,#drawerClose,#viewBtn,#zoomBtns button,#composer button.chipbtn,#modeRow label{min-height:44px;min-width:44px}
+  #titleControls button:is(.tb,#q1,#q2,#infoBtn,#menuBtn),#winSum,#sheetHead button,#tabbar button,#drawerClose,#viewBtn,#zoomBtns button,#composer button.chipbtn,#lkCrossBtn,#inspCrossBtn,#modeRow label{min-height:44px;min-width:44px}
   #titleControls :is(#infoBtn,#menuBtn),#zoomBtns button{width:44px;height:44px}
   #viewBtn{height:44px}
   #sheetHead #tabbar{height:44px}
@@ -789,6 +789,7 @@ button.fchip:hover:not(:disabled),button.fsel:hover:not(:disabled){background:va
     <details id="winDD" class="dd">
       <summary role="button" aria-haspopup="menu"><span id="winSum">last 6 months ▾</span></summary>
       <div role="menu" style="left:0;right:auto">
+        <button role="menuitemradio" data-act="win" data-n="28d" id="win28Btn" hidden>last 28 days</button>
         <button role="menuitemradio" data-act="win" data-n="3">last 3 months</button>
         <button role="menuitemradio" data-act="win" data-n="6">last 6 months</button>
         <button role="menuitemradio" data-act="win" data-n="12">last 12 months</button>
@@ -904,7 +905,7 @@ button.fchip:hover:not(:disabled),button.fsel:hover:not(:disabled){background:va
       <button id="sheetClose" class="ib nu" data-act="sheetClose" aria-label="Close table" title="Close (Esc)"><i data-i="x"></i></button>
     </div>
     <div id="tabbody" role="tabpanel"><div class="prog" id="tabProg"></div>
-      <div id="pTopics"></div><div id="pLinks" hidden><div style="padding:4px 10px"><input type="search" id="lkFilter" placeholder="filter by topic" aria-label="Filter links by topic" style="width:220px"></div><div id="lkTable"></div></div>
+      <div id="pTopics"></div><div id="pLinks" hidden><div style="padding:4px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><input type="search" id="lkFilter" placeholder="filter by topic" aria-label="Filter links by topic" style="width:220px"><button type="button" class="chipbtn nu" id="lkCrossBtn" data-act="crossAreaToggle" aria-pressed="false" title="Show only links between topics in different areas">Cross-area only</button></div><div id="lkTable"></div></div>
       <div id="pPhrases" hidden><div class="tabhead" id="btLine"></div><div style="padding:4px 10px"><input type="search" id="phFilter" placeholder="filter phrases" aria-label="Filter phrases" style="width:220px"></div><div id="phTable"></div></div>
       <div id="pIdeas" hidden></div>
     </div>
@@ -1014,8 +1015,15 @@ const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const rgb2hex = c => '#' + c.slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join('');
 const stepOf = g => { let s = 0; while (s < 6 && g >= CUTS[s]) s++; return s; };
 const params = new URLSearchParams(location.search);
-// deep links from the front page: ?topic=<level>-<c> or ?link=<level>-<c1>-<c2>; format checked here, existence checked once data is ready
+const normArxivId = raw => String(raw || '').trim().replace(/^arXiv:/i, '').replace(/v\d+$/i, '');
+const idMapPrefix = id => /^\d{4}/.test(id) ? id.slice(0, 4) : 'other';
+// deep links from the front page and stable share links: ?topic_anchor=, ?link_anchors=, ?paper=, ?topic=<level>-<c>, ?link=<level>-<c1>-<c2>
 const DEEP = (() => {
+  const lvP = params.has('level') && [0, 1, 2].includes(+params.get('level')) ? +params.get('level') : 1;
+  const ta = normArxivId(params.get('topic_anchor')); if (ta) return {kind: 'topic_anchor', anchor: ta, level: lvP};
+  const la = (params.get('link_anchors') || '').trim();
+  if (la) { const parts = la.split(',').map(normArxivId).filter(Boolean); if (parts.length >= 2) return {kind: 'link_anchors', a1: parts[0], a2: parts[1], level: lvP}; }
+  const pp = normArxivId(params.get('paper')); if (pp) return {kind: 'paper', id: pp, level: lvP};
   let m = (params.get('topic') || '').match(/^([012])-(\d{1,6})$/); if (m) return {kind: 'topic', level: +m[1], c: +m[2]};
   m = (params.get('link') || '').match(/^([012])-(\d{1,6})-(\d{1,6})$/); if (m && m[2] !== m[3]) return {kind: 'link', level: +m[1], c1: Math.min(+m[2], +m[3]), c2: Math.max(+m[2], +m[3])};
   return null;
@@ -1024,9 +1032,12 @@ const DEEP = (() => {
 const ST = window.UC_STATIC || null, BASE = ST ? ST.base : '', LOCAL_ONLY = 'available in the local version';
 
 // ---------- state ----------
+const ssGet = k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+const ssSet = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} };
 const S = {
   meta: null, MS: [], E: 0, runId: null, level: 1, colour: 'growth', lightness: false, grey: false,
   nodes: false, bridges: false, phrases: false, edgeN: 40, tab: 'topics', win: {n: 6},
+  crossAreaOnly: ssGet('uc.crossAreaOnly') === '1', changelog: null, paper: null,
   topics: {}, labels: {}, links: null, phraseList: null, saved: [], ideas: [], ideasLoaded: !ST,
   A: null, B: null, cur: null, focus: null, view: 'summary', ev: null, dist: null, distLut: null,
   sort: {col: 'default', dir: -1}, linkSort: {col: 'default', dir: -1}, phSort: {col: 'growth', dir: -1}, lowOpen: false, mode: 'pan', hoverEdge: null,
@@ -1069,18 +1080,41 @@ function updateMapSummary() {
 }
 
 // ---------- windows ----------
+const has28d = () => !!(S.meta && ((S.meta.windows && S.meta.windows['28d']) || (!ST && S.meta.as_of_date)));
+const is28d = (w = S.win) => !!(w && w.n === '28d');
+const dayShort = s => { if (!s || s.length < 10) return s || ''; const [y, m, d] = String(s).slice(0, 10).split('-'); return `${MN[+m - 1]} ${+d}, ${y}`; };
+const win28Meta = () => {
+  const tw = S.topics[S.level] && S.topics[S.level].window;
+  if (tw && (tw.win === '28d' || tw.window === '28d' || tw.window_days === 28 || tw.n_days === 28)) return tw;
+  return (S.meta && S.meta.windows && S.meta.windows['28d']) || null;
+};
 const mLabel = i => { const [y, m] = S.MS[i].split('-'); return MN[m - 1] + ' ' + y; };
 function rangeText(a, b) {
   const [ya, ma] = S.MS[a].split('-'), [yb, mb] = S.MS[b].split('-');
   if (a === b) return MN[ma - 1] + ' ' + ya;
   return ya === yb ? `${MN[ma - 1]} to ${MN[mb - 1]} ${yb}` : `${MN[ma - 1]} ${ya} to ${MN[mb - 1]} ${yb}`;
 }
-function winIdx(w = S.win) { const b = w.n ? S.E : w.b, a = w.n ? S.E - w.n + 1 : w.a, N = b - a + 1; return {a, b, pa: a - N, pb: a - 1, N}; }
-const winText = (w = S.win) => { const x = winIdx(w); return `${rangeText(x.a, x.b)} vs ${rangeText(x.pa, x.pb)}`; };
-const winQS = () => { const x = winIdx(); return `from=${S.MS[x.a]}&to=${S.MS[x.b]}`; };
-const winObj = () => { const x = winIdx(); return {from: S.MS[x.a], to: S.MS[x.b]}; };
-const textOfWin = w => { if (!w || !w.from) return ''; const a = S.MS.indexOf(w.from), b = S.MS.indexOf(w.to); return a < 0 || b < 0 ? `${w.from} to ${w.to}` : rangeText(a, b); };
-const volOf = () => { const t = S.topics[S.level]; return t && t.window ? t.window.vol_ratio : null; };
+function winIdx(w = S.win) {
+  if (is28d(w)) return {a: S.E, b: S.E, pa: Math.max(0, S.E - 1), pb: Math.max(0, S.E - 1), N: 1, is28d: true};
+  const b = w.n ? S.E : w.b, a = w.n ? S.E - w.n + 1 : w.a, N = b - a + 1;
+  return {a, b, pa: a - N, pb: a - 1, N};
+}
+const winText = (w = S.win) => {
+  if (is28d(w)) {
+    const m = win28Meta();
+    if (m && m.from && m.to) {
+      const rec = m.from.length >= 10 ? `${dayShort(m.from)} to ${dayShort(m.to)}` : `${m.from} to ${m.to}`;
+      const pri = m.prior_from && m.prior_to ? ` vs ${m.prior_from.length >= 10 ? `${dayShort(m.prior_from)} to ${dayShort(m.prior_to)}` : `${m.prior_from} to ${m.prior_to}`}` : ' vs prior 28 days';
+      return rec + pri;
+    }
+    return 'last 28 days vs prior 28 days';
+  }
+  const x = winIdx(w); return `${rangeText(x.a, x.b)} vs ${rangeText(x.pa, x.pb)}`;
+};
+const winQS = (w = S.win) => { if (is28d(w)) return 'window=28d'; const x = winIdx(w); return `from=${S.MS[x.a]}&to=${S.MS[x.b]}`; };
+const winObj = (w = S.win) => { if (is28d(w)) return {window: '28d'}; const x = winIdx(w); return {from: S.MS[x.a], to: S.MS[x.b]}; };
+const textOfWin = w => { if (!w || !w.from) return ''; if (w.from.length >= 10 && w.to && w.to.length >= 10) return `${dayShort(w.from)} to ${dayShort(w.to)}`; const a = S.MS.indexOf(w.from), b = S.MS.indexOf(w.to); return a < 0 || b < 0 ? `${w.from} to ${w.to}` : rangeText(a, b); };
+const volOf = () => { const t = S.topics[S.level]; if (t && t.window && t.window.vol_ratio != null) return t.window.vol_ratio; if (is28d()) { const m = win28Meta(); return m && m.vol_ratio != null ? m.vol_ratio : null; } return null; };
 
 // ---------- server ----------
 const BANNER = {
@@ -1110,19 +1144,24 @@ async function api(path, body) {
 setInterval(() => { if (!ST && location.protocol !== 'file:') api('/meta').catch(() => {}); }, 5000);  // heartbeat: banner within 5 s, auto-retry
 
 // ---------- static mode: the endpoints answered from data/ files, or computed here from points.bin ----------
-const SX = {cache: new Map(), sels: new Map(), nsel: 0, meta: null, titles: null, ptsReady: null, ideas: [], C0: null, K0: 0};
+const SX = {cache: new Map(), sels: new Map(), nsel: 0, meta: null, titles: null, ptsReady: null, ideas: [], C0: null, K0: 0, recent56: null};
 function sget(f, bin) {
   if (!SX.cache.has(f)) SX.cache.set(f, fetch(BASE + f).then(r => { if (!r.ok) throw sErr(r.status, `${f}: HTTP ${r.status}`); return bin ? r.arrayBuffer() : r.json(); })
     .catch(e => { SX.cache.delete(f); throw e; }));
   return SX.cache.get(f);
 }
 const sErr = (status, message, body = {}) => Object.assign(new Error(message), {status, body: {message, ...body}});
-function sWin(from, to) {
+function sWin(from, to, win) {
+  if (win === '28d') return '28d';
   const W = SX.meta.windows; for (const k in W) if (W[k].from === from && W[k].to === to) return k;
   if (from == null && to == null) return '6m';
-  throw sErr(400, `Window ${from} to ${to}: the web version has the last 3, 6 and 12 months; custom windows are ${LOCAL_ONLY}.`);
+  throw sErr(400, `Window ${from} to ${to}: the web version has the last 28 days, 3, 6 and 12 months; custom windows are ${LOCAL_ONLY}.`);
 }
-const curWin = () => sWin(winObj().from, winObj().to);
+const curWin = () => { const o = winObj(); return sWin(o.from, o.to, o.window); };
+function sRecent56() {
+  if (!SX.recent56) SX.recent56 = sget('recent56.bin', true).then(b => new Uint8Array(b)).catch(e => { SX.recent56 = null; throw e; });
+  return SX.recent56;
+}
 async function sPaper(r) {
   const s = await sget(`papers/${Math.floor(r / 10000)}.json`), x = s[r % 10000], vn = x[5] != null ? await sget('venues.json').catch(() => null) : null;
   return {row: r, id: x[0], title: x[1], month: x[2], cat: x[3], citations: x[4], venue: x[5] != null && vn ? vn[x[5]] : null, code_url: x[6] ?? null, cit_pct: x[7] ?? null};
@@ -1142,9 +1181,19 @@ function sRows(id) {
 }
 async function sStats(rows, wk) {  // mirrors serve.py stats(): gstats + the 20-paper floor, by_cites, newest, own topic shares
   const w = SX.meta.windows[wk], MS = SX.meta.months, E = MS.length - 1, n = rows.length, ix = m => MS.indexOf(m);
-  const rf = ix(w.from), rt = ix(w.to), pf = ix(w.prior_from), pt = ix(w.prior_to), mon = new Array(E + 1).fill(0); let r = 0, p = 0;
-  for (const i of rows) { const m = P.month[i]; if (m <= E) mon[m]++; if (m >= rf && m <= rt) r++; else if (m >= pf && m <= pt) p++; }
-  const isNew = r >= 30 && p < 5; let g = isNew || r < 10 ? null : (r + 1) / (p + 1) / w.vol_ratio; if (n < 20) g = null;
+  const mon = new Array(E + 1).fill(0); let r = 0, p = 0;
+  if (wk === '28d') {
+    const r56 = await sRecent56().catch(() => null);
+    for (const i of rows) {
+      const m = P.month[i]; if (m <= E) mon[m]++;
+      if (r56 && i < r56.length) { const d = r56[i]; if (d <= 27) r++; else if (d <= 55) p++; }
+    }
+  } else {
+    const rf = ix(w.from), rt = ix(w.to), pf = ix(w.prior_from), pt = ix(w.prior_to);
+    for (const i of rows) { const m = P.month[i]; if (m <= E) mon[m]++; if (m >= rf && m <= rt) r++; else if (m >= pf && m <= pt) p++; }
+  }
+  const vr = (w && w.vol_ratio) || 1;
+  const isNew = r >= 30 && p < 5; let g = isNew || r < 10 ? null : (r + 1) / (p + 1) / vr; if (n < 20) g = null;
   const cit = new Uint16Array(await sget('citations.bin', true)), a = Array.from(rows);
   // ponytail: citations.bin stores null as 0 (serve.py sorts null as -1), so ties among uncited papers may order differently
   const top = [...a].sort((x, y) => cit[y] - cit[x] || x - y).slice(0, 10), nw = a.sort((x, y) => P.month[y] - P.month[x] || y - x).slice(0, 10);
@@ -1158,13 +1207,13 @@ async function sStats(rows, wk) {  // mirrors serve.py stats(): gstats + the 20-
   return {months: mon, growth: {recent: r, prior: p, growth: g, is_new: isNew, window: w}, top_cited: tc, newest: np, terms: [], terms_local: true, terms_sampled: null, topics};
 }
 async function sSelect(b) {
-  const wk = sWin(b.from, b.to), keys = ['rows', 'topic', 'phrase', 'query', 'sel_id'].filter(k => k in b);
+  const wk = sWin(b.from, b.to, b.win || b.window), keys = ['rows', 'topic', 'phrase', 'query', 'sel_id'].filter(k => k in b);
   if (keys.length !== 1) throw sErr(400, 'exactly one of rows, topic, phrase, query, sel_id');
   const k = keys[0], v = b[k];
   if (k === 'topic') { if (!SX.sels.has(`topic-${v.level}-${v.c}`)) SX.sels.set(`topic-${v.level}-${v.c}`, {topic: v, kind: 'topic'}); return sget(`topic/${v.level}-${wk}-${v.c}.json`); }
   await SX.ptsReady;
   let rows, kind = k;
-  if (k === 'sel_id') { const s = sRows(v); if (s.topic) return sSelect({topic: s.topic, from: b.from, to: b.to}); rows = s.rows; kind = s.kind; }
+  if (k === 'sel_id') { const s = sRows(v); if (s.topic) return sSelect({topic: s.topic, from: b.from, to: b.to, window: b.window}); rows = s.rows; kind = s.kind; }
   else if (k === 'rows') { rows = Int32Array.from(new Set(v)).sort(); }
   else if (k === 'phrase') { const pr = await sget('phrase-rows.json'), q = v.trim().toLowerCase(), key = Object.keys(pr).find(x => x.toLowerCase() === q); rows = Int32Array.from(key ? pr[key] : []); }
   else {
@@ -1230,11 +1279,11 @@ async function sapi(path, body) {
   switch (p) {
     case '/meta': return SX.meta;
     case '/labels': return sget(`labels-${lv}.json`);
-    case '/topics': return sget(`topics-${lv}-${sWin(q.from, q.to)}.json`);
-    case '/links': return sget(`links-${lv}-${sWin(q.from, q.to)}.json`);
-    case '/phrases': return sget(`phrases-${sWin(q.from, q.to)}.json`);
+    case '/topics': return sget(`topics-${lv}-${sWin(q.from, q.to, q.win || q.window)}.json`);
+    case '/links': return sget(`links-${lv}-${sWin(q.from, q.to, q.win || q.window)}.json`);
+    case '/phrases': return sget(`phrases-${sWin(q.from, q.to, q.win || q.window)}.json`);
     case '/link': {
-      const wk = sWin(q.from, q.to), c1 = Math.min(+q.c1, +q.c2), c2 = Math.max(+q.c1, +q.c2);
+      const wk = sWin(q.from, q.to, q.win || q.window), c1 = Math.min(+q.c1, +q.c2), c2 = Math.max(+q.c1, +q.c2);
       if (!(await sget(`link-index-${lv}-${wk}.json`)).includes(`${c1}-${c2}`)) throw sErr(404, 'Evidence for this pair is in the local version (top links only on the web)');
       return sget(`link/${lv}-${wk}-${c1}-${c2}.json`);
     }
@@ -1430,9 +1479,33 @@ function maskedRows(s) {  // overlay rows that pass the active filter (rings, B 
 }
 const slotTag = s => s === S.A ? 'A' : s === S.B ? 'B' : '';
 
+function areaIdOf(lv, c) {
+  if (lv === 2) return c;
+  let l = S.labels[lv] && S.labels[lv][c];
+  if (!l) return null;
+  if (lv === 0) {
+    if (l.parent == null) return null;
+    l = S.labels[1] && S.labels[1][l.parent];
+    if (!l) return null;
+  }
+  return l.parent != null ? l.parent : null;
+}
+function isCrossAreaLink(e, lv = S.level) {
+  if (e && e.area1 != null && e.area2 != null) return e.area1 !== e.area2;
+  if (lv === 2) return e.c1 !== e.c2;
+  const a1 = areaIdOf(lv, e.c1), a2 = areaIdOf(lv, e.c2);
+  return a1 != null && a2 != null && a1 !== a2;
+}
+function setCrossAreaOnly(on) {
+  S.crossAreaOnly = !!on;
+  ssSet('uc.crossAreaOnly', S.crossAreaOnly ? '1' : '0');
+  const b = $('lkCrossBtn'); if (b) b.setAttribute('aria-pressed', String(S.crossAreaOnly));
+  renderLinks(); renderInspector(); render(); syncPreset(); updateCounts();
+}
 function drawnEdges() {
   if (!S.links) return {edges: [], top5: [], avail: 0};
-  const bl = S.links.bridge_links.filter(e => e.status !== 'low');
+  let bl = S.links.bridge_links.filter(e => e.status !== 'low');
+  if (S.crossAreaOnly) bl = bl.filter(e => isCrossAreaLink(e, S.level));
   const top5 = bl.slice(0, 5);  // Links-tab order: new first, then growth
   const strong = [...bl].sort((a, b) => b.strength - a.strength);
   // ponytail: badge pairs always drawn; they replace the weakest so the count stays min(N, available)
@@ -1480,6 +1553,10 @@ function render() {
     extensions: [new deck.PathStyleExtension({dash: true, highPrecisionDash: true})], pickable: false}));
   rings.forEach((g, k) => layers.push(new deck.ScatterplotLayer({id: 'rings' + k, data: {length: g.rows.length}, getPosition: (_, {index}) => [P.xy[2 * g.rows[index]], P.xy[2 * g.rows[index] + 1]], radiusUnits: 'pixels', getRadius: 2, stroked: true, filled: true, getFillColor: [255, 255, 255, 200], getLineColor: [...g.c, 255], lineWidthUnits: 'pixels', getLineWidth: 2, updateTriggers: {getPosition: g.rows.length + ':' + g.rows[0] + ':' + FX.ver, getLineColor: g.c.join()}})));
   if (S.ev && S.ev.onMap && S.ev.data) { const FM = FX.maskOn ? FX.mask : null, br = S.ev.data.bridges.filter(b => b.row != null && (!FM || FM[b.row])); layers.push(new deck.ScatterplotLayer({id: 'bridgepts', data: br, getPosition: b => [P.xy[2 * b.row], P.xy[2 * b.row + 1]], radiusUnits: 'pixels', getRadius: 3, getFillColor: [28, 28, 28, 255]})); }
+  if (S.view === 'paper' && S.paper && S.paper.row != null && S.paper.row >= 0 && S.paper.row < P.n) {
+    const pr = S.paper.row;
+    layers.push(new deck.ScatterplotLayer({id: 'paperpin', data: [{pos: [P.xy[2 * pr], P.xy[2 * pr + 1]]}], getPosition: d => d.pos, radiusUnits: 'pixels', getRadius: 6, filled: true, stroked: true, getFillColor: [196, 80, 27, 255], getLineColor: [255, 255, 255, 255], lineWidthUnits: 'pixels', getLineWidth: 2}));
+  }
   // edges and nodes
   const E = drawnEdges(); let edges = [];
   if (S.bridges && T) {
@@ -1532,7 +1609,7 @@ function render() {
   const cap = S.grey ? 'grey points · nodes: size = papers in window · edges: width = bridge papers'
     : S.colour === 'growth' ? `colour = growth of each point's ${LEVEL_ONE[lv].toLowerCase()}, ${winText()}, corrected for CS` : S.colour === 'topic' ? 'colour = area' : S.colour === 'date' ? 'colour = month (darker = newer)' : 'colour = distance to A (lighter = nearer)';
   $('caption').textContent = `${fmt(P.n)} points · ${cap}` + ($('caption').dataset.sample ? ' · 150k drawn' : '');
-  $('map').setAttribute('aria-label', `Map of ${fmt(P.n)} papers, coloured by ${S.grey ? 'nothing (grey, links view)' : S.colour === 'dist' ? 'distance to A' : S.colour}, ${rangeText(winIdx().a, winIdx().b)}`);
+  $('map').setAttribute('aria-label', `Map of ${fmt(P.n)} papers, coloured by ${S.grey ? 'nothing (grey, links view)' : S.colour === 'dist' ? 'distance to A' : S.colour}, ${is28d() ? winText() : rangeText(winIdx().a, winIdx().b)}`);
   if (params.get('bench')) $('bench').textContent = `firstDrawMs ${R.firstDrawMs}\nlastRecolorMs ${R.lastRecolorMs}\nmaxFrameMs ${R.maxFrameMs}\nrenderer ${R.renderer}`;
 }
 
@@ -1748,7 +1825,7 @@ function makeSel(spec, sel, opts = {}) {
     else if (!S.firstNoted) { S.firstNoted = true; note('Selected. It is also A, ready to compare.'); }
   }
   else S.cur = sel;
-  S.focus = sel; S.view = 'sel'; S.ev = null; closeViewPopover(false);
+  S.focus = sel; S.view = 'sel'; S.ev = null; S.paper = null; closeViewPopover(false);
   if (NARROW.matches) document.body.classList.add('drawer');
   if (sideOpen) { sideOpen = false; layout(); }
   if (S.colour === 'dist' && sel === S.A) loadDist();
@@ -1796,7 +1873,7 @@ function selTo(who, to) {
 function overview() {
   announce('Overview. Selections cleared.');
   S.cmp = null; if (S.mode === 'lasso') setLasso(false);
-  S.ev = null; S.cur = S.B = S.A = null; S.dist = null; S.focus = null; S.view = 'summary'; S.ideasUI = null; closeViewPopover(false);
+  S.ev = null; S.paper = null; S.cur = S.B = S.A = null; S.dist = null; S.focus = null; S.view = 'summary'; S.ideasUI = null; closeViewPopover(false);
   if (S.colour === 'dist') S.colour = 'growth';
   document.body.classList.remove('drawer');
   applyPreset(1); closeSheet();
@@ -1916,14 +1993,41 @@ async function loadWindowData() {
   anim(badgeFade, {o: [0, 1], duration: 300, onUpdate: render});
 }
 function updateWinLabel() {
-  const x = winIdx(), v = volOf();
-  const detail = `${rangeText(x.a, x.b)} vs ${rangeText(x.pa, x.pb)} · corrected for CS growth (×${v ? v.toFixed(2) : '…'}) · last complete month ${mLabel(S.E)}`;
-  $('winSum').textContent = (S.win.n ? `last ${S.win.n} months` : 'custom') + ' ▾';
+  const v = volOf();
+  let detail;
+  if (is28d()) {
+    const m28 = win28Meta(), asOf = (S.meta && S.meta.as_of_date) || (m28 && m28.to) || '';
+    detail = `${winText()} · corrected for CS growth (×${v ? v.toFixed(2) : '…'})${asOf ? ' · as of ' + dayShort(asOf) : ''}`;
+    $('winSum').textContent = 'last 28 days ▾';
+  } else {
+    const x = winIdx();
+    detail = `${rangeText(x.a, x.b)} vs ${rangeText(x.pa, x.pb)} · corrected for CS growth (×${v ? v.toFixed(2) : '…'}) · last complete month ${mLabel(S.E)}`;
+    $('winSum').textContent = (S.win.n ? `last ${S.win.n} months` : 'custom') + ' ▾';
+  }
   $('winDD').title = detail;
   const wf = $('winFactor');
   if (wf) { wf.textContent = v ? `×${v.toFixed(2)} CS` : ''; wf.title = detail; }
-  document.querySelectorAll('[data-act=win]').forEach(b => b.setAttribute('aria-checked', String(S.win.n ? +b.dataset.n === S.win.n : b.dataset.n === 'custom')));
+  const w28Btn = $('win28Btn'); if (w28Btn) w28Btn.hidden = !has28d();
+  document.querySelectorAll('[data-act=win]').forEach(b => {
+    const active = is28d() ? b.dataset.n === '28d' : S.win.n ? +b.dataset.n === S.win.n : b.dataset.n === 'custom';
+    b.setAttribute('aria-checked', String(active));
+  });
   renderLegend(); render();
+}
+function parseChangelog(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const rising = Array.isArray(raw.rising) ? raw.rising : [];
+  const cross = Array.isArray(raw.cross_area_shifts) ? raw.cross_area_shifts : [];
+  if (!rising.length && !cross.length) return null;
+  return {since: raw.since || raw.prev_date || raw.prev_as_of || raw.from_date || null, asOf: raw.as_of_date || raw.date || raw.generated || null, rising, cross_area_shifts: cross};
+}
+async function loadChangelog() {
+  try {
+    const r = await fetch(ST ? BASE + 'changelog.json' : '/changelog');
+    if (!r.ok || /text\/html/.test(r.headers.get('content-type') || '')) return;
+    const parsed = parseChangelog(await r.json());
+    if (parsed) { S.changelog = parsed; if (S.view === 'summary') renderInspector(); }
+  } catch (e) {}
 }
 function setWindow(w) {
   S.win = w; S.topics = {}; updateWinLabel(); loadWindowData(); loadPhrases(); resendAll();
@@ -1953,12 +2057,14 @@ async function boot() {
   let meta;
   try { meta = await api('/meta'); } catch (e) { S.pending.add(() => location.reload()); return; }
   S.meta = meta; S.MS = meta.months; S.E = S.MS.indexOf(meta.last_complete); S.runId = meta.run_id;
+  if (is28d() && !has28d()) S.win = {n: 6};
   for (const [l, n] of Object.entries(meta.levels)) { const b = document.querySelector(`[data-act=level][data-l="${l}"] span`); if (b) b.textContent = `(${n})`; }
   renderServerNote(meta); if (ST) staticUI();
   fillCustom(); updateWinLabel(); renderTopics(); renderInspector();
   const labels = Promise.all([0, 1, 2].map(l => api('/labels?level=' + l).then(j => { S.labels[l] = {}; for (const c of j.clusters) S.labels[l][c.c] = c; })));
   await Promise.all([loadWindowData(), labels]);
-  renderTopics(); renderInspector();
+  renderTopics(); renderLinks(); renderInspector();
+  loadChangelog();
   loadPhrases();
   loadSaved(); if (!ST) loadIdeas(); renderPhrases(); updateCounts();
   await pointDraw;
@@ -2048,7 +2154,7 @@ function toggleSheet(t) { if (S.sheet && S.tab === t) closeSheet(); else openShe
 function updateCounts() {
   const T = S.topics[S.level], L = S.links;
   $('cTopics').textContent = T ? T.topics.length : '–';
-  $('cLinks').textContent = L ? L.bridge_links.filter(e => e.status !== 'low').length : '–';
+  $('cLinks').textContent = L ? L.bridge_links.filter(e => e.status !== 'low' && (!S.crossAreaOnly || isCrossAreaLink(e, S.level))).length : '–';
   $('cPhrases').textContent = S.phraseList ? S.phraseList.length : '–';
   $('cIdeas').textContent = ST && !S.ideasLoaded ? (S.meta && S.meta.ideas_count != null ? S.meta.ideas_count : '–') : ideaGroups().length;
 }
@@ -2095,10 +2201,12 @@ function renderTopicsHL() { document.querySelectorAll('#topicsTable tbody tr').f
 const statusOf = e => e.status === 'new' ? 'new' : e.status === 'low' ? '' : e.growth >= 1.41 ? 'forming' : e.growth <= 0.71 ? 'fading' : 'steady';
 function linkGCell(e) { return e.status === 'new' ? '<span class="new" title="New link: 10 or more bridge papers in this window, fewer than 3 in the prior window.">new</span>' : e.growth == null ? '' : `<span class="gr" style="--gc:${growthTextHex(e.growth)}">×${e.growth.toFixed(2)}</span>`; }
 function renderLinks() {
-  const el = $('lkTable'), L = S.links;
+  const el = $('lkTable'), L = S.links, cb = $('lkCrossBtn');
+  if (cb) cb.setAttribute('aria-pressed', String(S.crossAreaOnly));
   if (!L) { el.innerHTML = '<div class="tabhead">Loading links…</div>'; syncPreset(); return; }
   const T = (S.meta && S.meta.bridge_T) || (L.rule && L.rule.T) || 4, lv = S.level, nm = c => esc(lblOf(lv, c));
   let main = L.bridge_links.filter(e => e.status !== 'low'), low = L.bridge_links.filter(e => e.status === 'low');
+  if (S.crossAreaOnly) { main = main.filter(e => isCrossAreaLink(e, lv)); low = low.filter(e => isCrossAreaLink(e, lv)); }
   const ranks = new Map(main.slice(0, 5).map((e, i) => [e, i + 1])), {col, dir} = S.linkSort;
   const lf = $('lkFilter').value.trim().toLowerCase(), hit = e => !lf || lblOf(lv, e.c1).toLowerCase().includes(lf) || lblOf(lv, e.c2).toLowerCase().includes(lf);
   if (lf) { main = main.filter(hit); low = low.filter(hit); }
@@ -2195,9 +2303,112 @@ function citeText(p) {
   const c = `${fmt(p.citations ?? 0)} citations`;
   return p.cit_pct == null || p.citations === 0 ? c : `${c} · top ${Math.max(1, Math.round(100 - p.cit_pct))} % of its month`;
 }
-function paperSmall(p, mid) {  // the grey line under a paper title: id, month, mid text, venue pill, citations, code link
+function paperSmall(p, mid, noCopy) {  // the grey line under a paper title: id, month, mid text, venue pill, citations, code link, copy link
   const k = p.venue ? paperKind(p) : '', u = safeUrl(p.code_url);
-  return `arXiv:${esc(p.id)} · ${monthName(p.month)}${mid ? ' · ' + mid : ''} · ${citeText(p)}${p.venue ? `<span class="vp">${esc(p.venue)}${k ? ' · ' + k : ''}</span>` : ''}${u ? ` · <a href="${esc(u)}" target="_blank" rel="noopener">code</a>` : ''}`;
+  return `arXiv:${esc(p.id)} · ${monthName(p.month)}${mid ? ' · ' + mid : ''} · ${citeText(p)}${p.venue ? `<span class="vp">${esc(p.venue)}${k ? ' · ' + k : ''}</span>` : ''}${u ? ` · <a href="${esc(u)}" target="_blank" rel="noopener">code</a>` : ''}${!noCopy && p.id ? ` · <a href="#" data-act="copyPaperLink" data-id="${esc(p.id)}" title="Copy shareable link to this paper">copy link</a>` : ''}`;
+}
+function shareBase() {
+  if (location.protocol === 'http:' || location.protocol === 'https:') return location.origin + location.pathname;
+  return IDEA_MAP;
+}
+function shareWinParam() { return S.win.n ? String(S.win.n) : '6'; }
+function topicAnchor(lv, c, data) {
+  if (data && data.anchor_id) return data.anchor_id;
+  const lbl = S.labels[lv] && S.labels[lv][c];
+  if (lbl && lbl.anchor_id) return lbl.anchor_id;
+  const T = S.topics[lv] && S.topics[lv].topics && S.topics[lv].topics.find(t => t.c === c);
+  if (T && T.anchor_id) return T.anchor_id;
+  return null;
+}
+function buildTopicShareUrl(lv, c, data) {
+  const a = topicAnchor(lv, c, data), w = shareWinParam();
+  if (a) return `${shareBase()}?topic_anchor=${encodeURIComponent(a)}&level=${lv}&win=${encodeURIComponent(w)}`;
+  return `${shareBase()}?topic=${lv}-${c}&win=${encodeURIComponent(w)}`;
+}
+function buildLinkShareUrl(lv, c1, c2) {
+  const a1 = topicAnchor(lv, c1), a2 = topicAnchor(lv, c2), w = shareWinParam();
+  if (a1 && a2) return `${shareBase()}?link_anchors=${encodeURIComponent(a1)},${encodeURIComponent(a2)}&level=${lv}&win=${encodeURIComponent(w)}`;
+  return `${shareBase()}?link=${lv}-${Math.min(c1, c2)}-${Math.max(c1, c2)}&win=${encodeURIComponent(w)}`;
+}
+function buildPaperShareUrl(id) { return `${shareBase()}?paper=${encodeURIComponent(normArxivId(id))}`; }
+async function copyShareLink(url, button, label) {
+  try {
+    await navigator.clipboard.writeText(url);
+    announce(label + ' copied');
+    if (button) {
+      const orig = button.dataset.origText || button.textContent;
+      button.dataset.origText = orig;
+      button.textContent = button.tagName === 'A' ? 'copied' : 'Copied';
+      clearTimeout(button._copyTimer);
+      button._copyTimer = setTimeout(() => { button.textContent = orig; }, 2000);
+    } else toast(label + ' copied.');
+  } catch (e) {
+    toast('Link: ' + url);
+    announce('Could not copy link automatically.');
+  }
+}
+async function resolveArxivId(rawId) {
+  const id = normArxivId(rawId);
+  if (!id) return null;
+  if (!ST) {
+    try {
+      const j = await api('/resolve?id=' + encodeURIComponent(id));
+      if (!j || j.found === false || j.row == null) return null;
+      const r = +j.row;
+      return {
+        id: j.id || id, row: r,
+        l0: j.l0 != null ? +j.l0 : (j.clusters && j.clusters[0] != null ? +j.clusters[0] : (P.lvl ? P.lvl[0][r] : -1)),
+        l1: j.l1 != null ? +j.l1 : (j.clusters && j.clusters[1] != null ? +j.clusters[1] : (P.lvl ? P.lvl[1][r] : -1)),
+        l2: j.l2 != null ? +j.l2 : (j.clusters && j.clusters[2] != null ? +j.clusters[2] : (P.lvl ? P.lvl[2][r] : -1)),
+      };
+    } catch (e) { if (e.status === 404) return null; throw e; }
+  }
+  try {
+    const m = await sget(`id-map/${idMapPrefix(id)}.json`), rec = m && m[id];
+    if (!rec) return null;
+    if (Array.isArray(rec)) return {id, row: +rec[0], l0: +rec[1], l1: +rec[2], l2: +rec[3]};
+    const r = +rec.row;
+    return {id, row: r, l0: rec.l0 != null ? +rec.l0 : (P.lvl ? P.lvl[0][r] : -1), l1: rec.l1 != null ? +rec.l1 : (P.lvl ? P.lvl[1][r] : -1), l2: rec.l2 != null ? +rec.l2 : (P.lvl ? P.lvl[2][r] : -1)};
+  } catch (e) { if (e.status === 404) return null; throw e; }
+}
+async function openPaperDetail(res) {
+  closeViewPopover(false);
+  const p = {id: res.id, row: res.row, l0: res.l0, l1: res.l1, l2: res.l2, data: null, loading: true, err: null};
+  S.paper = p; S.ev = null; S.view = 'paper'; $('insp').scrollTop = 0;
+  if (NARROW.matches) document.body.classList.add('drawer');
+  if (P.xy && res.row >= 0 && res.row < P.n && VS && DK) {
+    flyTo({target: [P.xy[2 * res.row], P.xy[2 * res.row + 1], 0], zoom: Math.max(Z0 + 4.5, VS.zoom)}, 300);
+  }
+  renderInspector(); render();
+  try {
+    const d = await api('/paper?row=' + res.row);
+    if (S.paper === p) { p.data = d; p.loading = false; renderInspector(); }
+  } catch (e) {
+    if (S.paper === p) { p.err = e.message; p.loading = false; renderInspector(); }
+  }
+}
+function paperView() {
+  const p = S.paper, d = p && p.data;
+  if (!p) return '';
+  let bar = `<button data-act="copyPaperLink" data-id="${esc(p.id)}" title="Copy shareable link to this paper">Copy link</button>`;
+  if (p.l1 >= 0) bar += ` <button data-act="topicLink" data-c="${p.l1}" data-l="1" data-zoom="1">Open topic</button>`;
+  bar += ' <button data-act="overview">Overview</button>';
+  let h = `<div id="selBar">${bar}</div><div class="section-label" style="margin-top:0" data-i="file">Paper</div>`;
+  if (p.loading && !d) return h + `<h2 style="margin:0 0 4px;font-size:16px">arXiv:${esc(p.id)}</h2><p class="muted small">Loading paper details…</p>`;
+  if (p.err && !d) return h + `<h2 style="margin:0 0 4px;font-size:16px">arXiv:${esc(p.id)}</h2><div class="err">${esc(p.err)}</div>`;
+  const title = (d && d.title) || `arXiv:${p.id}`;
+  h += `<h2 style="margin:0 0 4px;font-size:16px"><a href="${ARXIV}${esc(p.id)}" target="_blank" rel="noopener">${esc(title)}</a></h2>`;
+  if (d) {
+    h += `<div class="sub2" style="margin-bottom:8px">${paperSmall(d, d.cat ? esc(d.cat) : '', true)}</div>`;
+    if (d.authors && d.authors.length) h += `<div class="small muted" style="margin-bottom:8px">${esc(d.authors.join(', '))}</div>`;
+  }
+  const chips = [];
+  if (p.l2 >= 0) chips.push(`<button class="chip" data-act="topicLink" data-c="${p.l2}" data-l="2" data-zoom="1">Area: ${esc(lblOf(2, p.l2))}</button>`);
+  if (p.l1 >= 0) chips.push(`<button class="chip" data-act="topicLink" data-c="${p.l1}" data-l="1" data-zoom="1">Topic: ${esc(lblOf(1, p.l1))}</button>`);
+  if (p.l0 >= 0) chips.push(`<button class="chip" data-act="topicLink" data-c="${p.l0}" data-l="0" data-zoom="1">Sub-topic: ${esc(lblOf(0, p.l0))}</button>`);
+  if (chips.length) h += `<h3 data-i="layers">On the map</h3><div>${chips.join('')}</div>`;
+  if (d && (d.abstract || d.summary)) h += `<h3 data-i="file">Summary</h3><p class="small" style="margin:4px 0;line-height:1.5">${esc(d.abstract || d.summary)}</p>`;
+  return h;
 }
 function plist(ps) { return `<div class="plist">${ps.map(p => `<div><a href="${ARXIV}${esc(p.id)}" target="_blank" rel="noopener">${esc(p.title)}</a><small>${paperSmall(p)}</small></div>`).join('')}</div>`; }
 function sigLines(sg) {  // F47.2 step 2, F48.2 step 9, F49.2 step 2: each line hidden when its data is null
@@ -2266,11 +2477,36 @@ function selButtons(s) {
   if (s === S.cur) b += S.A ? `<button data-act="setB">Set as B</button> <button data-act="replaceA">Replace A</button> ` : `<button data-act="setA">Set as A</button> `;
   else if (s === S.A && !S.B) b += `<button data-act="compare">Compare A·B</button> `;
   else if (s === S.B && S.A && S.B) b += `<button data-act="compare">Show A vs B</button> `;
+  if (s.kind === 'topic') b += `<button data-act="copyTopicLink" title="Copy shareable link to this topic">Copy link</button> `;
   // with A and B both set the ideas button lives in the A vs B block only (it showed twice before)
   if (!both) b += ST
     ? `<span title="Set A and B first"><button data-act="ideaDlg" disabled>Ideas with your agent…</button></span>`
     : `<span title="Set A and B first"><button data-act="ideas" disabled>Ideas between A and B</button></span>`;
   return `<div id="selBar">${b}</div>`;
+}
+function changelogSummaryHTML() {
+  const ch = S.changelog;
+  if (!ch) return '';
+  const rows = [];
+  for (const t of (ch.rising || []).slice(0, 4)) {
+    const lv = t.level != null ? t.level : 1, name = t.label || lblOf(lv, t.c);
+    const badge = t.delta_growth != null ? `<span class="gr" style="--gc:${GT[6]}">${t.delta_growth >= 0 ? '+' : ''}${Number(t.delta_growth).toFixed(2)}×</span>`
+      : t.growth != null ? `<span class="gr" style="--gc:${growthTextHex(t.growth)}">×${Number(t.growth).toFixed(2)}</span>`
+      : t.delta_recent != null ? `<span class="muted">+${fmt(t.delta_recent)} papers</span>`
+      : t.recent != null ? `<span class="muted">${fmt(t.recent)} papers</span>` : '';
+    rows.push(`<div class="insp-row small"><a href="#" data-act="topicLink" data-c="${t.c}" data-l="${lv}" data-zoom="1">${esc(name)}</a> ${badge}</div>`);
+  }
+  for (const b of (ch.cross_area_shifts || []).slice(0, 3)) {
+    const lv = b.level != null ? b.level : 1, n1 = b.label1 || b.name1 || lblOf(lv, b.c1), n2 = b.label2 || b.name2 || lblOf(lv, b.c2);
+    const badge = b.status === 'new' ? '<span class="new">new</span>'
+      : b.delta_bridge != null ? `<span class="muted">+${fmt(b.delta_bridge)} bridges</span>`
+      : b.growth != null ? `<span class="gr" style="--gc:${growthTextHex(b.growth)}">×${Number(b.growth).toFixed(2)}</span>`
+      : b.n_bridge != null ? `<span class="muted">${fmt(b.n_bridge)} bridges</span>` : '';
+    rows.push(`<div class="insp-row small"><a href="#" data-act="summaryLink" data-c1="${b.c1}" data-c2="${b.c2}" data-l="${lv}">${esc(n1)} ↔ ${esc(n2)}</a> ${badge}</div>`);
+  }
+  if (!rows.length) return '';
+  const sinceTxt = ch.since ? ` (${esc(ch.since.length >= 10 ? dayShort(ch.since) : ch.since)})` : '';
+  return `<div id="shiftList"><h3 data-i="trend">Shifted since last snapshot${sinceTxt}</h3>${rows.join('')}</div>`;
 }
 function summaryView() {
   const T1 = S.topics[1], w = T1 && T1.window;
@@ -2278,22 +2514,29 @@ function summaryView() {
     let h = `<div class="section-label" style="margin-top:0" data-i="merge">Connections</div><h2 style="margin:0 0 4px;font-size:16px">How topics connect: ${S.MS.length ? winText() : '…'}</h2>`;
     if (!w) return h + '<p class="muted small">Loading…</p>';
     h += `<p class="small winsum" style="margin:2px 0">CS papers in window <span class="hlnum">${fmt(w.vol_recent)}</span> · prior ${fmt(w.vol_prior)} (all CS ×${w.vol_ratio.toFixed(2)})</p>`;
+    h += `<div style="margin:6px 0;display:flex;align-items:center;gap:8px"><button type="button" class="chipbtn nu" id="inspCrossBtn" data-act="crossAreaToggle" aria-pressed="${S.crossAreaOnly}" title="Show only links between topics in different areas">Cross-area only</button></div>`;
     const L = S.links, lv = S.level;
     if (!L) return h + '<p class="muted small">Loading links…</p>';
-    const main = (L.bridge_links || []).filter(e => e.status !== 'low');
+    let main = (L.bridge_links || []).filter(e => e.status !== 'low');
+    if (S.crossAreaOnly) main = main.filter(e => isCrossAreaLink(e, lv));
     const rowHTML = (e, i) => {
       const a1 = areaOf(lv, e.c1), a2 = areaOf(lv, e.c2), areas = a1 && a2 ? (a1 === a2 ? a1 : `${a1} ↔ ${a2}`) : '';
       return `<div class="insp-row small">${i != null ? `<span class="rank">${i + 1}</span> ` : ''}<a href="#" data-act="summaryLink" data-c1="${e.c1}" data-c2="${e.c2}">${esc(lblOf(lv, e.c1))} ↔ ${esc(lblOf(lv, e.c2))}</a> ${linkGCell(e)}<div class="sub2">${fmt(e.n_bridge)} bridge papers${areas ? ' · ' + esc(areas) : ''}</div></div>`;
     };
-    h += '<h3 data-i="trend">Top growing links</h3>' + (main.length ? main.slice(0, 8).map((e, i) => rowHTML(e, i < 5 ? i : null)).join('') : '<div class="muted small">none in this window</div>');
-    const cross = main.filter(e => { const a1 = areaOf(lv, e.c1), a2 = areaOf(lv, e.c2); return a1 && a2 && a1 !== a2; });
-    h += '<h3 data-i="merge">Top cross-area links</h3>' + (cross.length ? cross.slice(0, 8).map(e => rowHTML(e, null)).join('') : '<div class="muted small">none in this window</div>');
+    if (S.crossAreaOnly) {
+      h += '<h3 data-i="merge">Top growing cross-area links</h3>' + (main.length ? main.slice(0, 12).map((e, i) => rowHTML(e, i < 5 ? i : null)).join('') : '<div class="muted small">none in this window</div>');
+    } else {
+      h += '<h3 data-i="trend">Top growing links</h3>' + (main.length ? main.slice(0, 8).map((e, i) => rowHTML(e, i < 5 ? i : null)).join('') : '<div class="muted small">none in this window</div>');
+      const cross = main.filter(e => isCrossAreaLink(e, lv));
+      h += '<h3 data-i="merge">Top cross-area links</h3>' + (cross.length ? cross.slice(0, 8).map(e => rowHTML(e, null)).join('') : '<div class="muted small">none in this window</div>');
+    }
     return h + '<p class="tiny muted" style="margin-top:14px">Click any line or pair to inspect its bridge papers, or open the Links table.</p>';
   }
   let h = `<div class="section-label" style="margin-top:0" data-i="calendar">This window</div><h2 style="margin:0 0 4px;font-size:16px">This window: ${S.MS.length ? winText() : '…'}</h2>`;
   if (!w) return h + '<p class="muted small">Loading…</p>';
   h += `<p class="small winsum" style="margin:2px 0">CS papers in window <span class="hlnum">${fmt(w.vol_recent)}</span> · prior ${fmt(w.vol_prior)} (all CS ×${w.vol_ratio.toFixed(2)})</p>`;
   h += '<div id="fastList"><h3 data-i="trend">Fastest-growing topics</h3>' + badgeTopics().map((t, i) => `<div class="insp-row"><span class="rank">${i + 1}</span> <a href="#" data-act="topicLink" data-c="${t.c}">${esc(t.label)}</a> ${gCell(t)}</div>`).join('') + '</div>';
+  h += changelogSummaryHTML();
   const arr = []; for (const t of T1.topics) for (const a of t.arriving || []) arr.push({...a, parent: t.label});
   arr.sort((a, b) => (b.is_new - a.is_new) || (b.growth || 0) - (a.growth || 0));
   h += '<h3 data-i="trend">Arriving sub-topics, all CS</h3>' + (arr.length ? arr.slice(0, 10).map(a => `<div class="insp-row small"><a href="#" data-act="sub" data-c="${a.c}">${esc(a.label)}</a> · ${esc(a.parent)} · ${fmt(a.recent)} papers in window · ${a.is_new ? '<span class="new">new</span>' : '×' + a.growth.toFixed(2)}</div>`).join('') : '<div class="muted small">none in this window</div>');
@@ -2309,7 +2552,7 @@ function citePairHTML(d, e, lv, n1, n2) {  // F49.2 step 6: hidden when there ar
 function evidenceView() {
   const ev = S.ev, e = ev.link, lv = ev.level, n1 = lblOf(lv, e.c1), n2 = lblOf(lv, e.c2), d = ev.data, T = (S.meta && S.meta.bridge_T) || 4;
   const st = statusOf(e);
-  let h = `<a href="#" data-act="back" class="small">← back</a><div class="section-label" data-i="merge">Link evidence</div><h2 style="margin:0 0 4px;font-size:16px">${esc(n1)} ↔ ${esc(n2)}</h2>`;
+  let h = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px"><a href="#" data-act="back" class="small">← back</a><button data-act="copyLinkUrl" title="Copy shareable link to this topic pair">Copy link</button></div><div class="section-label" data-i="merge">Link evidence</div><h2 style="margin:0 0 4px;font-size:16px">${esc(n1)} ↔ ${esc(n2)}</h2>`;
   if (st) h += `<span class="pill" data-status="${st}">${st}</span>`;
   if (e.status === 'low') h += `<p>${fmt(e.n_bridge)} bridge papers in this window: too few to compute link growth. Strength is shown.</p><div class="kv"><span>strength</span><span class="num">${e.strength.toFixed(3)}</span></div>`;
   else h += `<div class="kv"><span>bridge papers in window:</span><span class="num">${fmt(e.n_bridge)}</span><span>in prior window:</span><span class="num">${fmt(e.n_prior ?? e.n_bridge_prior ?? (d && (d.n_prior ?? d.n_bridge_prior)) ?? NaN)}</span><span>share now</span><span class="num">${pct(e.share_now)}</span><span>share before</span><span class="num">${pct(e.share_prior)}</span><span>link growth</span><span class="num">${e.status === 'new' ? 'new' : '×' + e.growth.toFixed(2)}</span><span>strength</span><span class="num">${e.strength.toFixed(3)}</span></div>`;
@@ -2332,6 +2575,7 @@ function renderInspector() {
   const el = $('inspBody'), prevKey = el.dataset.key, s = S.focus;
   let h = '', key = S.view;
   if (S.view === 'evidence' && S.ev) { h = evidenceView(); key += S.ev.c1 + ':' + S.ev.c2; }
+  else if (S.view === 'paper' && S.paper) { h = paperView(); key += S.paper.id; }
   else if (S.view === 'msg') h = `<p>${esc(S.msg)}</p>`;
   else if (s && S.view === 'sel') { h = (s.loading ? '<div class="prog on"></div><p class="muted small" id="slowLine"></p>' : '') + (s.data && !s.err ? selButtons(s) : '') + selView(s); key += (s.sel_id || s.label); }
   else { S.view = 'summary'; h = summaryView(); }
@@ -2490,7 +2734,7 @@ function nearestPhrases(q) {
 // ---------- evidence ----------
 async function openEvidence(e) {
   if (S.view !== 'evidence') S.prevView = {view: S.view, focus: S.focus};
-  closeViewPopover(false); S.ev = {c1: e.c1, c2: e.c2, level: S.level, link: e, data: null, page: 0}; S.view = 'evidence'; $('insp').scrollTop = 0;
+  closeViewPopover(false); S.paper = null; S.ev = {c1: e.c1, c2: e.c2, level: S.level, link: e, data: null, page: 0}; S.view = 'evidence'; $('insp').scrollTop = 0;
   if (NARROW.matches) document.body.classList.add('drawer');
   renderInspector(); renderLinks(); render();
   try { const d = await api(`/link?level=${S.level}&c1=${e.c1}&c2=${e.c2}&${winQS()}`); if (S.ev && S.ev.c1 === e.c1 && S.ev.c2 === e.c2) { S.ev.data = d; renderInspector(); } } catch (err) { if (ST && S.ev && S.ev.c1 === e.c1 && S.ev.c2 === e.c2) { S.ev.err = err.message; renderInspector(); } }
@@ -2522,9 +2766,11 @@ async function sendIdeas() {
   renderAB();
 }
 function toast(text, onOpen) {
-  const t = $('toast'); t.innerHTML = `${esc(text)} <button data-act="toastOpen">Open</button>`; t.hidden = false; t._open = onOpen;
+  const t = $('toast');
+  t.innerHTML = esc(text) + (onOpen ? ' <button data-act="toastOpen">Open</button>' : ' <button class="nu" data-act="toastClose" aria-label="Dismiss" style="margin-left:6px;padding:0 6px">×</button>');
+  t.hidden = false; t._open = onOpen || null;
   anim(t, {translateY: [16, 0], opacity: [0, 1], duration: 250});
-  clearTimeout(t._h); t._h = setTimeout(() => { t.hidden = true; }, 6000);
+  clearTimeout(t._h); t._h = setTimeout(() => { t.hidden = true; }, 7000);
 }
 
 // ---------- search: one box, the composer (F43.2 steps 1-3) ----------
@@ -2678,16 +2924,27 @@ document.addEventListener('click', e => {
     case 'selFocus': { const s2 = d.who === 'cur' ? S.cur : S[d.who]; if (s2) { closeViewPopover(false); S.focus = s2; announceSelection(s2); S.view = 'sel'; S.ev = null; $('insp').scrollTop = 0; if (NARROW.matches) document.body.classList.add('drawer'); renderInspector(); } break; }
     case 'recent': runRecent(+d.i, d.slot); break;
     case 'recentX': RECENT.splice(+d.i, 1); lsSet('uc.recent', JSON.stringify(RECENT)); renderRecent(); break;
-    case 'win': if (d.n === 'custom') { $('customBox').hidden = false; } else { $('winDD').open = false; setWindow({n: +d.n}); } break;
+    case 'win': if (d.n === 'custom') { $('customBox').hidden = false; } else { $('winDD').open = false; setWindow({n: d.n === '28d' ? '28d' : +d.n}); } break;
     case 'winApply': $('winDD').open = false; $('customBox').hidden = true; setWindow({a: +$('cFrom').value, b: +$('cTo').value}); break;
+    case 'crossAreaToggle': setCrossAreaOnly(!S.crossAreaOnly); break;
+    case 'copyTopicLink': if (S.focus && S.focus.kind === 'topic') copyShareLink(buildTopicShareUrl(S.focus.level, S.focus.c, S.focus.data), t, 'Topic link'); break;
+    case 'copyLinkUrl': if (S.ev) copyShareLink(buildLinkShareUrl(S.ev.level, S.ev.c1, S.ev.c2), t, 'Link URL'); break;
+    case 'copyPaperLink': if (d.id) copyShareLink(buildPaperShareUrl(d.id), t, 'Paper link'); break;
+    case 'toastClose': $('toast').hidden = true; break;
     case 'level': setLevel(+d.l); break;
     case 'sort': S.sort = {col: d.k, dir: S.sort.col === d.k ? -S.sort.dir : -1}; renderTopics(); break;
     case 'linksort': S.linkSort = {col: d.k, dir: S.linkSort.col === d.k ? -S.linkSort.dir : -1}; renderLinks(); document.querySelector(`#linksTable [data-k="${d.k}"]`).focus(); break;
     case 'phsort': S.phSort = {col: d.k, dir: S.phSort.col === d.k ? -S.phSort.dir : -1}; renderPhrases(); break;
     case 'lowToggle': S.lowOpen = !S.lowOpen; renderLinks(); break;
     case 'sub': { const c = +d.c; selectTopic(0, c, {zoom: true}); break; }
-    case 'topicLink': selectTopic(1, +d.c); break;
-    case 'summaryLink': { const c1 = +d.c1, c2 = +d.c2, e = S.links && S.links.bridge_links.find(x => (x.c1 === c1 && x.c2 === c2) || (x.c1 === c2 && x.c2 === c1)); if (e) openEvidence(e); break; }
+    case 'topicLink': selectTopic(d.l != null ? +d.l : 1, +d.c, d.zoom ? {zoom: true} : {}); break;
+    case 'summaryLink': {
+      const c1 = +d.c1, c2 = +d.c2, lv = d.l != null ? +d.l : S.level;
+      const e = S.links && S.links.bridge_links.find(x => (x.c1 === c1 && x.c2 === c2) || (x.c1 === c2 && x.c2 === c1));
+      if (e) openEvidence(e);
+      else if (c1 !== c2) { selectTopic(lv, c1, {slot: 'A'}); selectTopic(lv, c2, {slot: 'B'}); }
+      break;
+    }
     case 'phrase': $('q').value = d.ph; runSearch(d.ph, 'phrase'); break;
     case 'setA': setSlot('A'); break;
     case 'setB': setSlot('B'); break;
@@ -2763,6 +3020,7 @@ function escLayer() {  // innermost first; F43.5: sheet -> lasso/compare -> curr
   if (S.cmp) { S.cmp = null; return renderHint(); }
   if (NARROW.matches && document.body.classList.contains('drawer')) return document.body.classList.remove('drawer');
   if (S.view === 'evidence') return closeEvidence();
+  if (S.view === 'paper') { S.paper = null; S.view = S.focus ? 'sel' : 'summary'; renderInspector(); render(); return; }
   if (S.view === 'msg' || S.view === 'ideas') { S.view = S.focus ? 'sel' : 'summary'; return renderInspector(); }
   if (S.cur) return clearSlot('cur');
   if (S.B) return clearSlot('B');
@@ -2806,7 +3064,12 @@ document.addEventListener('keydown', e => {
   if (k === 'a' || k === 'A') return setSlot('A');
   if (k === 'b' || k === 'B') return setSlot('B');
   if (k === '1' || k === '2') return applyPreset(+k);
-  if (k === '[' || k === ']') { const order = [3, 6, 12], i = order.indexOf(S.win.n); const j = i < 0 ? 1 : Math.max(0, Math.min(2, i + (k === ']' ? 1 : -1))); if (order[j] !== S.win.n) setWindow({n: order[j]}); return; }
+  if (k === '[' || k === ']') {
+    const order = has28d() ? ['28d', 3, 6, 12] : [3, 6, 12], i = order.indexOf(S.win.n), def = order.indexOf(6);
+    const j = i < 0 ? def : Math.max(0, Math.min(order.length - 1, i + (k === ']' ? 1 : -1)));
+    if (order[j] !== S.win.n) setWindow({n: order[j]});
+    return;
+  }
   if (!onMap || !VS || !R.deckReady) return;
   const vp = DK.getViewports()[0], dx = vp.width / Math.pow(2, VS.zoom) * 0.15;
   if (k === '+' || k === '=') flyTo({zoom: VS.zoom + 1}, 150);
@@ -3001,19 +3264,87 @@ document.addEventListener('uc:tour', e => tourStart((e.detail && e.detail.tour) 
 (() => {  // ?tour=first|arriving|connect|compare starts that tour once the map has drawn; otherwise the first visit gets `first`
   const want = params.get('tour');
   // automated browsers (navigator.webdriver) skip the first-visit auto start so screenshot tools see the plain map; ?tour= still works
-  const t0 = performance.now(), iv = setInterval(() => {
+  const t0 = performance.now(), iv = setInterval(async () => {
     if (R.ready) {
       clearInterval(iv);
       let deep = false;
-      try { deep = applyDeepLink(); } catch (e) { console.warn('deep link', e); }
+      try { deep = await applyDeepLink(); } catch (e) { console.warn('deep link', e); }
       const id = want ? (TOURS[want] ? want : null) : (!deep && !lsGet('uc.toured') && !navigator.webdriver ? 'first' : null);
       if (id) setTimeout(() => tourStart(id), 400);
     }
     else if (performance.now() - t0 > 90000) clearInterval(iv);
   }, 150);
 })();
-function applyDeepLink() {  // returns true when a valid deep link was applied (suppresses the first-visit tour)
-  const d = DEEP; if (!d || S.level !== d.level) return false;
+async function applyDeepLink() {  // returns true when a valid deep link was applied (suppresses the first-visit tour)
+  const d = DEEP; if (!d) return false;
+  if (d.kind === 'paper') {
+    const res = await resolveArxivId(d.id).catch(() => null);
+    if (!res) { toast(`Paper arXiv:${d.id} was not found in this snapshot.`); announce(`Paper arXiv:${d.id} not found.`); return false; }
+    await openPaperDetail(res);
+    return true;
+  }
+  if (d.kind === 'topic_anchor') {
+    const res = await resolveArxivId(d.anchor).catch(() => null);
+    if (!res) { toast(`Could not find anchor paper arXiv:${d.anchor} in this snapshot.`); announce(`Anchor paper arXiv:${d.anchor} not found.`); return false; }
+    const lv = d.level, c = res['l' + lv];
+    if (c == null || c < 0) {
+      await openPaperDetail(res);
+      toast(`Anchor paper arXiv:${d.anchor} is not assigned to a ${LEVEL_ONE[lv].toLowerCase()} in this snapshot; showing the paper instead.`);
+      return true;
+    }
+    if (S.level !== lv) await setLevel(lv);
+    selectTopic(lv, c, {zoom: true});
+    const curAnchor = topicAnchor(lv, c);
+    if (curAnchor && normArxivId(curAnchor) !== d.anchor) {
+      toast(`Topic shifted since this link was created — resolved arXiv:${d.anchor} to "${lblOf(lv, c)}".`);
+    }
+    return true;
+  }
+  if (d.kind === 'link_anchors') {
+    const [r1, r2] = await Promise.all([resolveArxivId(d.a1).catch(() => null), resolveArxivId(d.a2).catch(() => null)]);
+    if (!r1 && !r2) { toast(`Could not find link anchors arXiv:${d.a1} or arXiv:${d.a2} in this snapshot.`); return false; }
+    const lv = d.level;
+    if (S.level !== lv) await setLevel(lv);
+    if (!r1 || !r2) {
+      const ok = r1 || r2, miss = r1 ? d.a2 : d.a1, c = ok['l' + lv];
+      if (c != null && c >= 0) {
+        selectTopic(lv, c, {zoom: true});
+        toast(`Link anchor arXiv:${miss} is missing in this snapshot; showing "${lblOf(lv, c)}" instead.`);
+      } else {
+        await openPaperDetail(ok);
+        toast(`Link anchor arXiv:${miss} is missing in this snapshot; showing arXiv:${ok.id} instead.`);
+      }
+      return true;
+    }
+    const c1 = r1['l' + lv], c2 = r2['l' + lv];
+    if (c1 == null || c1 < 0 || c2 == null || c2 < 0) {
+      const valid = c1 >= 0 ? c1 : c2;
+      if (valid != null && valid >= 0) selectTopic(lv, valid, {zoom: true});
+      else await openPaperDetail(r1);
+      toast(`One of the linked anchor papers is unassigned at ${LEVEL_ONE[lv].toLowerCase()} level in this snapshot.`);
+      return true;
+    }
+    if (c1 === c2) {
+      selectTopic(lv, c1, {zoom: true});
+      toast(`Those two linked topics merged into "${lblOf(lv, c1)}" in this snapshot.`);
+      return true;
+    }
+    const lo = Math.min(c1, c2), hi = Math.max(c1, c2);
+    if (!S.grey) { S.grey = true; S.nodes = true; S.bridges = true; $('tNodes').checked = true; $('tBridges').checked = true; recolour(); renderLegend(); syncPreset(); }
+    if (!S.links) await loadWindowData();
+    const e = S.links && S.links.bridge_links.find(x => Math.min(x.c1, x.c2) === lo && Math.max(x.c1, x.c2) === hi);
+    const a1Now = topicAnchor(lv, c1), a2Now = topicAnchor(lv, c2);
+    const moved = (a1Now && normArxivId(a1Now) !== d.a1) || (a2Now && normArxivId(a2Now) !== d.a2);
+    if (e) {
+      openEvidence(e);
+      if (moved) toast(`Topics shifted since this link was created — showing "${lblOf(lv, e.c1)} ↔ ${lblOf(lv, e.c2)}".`);
+      return true;
+    }
+    selectTopic(lv, c1, {slot: 'A'}); selectTopic(lv, c2, {slot: 'B'});
+    toast(`No active bridge link between "${lblOf(lv, c1)}" and "${lblOf(lv, c2)}" in this window — loaded them as A and B instead.`);
+    return true;
+  }
+  if (S.level !== d.level) return false;
   if (d.kind === 'topic') {
     const lv = P.lvl[d.level]; let found = false; for (let i = 0; i < P.n; i++) if (lv[i] === d.c) { found = true; break; }
     if (!found) return false;
@@ -3033,7 +3364,7 @@ function ucState() {
 function ucCaption(t) { if (t) { S.note = 'Claude: ' + t; S.noteUntil = performance.now() + 15000; renderHint(); setTimeout(renderHint, 15050); } }
 async function ucLevel(l) { if (S.level !== l) await setLevel(l); }
 function ucClear() {
-  S.A = S.B = S.cur = S.focus = S.ev = null; S.cmp = null; S.view = 'summary';
+  S.A = S.B = S.cur = S.focus = S.ev = S.paper = null; S.cmp = null; S.view = 'summary';
   updateMask(); recolour(); computeLabels(); renderSlots(); renderInspector(); renderTopicsHL(); renderLinks(); renderHint(); render();
 }
 async function ucRun(c) {
@@ -3146,12 +3477,17 @@ function setSetting(k, v) {
   announce('Settings saved');
 }
 function applyDefaults() {  // Defaults when the map opens; ?win= ?level= ?colour= ?view= win over uc.settings
-  if (DEEP) { params.set('level', String(DEEP.level)); if (DEEP.kind === 'link') params.set('view', 'connect'); }
+  if (DEEP) {
+    if (DEEP.kind !== 'paper') params.set('level', String(DEEP.level));
+    if (DEEP.kind === 'link' || DEEP.kind === 'link_anchors') params.set('view', 'connect');
+  }
   const pv = params.get('view'), p = pv === 'connect' || pv === '2' ? 2 : pv === 'arriving' || pv === '1' ? 1 : SET.view;
   Object.assign(S, PRESETS[p]);
   const lv = params.has('level') ? +params.get('level') : SET.level; if ([0, 1, 2].includes(lv)) S.level = lv;
   const col = params.get('colour') || SET.colour; if (p === 1 && SET_OK.colour.includes(col)) S.colour = col;
-  const w = params.has('win') ? +params.get('win') : SET.win; if ([3, 6, 12].includes(w)) S.win = {n: w};
+  const wp = params.get('win');
+  if (wp === '28d') S.win = {n: '28d'};
+  else { const w = params.has('win') ? +wp : SET.win; if ([3, 6, 12].includes(w)) S.win = {n: w}; }
   const ci = document.querySelector(`input[name=colour][value=${S.colour}]`); if (ci) ci.checked = true;
   $('tNodes').checked = S.nodes; $('tBridges').checked = S.bridges; $('tPhrases').checked = S.phrases; $('edgeN').value = S.edgeN;
   document.querySelectorAll('[data-act=level]').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.l === S.level)));

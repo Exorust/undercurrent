@@ -14,7 +14,7 @@ Usage:
 Reads point_index, knn, knn_exact_sample, map_meta (from radar.map), topic_members, topics, papers, signals.
 Months are smallint indices, 0 = first month in papers (2023-11). E = last complete month (arch §6.1).
 """
-import argparse, re, sys
+import argparse, datetime as dt, re, sys
 import duckdb, numpy as np, pandas as pd
 from sklearn.feature_extraction.text import CountVectorizer
 from .paths import db_path
@@ -283,6 +283,134 @@ def write_tables(con, month, lab, K, E, m0):
     if ONSET_SHARE != 0.10: print(f"onset share adjusted to {ONSET_SHARE * 100:g}%", file=sys.stderr)
 
 
+def write_daily_tables(con, lab, K, window_days=28, keep_days=60, today=None, own_tx=False):
+    """Build trailing daily tables (daily_meta, topic_days, bridge_days, paper_day_age) from papers.created
+    WITHOUT excluding the partial current month (Astra P0.3 / P0.4).
+    - daily_meta: authoritative as_of_date, window_days=28, n_recent (days_ago 0..27), n_prior (28..55), cs_vol.
+    - topic_days: daily topic paper counts for the last 60 days ending at as_of_date.
+    - bridge_days: daily bridge counts for the last 60 days ending at as_of_date (computed without month <= E).
+    - paper_day_age: row-aligned days_ago (0..55 for recent 56d, 255 for older/unknown) backing recent56.bin.
+    """
+    n = len(lab[0])
+    today_d = today or dt.date.today()
+    pcols = {r[0] for r in con.execute("describe papers").fetchall()}
+    has_created = "created" in pcols
+    has_submitted = "submitted" in pcols
+    date_col = "p.created" if has_created else ("p.submitted" if has_submitted else "null::date")
+    sub_col = "p.submitted" if has_submitted else "null::date"
+    rows = con.execute(
+        f"select pi.row, {date_col} as created, {sub_col} as submitted "
+        "from point_index pi join papers p using(id) order by pi.row"
+    ).fetchall()
+
+    # Authoritative recent date: created <= today and not an old OAI revision (>60d after submitted)
+    auth_dates = {}
+    for row_i, cr, sub in rows:
+        d = cr.date() if isinstance(cr, dt.datetime) else cr
+        s = sub.date() if isinstance(sub, dt.datetime) else sub
+        if d is None or d > today_d:
+            continue
+        if s is not None and (d - s).days > 60:
+            continue
+        auth_dates[int(row_i)] = d
+
+    if auth_dates:
+        as_of = max(auth_dates.values())
+    else:
+        as_of = today_d
+
+    max_age_56 = 2 * window_days
+    days_ago = np.full(n, 255, np.uint8)
+    in_keep = np.zeros(n, dtype=bool)
+    row_days = np.empty(n, dtype=object)
+    row_days[:] = None
+
+    for row_i, d in auth_dates.items():
+        if row_i < 0 or row_i >= n:
+            continue
+        delta = (as_of - d).days
+        if 0 <= delta < max_age_56:
+            days_ago[row_i] = delta
+        if 0 <= delta < keep_days:
+            in_keep[row_i] = True
+            row_days[row_i] = d
+
+    n_recent = int((days_ago < window_days).sum())
+    n_prior = int(((days_ago >= window_days) & (days_ago < max_age_56)).sum())
+    cs_vol = float(n_recent) / max(float(n_prior), 1.0) if (n_recent or n_prior) else 1.0
+
+    td_parts, bd_parts = [], []
+    keep_rows = np.where(in_keep)[0]
+    for lv in (0, 1, 2):
+        larr = lab[lv]
+        if len(keep_rows):
+            cl = larr[keep_rows]
+            ok_c = cl >= 0
+            if ok_c.any():
+                td_parts.append(pd.DataFrame({
+                    "level": np.int8(lv),
+                    "cluster": cl[ok_c].astype(np.int32),
+                    "day": row_days[keep_rows[ok_c]],
+                }).groupby(["level", "cluster", "day"], as_index=False).size().rename(columns={"size": "n"}))
+
+        br, c1, c2, _, _ = bridge_pairs(larr, K, T)
+        bkeep = np.where(br & in_keep)[0]
+        if len(bkeep):
+            bd_parts.append(pd.DataFrame({
+                "level": np.int8(lv),
+                "c1": c1[bkeep].astype(np.int32),
+                "c2": c2[bkeep].astype(np.int32),
+                "day": row_days[bkeep],
+            }).groupby(["level", "c1", "c2", "day"], as_index=False).size().rename(columns={"size": "n_bridge"}))
+
+    td_df = pd.concat(td_parts, ignore_index=True) if td_parts else pd.DataFrame(
+        columns=["level", "cluster", "day", "n"]
+    )
+    bd_df = pd.concat(bd_parts, ignore_index=True) if bd_parts else pd.DataFrame(
+        columns=["level", "c1", "c2", "day", "n_bridge"]
+    )
+    age_df = pd.DataFrame({"row": np.arange(n, dtype=np.int32), "days_ago": days_ago})
+
+    if own_tx:
+        con.execute("begin")
+    con.execute("""create or replace table daily_meta (
+      as_of_date date not null, window_days integer not null,
+      n_recent integer not null, n_prior integer not null, cs_vol double not null)""")
+    con.execute("insert into daily_meta values (?,?,?,?,?)", [as_of, int(window_days), n_recent, n_prior, cs_vol])
+
+    con.execute("""create or replace table topic_days (
+      level tinyint not null, cluster integer not null, day date not null, n integer not null,
+      primary key (level, cluster, day))""")
+    if len(td_df):
+        con.register("_td_df", td_df)
+        con.execute("insert into topic_days select level::tinyint, cluster::integer, day::date, n::integer from _td_df")
+        con.unregister("_td_df")
+
+    con.execute("""create or replace table bridge_days (
+      level tinyint not null, c1 integer not null, c2 integer not null, day date not null, n_bridge integer not null,
+      primary key (level, c1, c2, day), check (c1 < c2))""")
+    if len(bd_df):
+        con.register("_bd_df", bd_df)
+        con.execute(
+            "insert into bridge_days select level::tinyint, c1::integer, c2::integer, day::date, n_bridge::integer from _bd_df"
+        )
+        con.unregister("_bd_df")
+
+    con.execute("""create or replace table paper_day_age (
+      row integer primary key, days_ago utinyint not null)""")
+    con.register("_age_df", age_df)
+    con.execute("insert into paper_day_age select row::integer, days_ago::utinyint from _age_df")
+    con.unregister("_age_df")
+    if own_tx:
+        con.execute("commit")
+
+    print(
+        f"daily_meta: as_of={as_of} win={window_days}d recent={n_recent} prior={n_prior} vol={cs_vol:.3f}; "
+        f"topic_days={len(td_df)} bridge_days={len(bd_df)} paper_day_age={n}",
+        file=sys.stderr,
+    )
+
+
 def write_phrases(con):
     """terms + paper_terms from the shared vocabulary; phrase_papers + phrase_topics for the latest live S3 phrases."""
     df = con.execute(papers_sql("id, " + PAPER_COLS)).df()
@@ -428,6 +556,60 @@ def calibrate(con, month, lab, K, E, m0):
         print(f"  {c} {s}: " + ", ".join(f"{sh:.2f} -> {m0 + onset(ser, sh)}" for sh in (0.05, 0.10, 0.20) if onset(ser, sh) is not None))
 
 
+def daily_selftest():
+    """Verify daily_meta, topic_days, bridge_days, and paper_day_age including a partial latest month."""
+    con = duckdb.connect()
+    # 18 papers: 14 anchor papers in complete months (Oct/Nov 2026) + 4 papers in partial Dec 2026
+    # Anchor rows 0..6 are cluster 0, rows 7..13 are cluster 1.
+    # Rows 14..17 are partial-month Dec papers; rows 14 & 15 have 7 neighbors in c0 and 7 in c1 -> bridges!
+    n = 18
+    con.execute("create table papers (id text primary key, submitted date, created date)")
+    con.execute("create table point_index (row integer primary key, id text)")
+    paper_rows = []
+    for i in range(7):
+        paper_rows.append((f"2610.{i:05d}", dt.date(2026, 10, 1), dt.date(2026, 10, 10)))  # >55d old
+    for i in range(7, 14):
+        paper_rows.append((f"2611.{i:05d}", dt.date(2026, 11, 1), dt.date(2026, 11, 10)))  # prior 28d (days_ago=35)
+    # Partial latest month (Dec 2026): as_of_date = 2026-12-15
+    paper_rows.append(("2612.00014", dt.date(2026, 12, 1), dt.date(2026, 12, 14)))        # recent (days_ago=1)
+    paper_rows.append(("2612.00015", dt.date(2026, 12, 1), dt.date(2026, 12, 15)))        # recent (days_ago=0)
+    paper_rows.append(("2612.00016", dt.date(2026, 12, 1), dt.date(2026, 12, 15)))        # recent (days_ago=0)
+    paper_rows.append(("2612.00017", dt.date(2026, 12, 1), dt.date(2026, 12, 15)))        # recent (days_ago=0)
+    con.executemany("insert into papers values (?,?,?)", paper_rows)
+    con.executemany("insert into point_index values (?,?)", [(i, r[0]) for i, r in enumerate(paper_rows)])
+
+    c = np.array([0] * 7 + [1] * 7 + [0, 1, 0, 1], dtype=np.int32)
+    lab = {0: c, 1: c, 2: c}
+    K = np.zeros((n, K_NBR), dtype=np.int32)
+    for i in range(7):
+        K[i] = [j for j in range(7)] * 2  # pure c0
+    for i in range(7, 14):
+        K[i] = [j for j in range(7, 14)] * 2  # pure c1
+    # Partial-month bridge papers 14 and 15: 7 neighbors in c0 (0..6) and 7 in c1 (7..13)
+    K[14] = list(range(14))
+    K[15] = list(range(14))
+    # Non-bridge partial-month papers 16 and 17
+    K[16] = [0] * 14
+    K[17] = [7] * 14
+
+    write_daily_tables(con, lab, K, window_days=28, keep_days=60, today=dt.date(2026, 12, 20), own_tx=True)
+    dm = con.execute("select as_of_date, window_days, n_recent, n_prior, cs_vol from daily_meta").fetchone()
+    assert dm[:4] == (dt.date(2026, 12, 15), 28, 4, 7) and abs(dm[4] - 4 / 7) < 1e-9, dm
+    # Partial-month Dec 14 & Dec 15 must appear in topic_days and bridge_days!
+    dec_topics = con.execute(
+        "select sum(n) from topic_days where level = 1 and day >= date '2026-12-01'"
+    ).fetchone()[0]
+    assert dec_topics == 4, dec_topics
+    dec_bridges = con.execute(
+        "select day, c1, c2, n_bridge from bridge_days where level = 1 order by day"
+    ).fetchall()
+    assert dec_bridges == [(dt.date(2026, 12, 14), 0, 1, 1), (dt.date(2026, 12, 15), 0, 1, 1)], dec_bridges
+    ages = dict(con.execute("select row, days_ago from paper_day_age").fetchall())
+    assert ages[0] == 255 and ages[7] == 35 and ages[14] == 1 and ages[15] == 0, ages
+    con.close()
+    print("ok daily tables (daily_meta, topic_days, bridge_days, paper_day_age) including partial latest month")
+
+
 def main():
     global T
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -439,7 +621,7 @@ def main():
     ap.add_argument("--db", default=None, help="database path (default data/radar.duckdb)")
     a = ap.parse_args()
     if a.T is not None: T = a.T
-    if a.selftest: selftest(); citelinks_selftest(); return
+    if a.selftest: selftest(); citelinks_selftest(); daily_selftest(); return
     con = duckdb.connect(str(a.db or db_path()), read_only=a.calibrate)
     if a.citelinks_only: citelinks(con); return
     month, lab, K, e, m0, E = load(con)
@@ -449,6 +631,7 @@ def main():
     meta_set(con, knn_recall14=rec, knn_bridge_agree=agree)
     if not ok or a.check_knn: sys.exit(0 if ok else 1)
     write_tables(con, month, lab, K, E, m0)
+    write_daily_tables(con, lab, K, own_tx=False)
     write_phrases(con)
     run_id = meta_get(con, "run_id")
     meta_set(con, bridge_T=int(T), onset_share=ONSET_SHARE, links_run_id=str(run_id))

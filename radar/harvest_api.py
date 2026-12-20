@@ -1,6 +1,11 @@
 """Second harvester: arXiv search API (export.arxiv.org/api/query), by submission date.
 
-Usage: python -m radar.harvest_api --from 2025-07-01 [--until YYYY-MM-DD] [--days 7]
+Usage: python -m radar.harvest_api [--from YYYY-MM-DD] [--until YYYY-MM-DD] [--days 7] [--overlap-days 7]
+       python -m radar.harvest_api --selftest
+
+When --from is omitted, starts --overlap-days (default 7) before the latest harvested created date in DuckDB
+so Thursday arXiv submissions announced on Sunday are never missed across skipped runs (Astra P1.3).
+Empty ranges (0 papers) and unsettled recent windows are never sealed with a permanent _done marker.
 
 Why it exists: on 2026-11-04 the OAI-PMH backend hung on every uncached query,
 so April–November 2026 could not be harvested there. This API filters on the
@@ -9,7 +14,7 @@ because they were revised later. Rows are upserted by id into the same table.
 Each window is fetched in pages of 2000 and re-tried until the number of
 entries matches the API's own totalResults (the API sometimes returns short pages).
 """
-import argparse, datetime as dt, re, sys, time, urllib.parse, urllib.request
+import argparse, datetime as dt, os, pathlib, re, shutil, sys, tempfile, time, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 import duckdb
 from .harvest import SCHEMA
@@ -98,29 +103,143 @@ def window(d0, d1, cats=CATS):
     return total, list(got.values())  # ponytail: accept a short window after 5 tries, logged above
 
 
+def default_from_date(con, overlap_days=7, today=None):
+    """Compute overlapping lookback date from the latest paper date in DuckDB (clamped <= today).
+    Default 7-day overlap ensures Thursday submissions announced on Sunday are never skipped (Astra P1.3).
+    """
+    today_d = today or dt.date.today()
+    row = con.execute("select max(created), max(submitted) from papers").fetchone()
+    anchor = None
+    if row:
+        for val in row:
+            if val is not None:
+                d = val.date() if isinstance(val, dt.datetime) else val
+                anchor = min(d, today_d)
+                break
+    if anchor is None:
+        anchor = today_d
+    return anchor - dt.timedelta(days=max(int(overlap_days), 1))
+
+
+def should_mark_done(d1, n_rows, today, settle_days=2):
+    """Never mark a date range permanently done if 0 papers were returned or if the window is still unsettled."""
+    if n_rows <= 0:
+        return False
+    return d1 <= today - dt.timedelta(days=max(int(settle_days), 0))
+
+
+def _marker_path(raw, cats, d, d1):
+    prefix = "" if cats == "cs.*" else cats.replace(",", "+").replace("*", "x") + "_"
+    return pathlib.Path(raw) / f"api_{prefix}{d}_{d1}_done"
+
+
+def harvest_range(con, raw, frm, stop, days=7, cats=CATS, fetcher=window, today=None, settle_days=2):
+    """Fetch [frm, stop] in chunks of `days`, upserting into DuckDB and writing _done markers only for settled non-empty chunks."""
+    today_d = today or dt.date.today()
+    d, kept = frm, 0
+    while d <= stop:
+        d1 = min(d + dt.timedelta(days=days - 1), stop)
+        mark = _marker_path(raw, cats, d, d1)
+        if not mark.exists():
+            total, rows = fetcher(d, d1, cats)
+            if rows:
+                upsert(con, rows)
+            kept += len(rows)
+            if should_mark_done(d1, len(rows), today_d, settle_days=settle_days):
+                mark.touch()
+            print(f"{d}..{d1}: {len(rows)}/{total} (run total {kept})", file=sys.stderr, flush=True)
+        d = d1 + dt.timedelta(days=1)
+    return kept
+
+
+def selftest():
+    """Verify empty-range marker rule, overlapping lookback, and upsert behavior in an isolated RADAR_ROOT."""
+    today_d = dt.date(2026, 12, 21)  # Monday after Sunday announcement
+    # Empty range must NEVER be marked done even for old historical dates
+    assert not should_mark_done(dt.date(2026, 11, 10), 0, today_d)
+    # Non-empty unsettled recent window (today / yesterday) must NOT be sealed permanently
+    assert not should_mark_done(dt.date(2026, 12, 21), 42, today_d)
+    assert not should_mark_done(dt.date(2026, 12, 20), 42, today_d)
+    # Settled non-empty historical window CAN be marked done
+    assert should_mark_done(dt.date(2026, 12, 19), 42, today_d)
+
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="harvest_api_test_"))
+    prev_root = os.environ.get("RADAR_ROOT")
+    os.environ["RADAR_ROOT"] = str(tmp)
+    try:
+        raw = raw_dir()
+        db = db_path()
+        raw.mkdir(parents=True, exist_ok=True)
+        db.parent.mkdir(parents=True, exist_ok=True)
+        con = duckdb.connect(str(db))
+        con.execute(SCHEMA)
+        con.execute("alter table papers add column if not exists comment text")
+
+        # Empty DB defaults to today - overlap_days (7 days back -> covers prior Thursday)
+        assert default_from_date(con, overlap_days=7, today=today_d) == dt.date(2026, 12, 14)
+
+        sample_row = (
+            "2612.00001", "2026-12-01", "2026-12-17", "2026-12-17",
+            "Test Paper", "Abstract", "cs.LG", ["cs.LG"], ["Alice"], "Accepted at ICML 2027",
+        )
+        upsert(con, [sample_row])
+        # Overlap from max(created)=2026-12-17 with overlap_days=7 -> 2026-12-10 (covers Thu->Sun lag)
+        assert default_from_date(con, overlap_days=7, today=today_d) == dt.date(2026, 12, 10)
+
+        # Upsert with None comment must preserve existing non-null comment
+        upsert(con, [sample_row[:-1] + (None,)])
+        assert con.execute("select comment from papers where id='2612.00001'").fetchone()[0] == "Accepted at ICML 2027"
+
+        calls = []
+        def fake_window(d0, d1, cats):
+            calls.append((d0, d1))
+            if d0 == dt.date(2026, 12, 10):
+                return 0, []  # empty historical range -> must NOT touch _done marker
+            if d0 == dt.date(2026, 12, 13):
+                return 1, [sample_row]  # settled non-empty -> MUST touch _done marker
+            return 1, [("2612.00002", "2026-12-01", "2026-12-20", "2026-12-20",
+                        "Recent Paper", "Abs", "cs.AI", ["cs.AI"], ["Bob"], None)]
+
+        kept = harvest_range(
+            con, raw, dt.date(2026, 12, 10), dt.date(2026, 12, 21),
+            days=3, cats=CATS, fetcher=fake_window, today=today_d,
+        )
+        assert kept == 3, kept
+        assert not _marker_path(raw, CATS, dt.date(2026, 12, 10), dt.date(2026, 12, 12)).exists()
+        assert _marker_path(raw, CATS, dt.date(2026, 12, 13), dt.date(2026, 12, 15)).exists()
+        assert not _marker_path(raw, CATS, dt.date(2026, 12, 19), dt.date(2026, 12, 21)).exists()
+        con.close()
+        print("selftest ok: harvest_api empty-range marker rule, 7-day overlapping lookback, and comment-preserving upsert")
+    finally:
+        if prev_root is None:
+            os.environ.pop("RADAR_ROOT", None)
+        else:
+            os.environ["RADAR_ROOT"] = prev_root
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--from", dest="frm", required=True); ap.add_argument("--until", default=None); ap.add_argument("--days", type=int, default=7)
+    ap.add_argument("--from", dest="frm", default=None, help="start date YYYY-MM-DD (default: max created minus --overlap-days)")
+    ap.add_argument("--until", default=None)
+    ap.add_argument("--days", type=int, default=7)
+    ap.add_argument("--overlap-days", type=int, default=7, help="overlapping lookback days when --from is omitted (default 7)")
     ap.add_argument("--cats", default=CATS, help="comma-separated arXiv categories")
+    ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
+    if a.selftest:
+        return selftest()
     raw = raw_dir()
     db = db_path()
     raw.mkdir(parents=True, exist_ok=True)
     db.parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(db)); con.execute(SCHEMA); con.execute("alter table papers add column if not exists comment text")
-    d, stop, kept = dt.date.fromisoformat(a.frm), dt.date.fromisoformat(a.until) if a.until else dt.date.today(), 0
-    while d <= stop:
-        d1 = min(d + dt.timedelta(days=a.days - 1), stop)
-        mark = raw / f"api_{'' if a.cats == 'cs.*' else a.cats.replace(',', '+').replace('*', 'x') + '_'}{d}_{d1}_done"
-        if not mark.exists():
-            total, rows = window(d, d1, a.cats)
-            if rows:
-                upsert(con, rows)
-            kept += len(rows); mark.touch()
-            print(f"{d}..{d1}: {len(rows)}/{total} (run total {kept})", file=sys.stderr, flush=True)
-        d = d1 + dt.timedelta(days=1)
+    today_d = dt.date.today()
+    frm = dt.date.fromisoformat(a.frm) if a.frm else default_from_date(con, overlap_days=a.overlap_days, today=today_d)
+    stop = dt.date.fromisoformat(a.until) if a.until else today_d
+    kept = harvest_range(con, raw, frm, stop, days=a.days, cats=a.cats, today=today_d)
     n = con.execute("select count(*) from papers").fetchone()[0]
-    print(f"done: {kept} upserted this run, {n} papers in db")
+    print(f"done: {kept} upserted this run ({frm}..{stop}), {n} papers in db")
 
 
 if __name__ == "__main__":
