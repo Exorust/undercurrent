@@ -98,6 +98,7 @@ html.loading #loader { display: flex; animation: ld-bail 0s linear 9s forwards; 
   font: 500 12px/1.2 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap;
   transition: opacity var(--dur-fast) var(--ease-out); }
 #loader.leaving .ld-count { opacity: 0; }
+.ld-count { display: none; }   /* the 000-100 counter is off; the mark alone shows progress */
 .ld-val { display: inline-flex; color: var(--graphite); }
 .ld-d { display: inline-block; height: 1.2em; overflow: hidden; }
 .ld-t { display: block; position: relative; }
@@ -203,6 +204,15 @@ body.past-hero .hmenu.open .hnav { opacity: 1; visibility: visible; transform: n
 .motion .bridge > .hero { z-index: 2; }
 .motion .bridge > .under { z-index: 1; margin-top: -100svh; }
 .fillp { color: var(--ink); }
+
+/* ---------- End of page: scrolling on past the bottom opens the map ---------- */
+.tomap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 46vh; padding: 40px var(--pad) 110px; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; text-align: center; }
+.tm-k { font: 500 12px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); }
+html:not(.motion) .tm-k { display: none; }
+.tm-t { font: 300 clamp(34px, 5vw, 76px)/1.05 var(--display); letter-spacing: -.035em; }
+.tm-bar { display: block; width: min(260px, 60vw); height: 2px; background: var(--line); }
+.tm-bar b { display: block; height: 100%; width: 0; background: var(--ink); }
+html:not(.motion) .tm-bar { display: none; }
 
 /* ---------- Map preview ---------- */
 .frame { display: block; overflow: hidden; border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(18, 18, 18, .12); }
@@ -504,7 +514,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
         <div class="kicker fade"><i>03</i>Autoresearch &amp; local setup</div>
         <h2 class="lines"><span class="l"><span>Wire into your</span></span><span class="l"><span class="m">research loop.</span></span></h2>
       </div>
-      <p class="lead fillp">Give Claude Code, Codex, or Cursor live access to rising papers and cross-field bridges: zero install remotely, or full run tracking and live map control locally.</p>
+      <p class="lead fillp">Try it locally or on your autoresearch loop.</p>
     </div>
     <div class="stack">
     <!-- Mode 1: Remote MCP -->
@@ -581,6 +591,23 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     </div>
   </div>
 </section>
+<section id="loop" data-section="04|Your loop on the map">
+  <div class="wrap">
+    <div class="shead">
+      <div>
+        <div class="kicker fade"><i>04</i>Autoresearch on the map</div>
+        <h2 class="lines"><span class="l"><span>See where your loop</span></span><span class="l"><span class="m">has been.</span></span></h2>
+      </div>
+      <div>
+        <p class="lead fade">Replay a run: the papers each step borrowed from, and what each step did to the metric.</p>
+        <p class="fade" style="margin:18px 0 0"><a class="btn btn-p" href="autoresearch/">See how it works →</a></p>
+      </div>
+    </div>
+    <a class="frame reveal-img" href="autoresearch/" aria-label="Open the autoresearch page">
+      <img src="autoresearch/autoresearch-trace.webp" width="1680" height="1050" loading="lazy" alt="The Undercurrent map with a demo autoresearch run loaded: an orange line joins numbered dots on the map of papers, beside a panel with the metric chart and the list of steps" onerror="this.parentNode.hidden=true">
+    </a>
+  </div>
+</section>
 </main>
 
 <footer data-section="">
@@ -622,6 +649,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     </p>
   </div>
 </footer>
+<a class="tomap" id="toMap" href="map/"><span class="tm-k">Keep scrolling</span><span class="tm-t">Open the map <span aria-hidden="true">→</span></span><i class="tm-bar" aria-hidden="true"><b id="toMapBar"></b></i></a>
 
 <script>
 (function () {
@@ -1162,6 +1190,29 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     setTab((curTab + 1) % tabs.length);
   }, 10000);
   function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
+  // Past the bottom: more scrolling fills the bar and plays the triangle opening, then the map opens.
+  // Wheel events in the first 0.7 s after arriving do not count, so the tail of a fast scroll cannot open it by accident.
+  (function () {
+    if (!motion) return;
+    var NEED = 900, pull = 0, gone = false, since = 0, idle = 0, ty = null, bar = document.getElementById('toMapBar');
+    function atEnd() { return window.scrollY > 200 && window.scrollY >= maxScroll() - 2; }
+    function show() { bar.style.width = (100 * pull / NEED).toFixed(1) + '%'; if (pull > 0) wave.draw(clamp(pull / NEED) * 0.97, 0); else wave.draw(0, 1); }
+    function set(v) {
+      if (gone) return;
+      pull = Math.max(0, v); show();
+      if (pull >= NEED) { gone = true; wave.draw(1, 0); location.href = 'map/'; }
+    }
+    window.addEventListener('scroll', function () { if (!atEnd()) { since = 0; if (pull) set(0); } else if (!since) since = performance.now(); }, {passive: true});
+    window.addEventListener('wheel', function (e) {
+      if (gone || tour.on || !atEnd() || e.deltaY <= 0 || !since || performance.now() - since < 700) return;
+      set(pull + Math.min(e.deltaY, 120));
+      clearTimeout(idle); idle = setTimeout(function () { set(0); }, 1200);
+    }, {passive: true});
+    window.addEventListener('touchstart', function (e) { ty = atEnd() && since && performance.now() - since > 300 ? e.touches[0].clientY : null; }, {passive: true});
+    window.addEventListener('touchmove', function (e) { if (ty !== null && !tour.on) set((ty - e.touches[0].clientY) * 3); }, {passive: true});
+    window.addEventListener('touchend', function () { ty = null; set(0); }, {passive: true});
+    window.addEventListener('pageshow', function () { gone = false; pull = 0; show(); });   // coming back with the Back button
+  })();
   function maxScroll() { return Math.max(0, document.documentElement.scrollHeight - window.innerHeight); }
   window.addEventListener('scroll', onScroll, {passive: true});
   window.addEventListener('load', onScroll);
@@ -1186,6 +1237,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
       var cardY = function () { return docTop(stack) - vh * 0.13; };   // then both tabs of the setup card
       stops.push({y: cardY, dur: 2.4, hold: 2.2, run: function () { setWire(0); }});
       stops.push({y: cardY, dur: 0.01, hold: 2.6, run: function () { setWire(1); }});
+      stops.push({y: function () { return docTop(document.getElementById('loop')) + 40; }, dur: 2.6, hold: 2.4});
       return stops;
     }
     var legs = [], y0 = 0, y1 = 0, t0 = 0, dur = 1, leg = null;
