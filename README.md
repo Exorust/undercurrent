@@ -1,5 +1,7 @@
 # undercurrent
 
+[![The Undercurrent map of arXiv computer-science papers, with a demo autoresearch run drawn on it as an orange line](radar/autoresearch-trace.webp)](https://undercurrent.sh/)
+
 A map of every computer-science paper on arXiv since November 2023 (490k+ CS papers, updated regularly), built to answer two questions:
 
 1. **What is arriving?** Which topics and sub-topics are growing faster than computer science as a whole over the last 3, 6 or 12 complete months (and rolling 28-day updates).
