@@ -2575,7 +2575,8 @@ function selHeader(s) {
 }
 function selView(s) {
   const j = s.data, v = (j && j.growth && j.growth.window && j.growth.window.vol_ratio) || volOf() || 1;
-  let h = `<h2 style="margin:0 0 2px;font-size:16px">${esc(s.label)}</h2><div class="sub2">${selHeader(s)}</div>`;
+  // Back: a current (unpinned) selection is dismissed; a pinned A or B stays and the panel returns to the overview.
+  let h = `<div style="margin-bottom:4px"><a href="#" data-act="selBack" class="small">← back</a></div><h2 style="margin:0 0 2px;font-size:16px">${esc(s.label)}</h2><div class="sub2">${selHeader(s)}</div>`;
   if (s.kind === 'album' && s.albumSummary) {
     const a = s.albumSummary;
     h += `<div class="def"><b>${fmt(a.mapped)} mapped</b> · ${fmt(a.duplicates)} duplicate${a.duplicates === 1 ? '' : 's'} · ${fmt(a.unmapped.length)} unmapped/pending` +
@@ -3111,6 +3112,7 @@ document.addEventListener('click', e => {
     case 'delConfirm': delSaved(d.id, true); break;
     case 'zoomMatches': if (S.focus && S.focus.rows) fitRows(S.focus.rows); break;
     case 'back': closeEvidence(); break;
+    case 'selBack': e.preventDefault(); if (S.focus && S.focus === S.cur) clearSlot('cur'); else { S.view = 'summary'; renderInspector(); } break;
     case 'evSort': S.ev.newest = !S.ev.newest; S.ev.page = 0; renderInspector(); break;
     case 'evPage': S.ev.page += +d.d; renderInspector(); break;
     case 'evMap': S.ev.onMap = !S.ev.onMap; renderInspector(); render(); break;
