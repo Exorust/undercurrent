@@ -2,7 +2,9 @@
 
 <a href="https://undercurrent.sh/"><img src="docs/readme-hero.webp" alt="Undercurrent: a map of 490,000 arXiv computer-science papers, coloured from blue (shrinking topics) to orange (growing topics)" width="100%"></a>
 
-**A map of every computer-science paper on arXiv since November 2023. See which areas grow fastest, and connect it to your research loop.**
+**A map of every computer-science paper on arXiv since November 2023. See which areas grow fastest.**
+
+**V2: [Now add it to autoresearch!](https://undercurrent.sh/autoresearch/)**
 
 [![GitHub stars](https://img.shields.io/github/stars/Exorust/undercurrent?style=social)](https://github.com/Exorust/undercurrent)
 [![Website](https://img.shields.io/badge/website-undercurrent.sh-c4501b)](https://undercurrent.sh/)
