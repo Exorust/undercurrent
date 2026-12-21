@@ -651,6 +651,16 @@ body.rail #side #setBtn{flex:none;width:34px;padding:0;justify-content:center}
 :is(#settings,.dlg) table th[scope=row]{white-space:nowrap}
 :is(#settings,.dlg) kbd{display:inline-block;min-width:20px;padding:2px 5px;border:1px solid var(--color-hair);border-radius:6px;text-align:center;color:var(--color-text);background:var(--color-well)}
 :is(#settings,.dlg) pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--color-well);padding:8px;border-radius:8px;font-size:12px;margin:4px 0}
+#settings .setagent{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:16px 0 4px;padding:14px 16px;border-radius:12px;background:#1c1c1c;color:#ffffff}
+#settings .setagent div{display:flex;flex-direction:column;gap:2px;min-width:0}
+#settings .setagent strong{font:500 15px/1.3 "Montserrat",system-ui,sans-serif}
+#settings .setagent span{font-size:12px;color:rgba(255,255,255,.7)}
+#settings .setagent button.pri{padding:8px 16px;min-height:36px;background:#ffffff!important;color:#1c1c1c!important;border-color:#ffffff!important}
+#settings .setacc summary{display:flex;align-items:center;min-height:36px;cursor:pointer;font-size:14px;border-bottom:1px solid var(--color-divider)}
+#settings .setacc summary::after{content:"+";margin-left:auto;color:var(--color-muted)}
+#settings .setacc[open] summary::after{content:"\2212"}
+#settings .setacc summary::-webkit-details-marker{display:none}
+#settings .setacc .srow{padding-left:14px}
 :is(#settings,.dlg) .mcpl{margin:10px 0 2px;font-size:13px}
 #setConfirm{margin:6px 0;padding:8px 10px;border-radius:10px;background:#fff4ec;font-size:13px}
 #setConfirm button[data-act=setClearSavedYes]{background:var(--color-text);color:#ffffff;border-color:var(--color-text)!important}
@@ -971,28 +981,20 @@ button.fchip:hover:not(:disabled),button.fsel:hover:not(:disabled){background:va
 <div id="setScrim" data-act="setClose" hidden></div>
 <div id="settings" role="dialog" aria-modal="true" aria-labelledby="setTitle" tabindex="-1" hidden>
   <div class="sethead"><h2 id="setTitle">Settings</h2><button id="setClose" class="ib nu" data-act="setClose" aria-label="Close settings" title="Close (Esc)"><i data-i="x"></i></button></div>
+  <div class="setagent"><div><strong>Connect your agent</strong><span>One command. No install, login or API key.</span></div><button class="pri" data-act="agentDlg" aria-haspopup="dialog">Connect your agent…</button></div>
   <h2 class="sech">Display</h2>
   <div class="srow"><span id="slText">Text size</span><span class="seg" role="radiogroup" aria-labelledby="slText"><button role="radio" data-act="set" data-k="text" data-v="s">Small</button><button role="radio" data-act="set" data-k="text" data-v="m">Normal</button><button role="radio" data-act="set" data-k="text" data-v="l">Large</button></span></div>
   <div class="srow"><span id="slPoint">Point size</span><span class="seg" role="radiogroup" aria-labelledby="slPoint"><button role="radio" data-act="set" data-k="point" data-v="s">Small</button><button role="radio" data-act="set" data-k="point" data-v="m">Normal</button><button role="radio" data-act="set" data-k="point" data-v="l">Large</button></span></div>
   <div class="srow"><span id="slLabels">Label density</span><span class="seg" role="radiogroup" aria-labelledby="slLabels"><button role="radio" data-act="set" data-k="labels" data-v="few">Fewer</button><button role="radio" data-act="set" data-k="labels" data-v="normal">Normal</button><button role="radio" data-act="set" data-k="labels" data-v="more">More</button></span></div>
+  <details class="setacc"><summary>Accessibility</summary>
   <div class="srow"><span id="slContrast">High contrast</span><span class="seg" role="radiogroup" aria-labelledby="slContrast"><button role="radio" data-act="set" data-k="contrast" data-v="system">System</button><button role="radio" data-act="set" data-k="contrast" data-v="on">On</button><button role="radio" data-act="set" data-k="contrast" data-v="off">Off</button></span></div>
   <div class="srow"><span id="slMotion">Reduced motion</span><span class="seg" role="radiogroup" aria-labelledby="slMotion"><button role="radio" data-act="set" data-k="motion" data-v="system">System</button><button role="radio" data-act="set" data-k="motion" data-v="on">On</button><button role="radio" data-act="set" data-k="motion" data-v="off">Off</button></span></div>
-  <h2 class="sech">Defaults when the map opens</h2>
-  <div class="srow"><span id="slWin">Window</span><span class="seg" role="radiogroup" aria-labelledby="slWin"><button role="radio" data-act="set" data-k="win" data-v="3">3 months</button><button role="radio" data-act="set" data-k="win" data-v="6">6 months</button><button role="radio" data-act="set" data-k="win" data-v="12">12 months</button></span></div>
-  <div class="srow"><span id="slLevel">Level</span><span class="seg" role="radiogroup" aria-labelledby="slLevel"><button role="radio" data-act="set" data-k="level" data-v="2">Areas</button><button role="radio" data-act="set" data-k="level" data-v="1">Topics</button><button role="radio" data-act="set" data-k="level" data-v="0">Sub-topics</button></span></div>
-  <div class="srow"><span id="slColour">Colour by</span><span class="seg" role="radiogroup" aria-labelledby="slColour"><button role="radio" data-act="set" data-k="colour" data-v="growth">Growth</button><button role="radio" data-act="set" data-k="colour" data-v="topic">Topic</button><button role="radio" data-act="set" data-k="colour" data-v="date">Date</button></span></div>
-  <div class="srow"><span id="slView">Question</span><span class="seg" role="radiogroup" aria-labelledby="slView"><button role="radio" data-act="set" data-k="view" data-v="1">What is arriving</button><button role="radio" data-act="set" data-k="view" data-v="2">How topics connect</button></span></div>
-  <p class="snote">Applied the next time the map opens. Link parameters (?win=, ?level=, ?colour=, ?view=) take precedence.</p>
-  <h2 class="sech">Panels</h2>
-  <div class="sbtnrow"><button data-act="setReset">Reset panel sizes</button><span class="snote" style="margin:0">Drag the edges of the sidebar, the details panel and the table to resize them.</span></div>
-  <h2 class="sech">Help</h2>
-  <div class="sbtnrow"><button data-act="setTour">Restart the tour</button><button data-act="helpDlg" data-sec="keys" aria-haspopup="dialog">Keyboard shortcuts…</button></div>
-  <h2 class="sech">Your data</h2>
-  <div class="sbtnrow"><button data-act="setClearRecent">Clear recent selections</button><button id="setClearSavedBtn" data-act="setClearSaved">Clear saved selections</button></div>
+  </details>
+  <p class="snote">The map opens with the window, level, colour and question you used last.</p>
+  <h2 class="sech">More</h2>
+  <div class="sbtnrow"><button data-act="setTour">Restart the tour</button><button data-act="helpDlg" data-sec="keys" aria-haspopup="dialog">Keyboard shortcuts…</button><button data-act="setReset">Reset panel sizes</button><button data-act="setClearRecent">Clear recent selections</button><button id="setClearSavedBtn" data-act="setClearSaved">Clear saved selections</button><button data-act="setResetAll">Reset all settings</button></div>
   <div id="setConfirm" hidden></div>
   <p class="snote" id="setDataNote">Settings, panel sizes and recent selections are stored only in this browser.</p>
-  <h2 class="sech">Agents</h2>
-  <div class="sbtnrow"><button data-act="agentDlg" aria-haspopup="dialog">Connect your agent…</button></div>
 </div>
 <dialog id="agentDlg" class="dlg" aria-labelledby="agentDlgTitle">
   <div class="sethead"><h2 id="agentDlgTitle" tabindex="-1">Connect your agent</h2><button class="ib nu" data-act="dlgClose" aria-label="Close Connect your agent" title="Close (Esc)"><i data-i="x"></i></button></div>
@@ -3174,7 +3176,7 @@ function howHTML() {  // F52: the title-bar (i) note and the link-evidence "how 
   <p><b>kNN precision.</b> recall@14 ${m.knn_recall14 != null ? m.knn_recall14 : '–'}${m.knn_bridge_agree != null ? `, bridge agreement ${m.knn_bridge_agree}%` : ''} against an exact search.</p></section>
   <section id="howBacktest"><h3>Track record (backtest)</h3><p>Going back to four earlier cutoffs, the top 50 rising phrases went on to grow at least 1.5× faster than CS in 36 % of cases, against a 27 % baseline (every phrase that passed the filters). 22 % of them faded, the same as the baseline (22 %). A real but modest lift: treat the map as a place to start reading, not a forecast.</p></section>
   <section id="howCites"><h3>Citations</h3><p>Citation counts from Semantic Scholar, refreshed monthly. Percentile compares a paper with others submitted the same month. Citation links count references between papers in the map; papers from 2024 cite mostly older work, so links undercount topics whose papers are mostly from 2024.</p></section>
-  <p class="muted small">Colour mode resets to growth on reload (or to the default chosen in Settings).</p>`;
+  <p class="muted small">The map opens with the colour mode you used last.</p>`;
 }
 function escLayer() {  // innermost first; F43.5: sheet -> lasso/compare -> current -> B -> A -> overview preset
   const dd = document.querySelector('details.dd[open]'); if (dd) { dd.open = false; return; }
@@ -3685,6 +3687,18 @@ function applyDefaults() {  // Defaults when the map opens; ?win= ?level= ?colou
   setTab(p === 2 ? 'links' : 'topics'); $('tbLinks').classList.toggle('invite', p === 2);
   syncPreset();
 }
+// The map opens with the view used last. ponytail: saved when the page is hidden, not on each change.
+// A link that carries its own view (?win= ?level= ?colour= ?view=, or a deep link) and a running tour do not change the saved view.
+function saveView() {
+  if (TOUR.active || DEEP || ['win', 'level', 'colour', 'view'].some(k => params.has(k))) return;
+  const v = $('q2').getAttribute('aria-pressed') === 'true' ? 2 : 1;
+  SET.view = v; if ([0, 1, 2].includes(S.level)) SET.level = S.level;
+  if ([3, 6, 12].includes(S.win.n)) SET.win = S.win.n;
+  if (v === 1 && SET_OK.colour.includes(S.colour)) SET.colour = S.colour;
+  lsSet('uc.settings', JSON.stringify(SET));
+}
+addEventListener('pagehide', saveView);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveView(); });
 let setPrevFocus = null;
 function openSettings() {
   const d = $('settings'); if (!d.hidden) return;
@@ -3717,6 +3731,7 @@ document.addEventListener('click', e => {
     case 'setClose': closeSettings(); break;
     case 'set': setSetting(d.k, d.v); break;
     case 'setReset': resetLayout(); announce('Panel sizes reset'); break;
+    case 'setResetAll': SET = {...SET_DEF}; lsSet('uc.settings', JSON.stringify(SET)); applySettings(); render(); queueLabels(); resetLayout(); announce('All settings reset'); break;
     case 'setTour': closeSettings(); document.dispatchEvent(new CustomEvent('uc:tour', {detail: {tour: 'first'}})); break;
     case 'setClearRecent': RECENT = []; lsSet('uc.recent', '[]'); renderRecent(); announce('Recent selections cleared'); break;
     case 'setClearSaved': {
