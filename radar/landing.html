@@ -18,7 +18,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&display=swap">
 <script>(function(){var d=document.documentElement;d.className+=' js';try{var q=new URLSearchParams(location.search);
 if(q.get('intro')==='1'||!(q.get('skip_intro')==='1'||matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.webdriver||sessionStorage.getItem('uc.introSeen')==='1'))d.className+=' loading';}catch(e){}})();</script>
 <style>
@@ -43,7 +43,8 @@ if(q.get('intro')==='1'||!(q.get('skip_intro')==='1'||matchMedia('(prefers-reduc
   --dur-med: .6s;
   --dur-slow: 1s;
   --serif: "Instrument Serif", Georgia, serif;
-  --sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sans: Montserrat, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: Montserrat, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; }
@@ -63,11 +64,12 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; border-radius: 10px; font: 500 14px/1 var(--sans);
   text-decoration: none; letter-spacing: .01em; white-space: nowrap; cursor: pointer; transition: background .15s, border-color .15s, transform .15s; }
 .btn-p { background: var(--ink); border: 1px solid var(--ink); color: var(--canvas); }
-.btn-p:hover { background: #d9d9d9; color: var(--canvas); }
+.btn-p:hover { opacity: .86; color: var(--canvas); }
 .btn-s { background: transparent; border: 1px solid var(--line); color: var(--ink); }
-.btn-s:hover { background: var(--hover); color: var(--ink); border-color: rgba(250, 250, 250, .4); }
+.btn-s:hover { background: var(--hover); color: var(--ink); border-color: var(--graphite); }
 section { padding: clamp(80px, 11vw, 160px) 0; border-top: 1px solid var(--line); }
-h2 { font: 400 clamp(38px, 5.2vw, 76px)/1.02 var(--serif); letter-spacing: -.025em; margin: 0; }
+h2 { font: 300 clamp(32px, 4.7vw, 72px)/1.07 var(--display); letter-spacing: -.035em; margin: 0; }
+h2.lines .l + .l { padding-left: clamp(0px, 7vw, 120px); }
 h2 .m, h1 .m { color: var(--graphite); }
 h3 { font: 500 17px/1.3 var(--sans); margin: 0 0 8px; }
 .kicker { display: flex; align-items: baseline; gap: 14px; margin-bottom: 26px; font: 500 12px/1.4 var(--sans); letter-spacing: .14em; color: var(--graphite); text-transform: uppercase; }
@@ -95,11 +97,14 @@ html.loading #loader { display: flex; animation: ld-bail 0s linear 9s forwards; 
 .ld-t span + span { position: absolute; top: 100%; left: 0; }
 html.loading:not(.landed) .brand svg { visibility: hidden; }   /* the loader's mark lands here */
 
-/* ---------- Navigation (compact bar, slides in after the hero) ---------- */
-nav.top { position: fixed; top: 0; left: 0; right: 0; z-index: 20; background: rgba(12, 12, 12, .78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); font: 500 13px/1 var(--sans); }
-.js nav.top { transform: translateY(-101%); visibility: hidden; transition: transform var(--dur-med) var(--ease-out), visibility 0s var(--dur-med); }
-.js body.past-hero nav.top { transform: none; visibility: visible; transition: transform var(--dur-med) var(--ease-out), visibility 0s; }
-html:not(.js) .htop { display: none; }
+/* ---------- Light surfaces: the same variables, flipped ---------- */
+.light { --canvas: #fafafa; --paper: #ffffff; --side: #f0efec; --line: rgba(18, 18, 18, .14); --ink: #121212; --graphite: rgba(18, 18, 18, .62); --ash: rgba(18, 18, 18, .62);
+  --hover: rgba(18, 18, 18, .06); --accent: #121212; --accent-tint: rgba(18, 18, 18, .08); --warm: #c4501b; background: var(--canvas); color: var(--ink); }
+.sheet { border-top: 0; padding-top: 0; border-radius: 0 0 28px 28px; }
+.sheet + section { border-top: 0; }
+
+/* ---------- Top bar (narrow screens only; wide screens use the fixed frame) ---------- */
+nav.top { display: none; position: fixed; top: 0; left: 0; right: 0; z-index: 20; background: rgba(12, 12, 12, .78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); font: 500 13px/1 var(--sans); }
 nav.top .wrap { display: flex; align-items: center; gap: 24px; height: 56px; }
 nav.top a { text-decoration: none; color: var(--graphite); }
 nav.top a:hover { color: var(--accent); }
@@ -116,18 +121,45 @@ nav.top .btn { padding: 9px 15px; font: 500 13px/1 var(--sans); color: var(--can
 nav.top .btn:hover { color: var(--canvas); }
 nav.top .btn .short { display: none; }
 
-/* ---------- Hero: full screen, statement bottom left, point cloud behind ---------- */
-.hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; isolation: isolate; }
-#fieldCanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
-.htop { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: var(--pad); }
-.htop .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
+/* ---------- Fixed frame: logo and menu on top, section label and tour button below.
+   "difference" blending turns it black over light surfaces and white over dark ones. ---------- */
+.htop, .rail { position: fixed; left: 0; right: 0; z-index: 30; pointer-events: none; color: #fafafa; }
+.htop { mix-blend-mode: difference; }
+body.past-hero .htop .brand span { opacity: 0; }
+.htop a, .htop button, .rail a, .rail button { pointer-events: auto; }
+.htop { top: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: var(--pad); }
+.htop .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
 .htop .brand span { font-size: 30px; }
 .htop .brand svg { width: 26px; height: 26px; }
-.hnav { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 14px; font: 500 12px/1.25 var(--sans); letter-spacing: .16em; text-transform: uppercase; }
-.hnav a { text-decoration: none; color: var(--ink); }
-.hbody { padding: 0 var(--pad) clamp(76px, 11vh, 116px); max-width: 900px; will-change: transform; }
-.hero h1 { font: 400 clamp(46px, 7vw, 112px)/.98 var(--serif); letter-spacing: -.035em; margin: 0 0 22px; }
-.hero p.one { font-size: clamp(17px, 1.6vw, 21px); line-height: 1.45; color: var(--graphite); max-width: 520px; margin: 0 0 32px; }
+.hmenu { position: relative; display: flex; flex-direction: column; align-items: flex-end; }
+.hmenu.open { pointer-events: auto; }
+.menu-btn { position: absolute; top: 0; right: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; font: 500 12px/1.25 var(--sans); letter-spacing: .16em; text-transform: uppercase;
+  opacity: 0; visibility: hidden; transition: opacity var(--dur-fast), visibility 0s var(--dur-fast); }
+.hnav { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 14px; font: 500 12px/1.25 var(--sans); letter-spacing: .16em; text-transform: uppercase;
+  transition: opacity var(--dur-fast), transform var(--dur-fast) var(--ease-out), visibility 0s; }
+.hnav a { text-decoration: none; color: inherit; }
+body.past-hero .menu-btn { opacity: 1; visibility: visible; transition: opacity var(--dur-fast), visibility 0s; }
+body.past-hero .hnav { margin-top: 30px; opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity var(--dur-fast), transform var(--dur-fast), visibility 0s var(--dur-fast), margin-top 0s var(--dur-fast); }
+body.past-hero .hmenu.open .hnav { opacity: 1; visibility: visible; transform: none; transition: opacity var(--dur-fast), transform var(--dur-fast) var(--ease-out), visibility 0s; }
+.rail { bottom: 0; height: 74px; padding: 0 var(--pad); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; font: 500 11px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
+.sec, .tour { height: 38px; padding: 0 16px; border: 1px solid rgba(250, 250, 250, .2); border-radius: 999px; background: rgba(12, 12, 12, .8); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.sec { min-width: 0; justify-self: start; display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; overflow: hidden; }
+.sec[hidden] { display: none; }
+.sec i { font-style: normal; opacity: .55; }
+.sec b { font-weight: 500; }
+.tour { grid-column: 2; display: inline-flex; align-items: center; gap: 10px; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.tour:hover, .tour.on { border-color: #fafafa; }
+.tour svg { width: 11px; height: 11px; fill: currentColor; flex: none; }
+.tour .i-stop, .tour.on .i-play { display: none; }
+.tour.on .i-stop { display: block; }
+.tour-w:empty { display: none; }
+
+/* ---------- Hero: full screen, statement bottom left, point cloud behind ---------- */
+.hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; isolation: isolate; background: var(--canvas); }
+#fieldCanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.hbody { padding: 0 var(--pad) 20px; max-width: 980px; will-change: transform, opacity; }
+.hero h1 { font: 300 clamp(38px, 5.4vw, 84px)/1.05 var(--display); letter-spacing: -.04em; margin: 0 0 24px; }
+.hero p.one { font-size: clamp(17px, 1.5vw, 20px); line-height: 1.45; color: var(--graphite); max-width: 520px; margin: 0 0 32px; }
 
 .cta-doors { display: grid; grid-template-columns: repeat(2, minmax(0, 330px)); gap: 12px; }
 .door-btn {
@@ -149,43 +181,53 @@ nav.top .btn .short { display: none; }
 .door-btn.secondary:hover { background: var(--hover); border-color: var(--ink); color: var(--ink); }
 .door-btn.secondary .db-sub { color: var(--graphite); }
 .mnote { display: none; margin: 14px 0 0; font-size: 14px; color: var(--graphite); max-width: 340px; }
+.hfoot { padding: 0 var(--pad) 88px; font: 500 11px/1.5 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); }
 
-.hfoot { position: absolute; left: var(--pad); right: var(--pad); bottom: 22px; display: flex; justify-content: space-between; align-items: center; gap: 16px;
-  font: 500 11px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); }
-.hfoot a { display: inline-flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
-.hfoot a:hover { color: var(--ink); }
-.scroll-cue i { display: block; width: 1px; height: 28px; background: currentColor; transform-origin: top; }
-@keyframes cue { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 50.01% { transform: scaleY(1); transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
-@media (prefers-reduced-motion: no-preference) { .scroll-cue i { animation: cue 2.2s var(--ease-in-out) infinite; } }
+/* ---------- Bridge: the hero stays pinned while the wave opens the light section under it ---------- */
+.under { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 110px 0 100px; }
+.under .shead { margin-bottom: 0; }
+.under .lead { font-size: clamp(18px, 1.7vw, 24px); line-height: 1.4; }
+#waveCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+.motion .bridge { height: calc(100svh + 170vh); }
+.motion .bridge > .hero, .motion .bridge > .under { position: sticky; top: 0; height: 100svh; min-height: 0; }
+.motion .bridge > .hero { z-index: 2; }
+.motion .bridge > .under { z-index: 1; margin-top: -100svh; }
+.fillp { color: var(--ink); }
 
 /* ---------- Map preview ---------- */
-.frame { display: block; overflow: hidden; border-radius: 16px; }
+.frame { display: block; overflow: hidden; border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(18, 18, 18, .12); }
 .frame img { display: block; width: 100%; height: auto; transition: transform 1.4s var(--ease-out); }
 .frame:hover img { transform: scale(1.012); }
 .frame[hidden] { display: none; }
 
-/* ---------- Emerging Areas ---------- */
-.now { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.now .tile { padding: 20px 18px; }
-.now .th { flex-wrap: nowrap; white-space: nowrap; display: flex; align-items: center; gap: 7px; padding-bottom: 14px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
-.now .th .ico { width: 18px; height: 18px; color: var(--graphite); }
-.now .th .label { letter-spacing: 0; color: var(--ink); font-size: 13px; }
-.now .th .win { flex: none; white-space: nowrap; padding: 5px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--side); margin-left: auto; font: 400 12px/1 var(--sans); color: var(--graphite); }
-.now ol { list-style: none; margin: 0; padding: 0; }
-.now li a { position: relative; display: block; padding: 12px 24px 12px 6px; border-radius: 6px; text-decoration: none; border-bottom: 1px solid var(--line); }
-.now li:last-child a { border-bottom: 0; }
-.now li a:hover, .now li a:focus-visible { background: var(--hover); }
-.now li a .arrow { position: absolute; right: 6px; top: 12px; color: var(--graphite); }
-.now li a:hover .t, .now li a:focus-visible .t { color: var(--accent); text-decoration: underline; }
-.now .t { display: block; overflow-wrap: anywhere; font: 500 15px/1.35 var(--sans); color: var(--ink); }
-.now .s { display: block; font: 400 12px/1.5 var(--sans); color: var(--graphite); margin-top: 4px; overflow-wrap: anywhere; }
-.fig { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font: 400 13px/1.3 var(--sans); color: var(--graphite); font-variant-numeric: tabular-nums; }
+/* ---------- Emerging areas: a large counter stays pinned on the left while the rows pass on the right ---------- */
+.pin { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.7fr); gap: clamp(32px, 6vw, 96px); align-items: start; }
+.pin-side { position: sticky; top: 24vh; }
+.pin-num { display: flex; align-items: flex-start; gap: 10px; font: 300 clamp(96px, 13vw, 190px)/.86 var(--display); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+.pin-num sup { margin-top: 14px; font: 500 12px/1 var(--sans); letter-spacing: .1em; color: var(--graphite); }
+.pin-dashes { display: flex; gap: 6px; margin: 26px 0 18px; }
+.pin-dashes i { width: 24px; height: 2px; background: var(--line); transition: background var(--dur-fast); }
+.pin-dashes i.on { background: var(--ink); }
+.pin-title { font: 500 12px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); }
+.plist { margin-bottom: clamp(56px, 8vw, 110px); }
+.plist:last-child { margin-bottom: 0; }
+.plist .th { display: flex; align-items: center; gap: 10px; padding-bottom: 16px; border-bottom: 1px solid var(--ink); }
+.plist .th .ico { width: 18px; height: 18px; color: var(--graphite); }
+.plist .th .label { font: 500 12px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
+.plist .th .win { margin-left: auto; font: 500 11px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); white-space: nowrap; }
+.plist ol { list-style: none; margin: 0; padding: 0; }
+.plist li a { position: relative; display: block; padding: 26px 48px 26px 0; text-decoration: none; border-bottom: 1px solid var(--line); transition: opacity .45s var(--ease-out), padding-left .45s var(--ease-out); }
+.plist li a .arrow { position: absolute; right: 4px; top: 30px; font-size: 20px; color: var(--graphite); transition: transform var(--dur-fast) var(--ease-out); }
+.plist li a:hover .arrow, .plist li a:focus-visible .arrow { transform: translateX(6px); color: var(--ink); }
+.plist .t { display: block; overflow-wrap: anywhere; font: 400 clamp(19px, 2.2vw, 31px)/1.2 var(--display); letter-spacing: -.02em; color: var(--ink); }
+.plist .s { display: block; font: 400 13px/1.5 var(--sans); color: var(--graphite); margin-top: 6px; overflow-wrap: anywhere; }
+.fig { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font: 400 13px/1.3 var(--sans); color: var(--graphite); font-variant-numeric: tabular-nums; }
 .fig .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .new { display: inline-block; font: 600 11px/1 var(--sans); letter-spacing: .04em; text-transform: uppercase; padding: 4px 7px; border-radius: 999px; color: var(--accent); background: var(--accent-tint); }
 .foot-note { margin-top: 20px; font: 400 13px/1.6 var(--sans); color: var(--graphite); }
-.empty { color: var(--graphite); font: 400 13px/1.4 var(--sans); padding: 12px 0; }
+.empty { color: var(--graphite); font: 400 13px/1.4 var(--sans); padding: 26px 0; }
 
-.shifts { margin-top: 16px; padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.shifts { margin-top: clamp(40px, 6vw, 80px); padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .shifts[hidden] { display: none; }
 .shifts-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--side); border: 1px solid var(--line); color: var(--ink); font: 600 12px/1.2 var(--sans); white-space: nowrap; }
 .shifts-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--warm); flex: none; }
@@ -196,14 +238,12 @@ nav.top .btn .short { display: none; }
 .shift-chip:hover, .shift-chip:focus-visible { background: var(--hover); color: var(--accent); }
 .shift-chip .sd { color: var(--warm); font-variant-numeric: tabular-nums; font-weight: 500; white-space: nowrap; }
 
-/* ---------- Wire into Local & Setup Section ---------- */
-.wire-switch { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--side); border: 1px solid var(--line); }
-.wire-switch button { border: 0; background: transparent; color: var(--graphite); font: 500 13px/1 var(--sans); padding: 10px 16px; border-radius: 8px; cursor: pointer; min-height: 40px; }
-.wire-switch button[aria-pressed="true"] { background: var(--ink); color: var(--canvas); }
-
-.wire-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 28px; padding: 28px; align-items: start; }
-.wire-panel[hidden] { display: none; }
-.wire-panel h3 { font-size: 20px; margin: 0 0 10px; }
+/* ---------- Wire in: two light cards; the second slides over the first, which tilts back ---------- */
+.card { border-radius: 22px; padding: clamp(22px, 3vw, 40px); margin-bottom: 28px; transform-origin: 50% 0; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-bottom: 18px; margin-bottom: 26px; border-bottom: 1px solid var(--line); }
+.card-head h3 { font: 400 clamp(24px, 3vw, 42px)/1.1 var(--display); letter-spacing: -.03em; margin: 0; }
+.card-head span { font: 500 11px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); white-space: nowrap; }
+.wire-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
 .wire-panel p { margin: 0 0 14px; color: var(--graphite); font-size: 15px; }
 .wire-list { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 10px; font-size: 14px; line-height: 1.55; color: var(--graphite); }
 .wire-list li { display: block; position: relative; padding-left: 14px; overflow-wrap: anywhere; }
@@ -241,7 +281,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
 .lr-c { display: inline-block; overflow: hidden; height: 1.25em; line-height: 1.25; vertical-align: top; }
 .lr-t { display: block; position: relative; }
 .lr-t::after { content: attr(data-c); position: absolute; left: 0; top: 100%; }
-@keyframes row-in { from { opacity: 0; transform: translateY(18px); } }
+.fw { transition: opacity .4s var(--ease-out); }
 @media (prefers-reduced-motion: no-preference) {
   .js .fade { opacity: 0; transform: translateY(24px); transition: opacity var(--dur-slow) var(--ease-out) var(--d, 0s), transform var(--dur-slow) var(--ease-out) var(--d, 0s); }
   .js .fade.in { opacity: 1; transform: none; }
@@ -255,33 +295,47 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
   .js .reveal-img.in { clip-path: inset(0 round 16px); opacity: 1; transform: none; }
   .js .reveal-img.in img { transform: none; }
   .js .reveal-img.in:hover img { transform: scale(1.012); }
-  .js .now .tile.in li { animation: row-in var(--dur-med) var(--ease-out) both; animation-delay: calc(var(--d, 0s) + .15s); }
-  .js .now .tile.in li:nth-child(2) { animation-delay: calc(var(--d, 0s) + .21s); }
-  .js .now .tile.in li:nth-child(3) { animation-delay: calc(var(--d, 0s) + .27s); }
-  .js .now .tile.in li:nth-child(4) { animation-delay: calc(var(--d, 0s) + .33s); }
-  .js .now .tile.in li:nth-child(5) { animation-delay: calc(var(--d, 0s) + .39s); }
+  .motion .fillp .fw { opacity: .24; }
+  .motion .fillp .fw.on { opacity: 1; }
   .lr-t { transition: transform var(--dur-med) var(--ease-out); transition-delay: calc(var(--i) * 30ms); }
   a:hover .lr-t, a:focus-visible .lr-t { transform: translateY(-100%); }
 }
 
+@media (min-width: 900px) {
+  .motion .plist li a { opacity: .3; }
+  .motion .plist li a.act, .motion .plist li a:hover, .motion .plist li a:focus-visible { opacity: 1; }
+  .motion .plist li a.act { padding-left: 18px; }
+}
+@media (min-width: 900px) and (min-height: 700px) {
+  .motion .stack .card { position: sticky; top: 13vh; will-change: transform; }
+  .motion .stack .card + .card { top: calc(13vh + 18px); }
+  .motion .stack .card:not(:last-child) { margin-bottom: 45vh; }
+}
+@media (min-width: 1200px) {
+  .hbody { padding-bottom: clamp(96px, 13vh, 132px); }
+  .hfoot { position: absolute; right: var(--pad); bottom: 96px; padding: 0; text-align: right; }
+}
 @media (max-width: 899px) {
+  nav.top { display: block; }
   .navlinks, .navright .wide { display: none; }
   .navright { margin-left: auto; }
-  .js nav.top, .js body.past-hero nav.top { transform: none; visibility: visible; }
   .htop { display: none; }
   .hbody { padding-top: 96px; }
   .shead { grid-template-columns: 1fr; gap: 18px; }
-}
-@media (max-width: 860px) {
-  .now, .wire-panel { grid-template-columns: 1fr; }
+  h2.lines .l + .l { padding-left: 0; }
+  .pin { display: block; }
+  .pin-side { display: none; }
+  .wire-panel { grid-template-columns: 1fr; }
+  .rail { height: 64px; }
+  .sec { display: none; }
+  .hfoot { padding-bottom: 74px; }
+  .under { padding: 90px 0 80px; }
 }
 @media (max-width: 680px) {
   .cta-doors { grid-template-columns: 1fr; max-width: 400px; }
   .mnote { display: block; }
   .fcols { grid-template-columns: 1fr; gap: 20px; }
-  .hfoot .scroll-cue { display: none; }
-  .hfoot { position: static; padding: 0 var(--pad) 22px; }
-  .hbody { padding-bottom: 28px; }
+  .card-head { flex-direction: column; align-items: flex-start; gap: 6px; }
 }
 @media (max-width: 480px) {
   nav.top .wrap { gap: 12px; }
@@ -289,7 +343,6 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
   nav.top .btn .short { display: inline; }
   .cmd { flex-direction: column; }
   .cmd button { padding: 10px 16px; }
-  .wire-panel { padding: 20px 16px; }
 }
 </style>
 </head>
@@ -333,18 +386,17 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
   </div>
 </nav>
 
-<main>
-<header class="hero" id="top">
-  <canvas id="fieldCanvas" aria-hidden="true"></canvas>
-  <div class="htop">
-    <a class="brand" href="#top" aria-label="Undercurrent">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="#151515" stroke="#3a3a3a"/>
-          <path d="M6 13c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke="#fafafa" stroke-width="1.8" stroke-linecap="round"/>
-          <path d="M6 20c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke="#fafafa" stroke-width="1.8" stroke-linecap="round"/></svg>
-      <span class="fade">Undercurrent</span>
-    </a>
+<div class="htop">
+  <a class="brand" href="#top" aria-label="Undercurrent, back to top">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="#151515" stroke="#3a3a3a"/>
+      <path d="M6 13c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke="#fafafa" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M6 20c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke="#fafafa" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <span class="fade">Undercurrent</span>
+  </a>
+  <div class="hmenu">
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="hnav">Menu</button>
     <nav aria-label="Sections">
-      <ul class="hnav">
+      <ul class="hnav" id="hnav">
         <li class="fade" style="--d:0.20s"><a href="map/">Map</a></li>
         <li class="fade" style="--d:0.27s"><a href="#now">Emerging areas</a></li>
         <li class="fade" style="--d:0.34s"><a href="#wire">Wire into local</a></li>
@@ -354,6 +406,20 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
       </ul>
     </nav>
   </div>
+</div>
+<div class="rail">
+  <span class="sec fade" id="secLabel" style="--d:.9s" aria-hidden="true"><i></i><b></b></span>
+  <button class="tour fade" id="tourBtn" type="button" style="--d:.9s" aria-label="Take the tour: scroll the page for me">
+    <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11L13 8z"/></svg><svg class="i-stop" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9"/></svg><span class="tour-w" id="tourWords">Take the tour</span>
+  </button>
+  <span></span>
+</div>
+<canvas id="waveCanvas" aria-hidden="true"></canvas>
+
+<main>
+<div class="bridge">
+<header class="hero" id="top">
+  <canvas id="fieldCanvas" aria-hidden="true"></canvas>
   <div class="hbody">
     <h1 class="lines"><span class="l"><span>Track emerging</span></span><span class="l"><span class="m">AI/ML research.</span></span></h1>
     <p class="one fade" style="--d:.4s">500k papers mapped onto a visual graph</p>
@@ -375,49 +441,58 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
     </div>
     <p class="mnote">The interactive map downloads about 8 MB and works best on a laptop.</p>
   </div>
-  <div class="hfoot fade" style="--d:.95s">
-    <a class="scroll-cue" href="#preview"><i aria-hidden="true"></i>Scroll</a>
-    <span id="pill">Updated daily from arXiv · Free · No signup</span>
-  </div>
+  <div class="hfoot fade" style="--d:.95s"><span id="pill">Updated daily from arXiv · Free · No signup</span></div>
 </header>
-
-<section id="preview">
+<div class="under light">
   <div class="wrap">
     <div class="shead">
       <div>
         <div class="kicker fade"><i>01</i>The map</div>
         <h2 class="lines"><span class="l"><span>500k papers,</span></span><span class="l"><span class="m">one picture.</span></span></h2>
       </div>
-      <p class="lead fade">Computer-science arXiv papers drawn as points, grouped into topics, and coloured from blue (shrinking) to orange (growing).</p>
+      <p class="lead fillp">Computer-science arXiv papers drawn as points, grouped into topics, and coloured from blue (shrinking) to orange (growing).</p>
     </div>
+  </div>
+</div>
+</div>
+
+<section id="preview" class="light sheet" data-section="01|The map">
+  <div class="wrap">
     <a class="frame reveal-img" href="map/" aria-label="Open the interactive map">
       <img id="previewImg" src="preview.png" width="1600" height="1000" alt="The undercurrent map: computer-science arXiv papers drawn as points and grouped into topics, coloured from blue (shrinking) to orange (growing)" onerror="this.parentNode.hidden=true">
     </a>
   </div>
 </section>
 
-<section id="now">
+<section id="now" data-section="02|Emerging areas">
   <div class="wrap">
     <div class="shead">
       <div>
         <div class="kicker fade"><i>02</i>Emerging areas</div>
         <h2 class="lines"><span class="l"><span>What is breaking out</span></span><span class="l"><span class="m">right now.</span></span></h2>
       </div>
-      <p class="lead fade">Computed directly from the paper graph. Click any topic, arriving sub-topic, or cross-field bridge to inspect it on the map.</p>
+      <p class="lead fillp">Computed directly from the paper graph. Click any topic, arriving sub-topic, or cross-field bridge to inspect it on the map.</p>
     </div>
-    <div class="now">
-      <div class="tile fade" style="--d:0s">
+    <div class="pin">
+      <aside class="pin-side" aria-hidden="true">
+        <div class="pin-num"><span id="pinNum">01</span><sup>/05</sup></div>
+        <div class="pin-dashes" id="pinDashes"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="pin-title" id="pinTitle">Fastest-growing topics</div>
+      </aside>
+      <div class="pin-lists">
+      <div class="plist fade">
         <div class="th"><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg><span class="label">Fastest-growing topics</span><span class="win">6 months</span></div>
         <ol id="l-grow"><li class="empty">Loading…</li></ol>
       </div>
-      <div class="tile fade" style="--d:.1s">
+      <div class="plist fade">
         <div class="th"><svg class="ico" aria-hidden="true"><use href="#i-sprout"/></svg><span class="label">Arriving sub-topics</span><span class="win">6 months</span></div>
         <ol id="l-arr"><li class="empty">Loading…</li></ol>
       </div>
-      <div class="tile fade" style="--d:.2s">
+      <div class="plist fade">
         <div class="th"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg><span class="label" id="h-links">New links</span><span class="win">6 months</span></div>
         <ol id="l-links"><li class="empty">Loading…</li></ol>
       </div>
+    </div>
     </div>
     <div id="shiftsBlock" class="tile shifts fade" hidden>
       <span class="shifts-badge" id="shiftsLabel">Latest shifts</span>
@@ -427,7 +502,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
   </div>
 </section>
 
-<section id="wire">
+<section id="wire" data-section="03|Wire in">
   <span id="agents" aria-hidden="true"></span>
   <span id="agent" aria-hidden="true"></span>
   <div class="wrap">
@@ -436,19 +511,14 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
         <div class="kicker fade"><i>03</i>Autoresearch &amp; local setup</div>
         <h2 class="lines"><span class="l"><span>Wire into your</span></span><span class="l"><span class="m">research loop.</span></span></h2>
       </div>
-      <div class="fade">
-        <p class="lead" style="margin:0 0 20px">Give Claude Code, Codex, or Cursor live access to rising papers and cross-field bridges: zero install remotely, or full run tracking and live map control locally.</p>
-        <div class="wire-switch" role="group" aria-label="Setup mode">
-          <button type="button" data-wire="remote" aria-pressed="true">Remote MCP (5 sec)</button>
-          <button type="button" data-wire="local" aria-pressed="false">Run Locally</button>
-        </div>
-      </div>
+      <p class="lead fillp">Give Claude Code, Codex, or Cursor live access to rising papers and cross-field bridges: zero install remotely, or full run tracking and live map control locally.</p>
     </div>
-
+    <div class="stack">
     <!-- Mode 1: Remote MCP -->
-    <div class="tile wire-panel fade" id="wireRemote">
+    <div class="card light" id="wireRemote">
+      <div class="card-head"><h3>Zero-install remote MCP</h3><span>Five-second setup</span></div>
+      <div class="wire-panel">
       <div>
-        <h3>Zero-install Remote MCP</h3>
         <p>Connect directly to <code style="font-family:var(--mono);font-size:13px">https://undercurrent.sh/api/mcp/</code> with no login or API key. Built for overnight <code style="font-family:var(--mono);font-size:13px">autoresearch</code> loops on laptops or cloud GPUs.</p>
         <ul class="wire-list">
           <li><strong>Unstick plateaus:</strong> call <code style="font-family:var(--mono);font-size:12px">find_experiment_evidence</code> to pull code-backed bridge papers from adjacent rising topics.</li>
@@ -480,11 +550,13 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
         <div id="progCopyStatus" class="copy-status" role="status" aria-live="polite"></div>
       </div>
     </div>
+    </div>
 
     <!-- Mode 2: Local Workbench -->
-    <div class="tile wire-panel fade" id="wireLocal" hidden>
+    <div class="card light" id="wireLocal">
+      <div class="card-head"><h3>Run locally</h3><span>Full workbench + live map control</span></div>
+      <div class="wire-panel">
       <div>
-        <h3>Run Locally (Full Workbench + Live Map Control)</h3>
         <p>Run the Python server on <code style="font-family:var(--mono);font-size:13px">localhost:8765</code> for full-abstract SQL search, private run trace logging in DuckDB, and letting your coding agent drive the live WebGL map.</p>
         <ul class="wire-list">
           <li><strong>Live run tracing:</strong> <code style="font-family:var(--mono);font-size:12px">start_run</code>, <code style="font-family:var(--mono);font-size:12px">log_step</code>, and <code style="font-family:var(--mono);font-size:12px">open_trace</code> pop open a live <code style="font-family:var(--mono);font-size:12px">?run=</code> trace tab backed by local <code style="font-family:var(--mono);font-size:12px">workbench.duckdb</code>.</li>
@@ -514,11 +586,13 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
         <div id="localMcpStatus" class="copy-status" role="status" aria-live="polite"></div>
       </div>
     </div>
+    </div>
+    </div>
   </div>
 </section>
 </main>
 
-<footer>
+<footer data-section="">
   <div class="wrap">
     <p class="fmark lines" aria-hidden="true"><span class="l"><span>Undercurrent</span></span></p>
     <div class="tile fcols">
@@ -566,7 +640,19 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
   var all = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
   var COL = ['74,130,201', '108,147,195', '150,170,196', '168,168,168', '229,177,131', '223,135,67', '232,104,44'];   // map colours, blue (shrinking) to orange (growing)
   var formStart = -1;   // when the hero point cloud starts to assemble
-  function ready() { formStart = performance.now(); all('.hero .lines, .hero .fade').forEach(function (el) { el.classList.add('in'); }); }
+  function ready() { formStart = performance.now(); all('.hero .lines, .hero .fade, .htop .fade, .rail .fade').forEach(function (el) { el.classList.add('in'); }); }
+
+  // A triangular lattice of dots over a W x H area. d = distance from (cx, cy), h = stable random 0..1, c = map colour index (patches).
+  var LA = 30, LRH = LA * 0.8660254;
+  function lattice(W, H, cx, cy) {
+    var out = [];
+    for (var j = 0; j * LRH < H + LRH; j++) for (var i = -1; i * LA < W + LA; i++) {
+      var x = i * LA + (j % 2) * LA / 2, y = j * LRH, t = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+      var v = Math.sin(x * 0.011 + 1) * Math.cos(y * 0.013) + Math.sin(x * 0.006 - y * 0.009);
+      out.push({x: x, y: y, d: Math.hypot(x - cx, y - cy), h: t - Math.floor(t), c: v > 1.1 ? 6 : v > 0.75 ? 5 : v > 0.4 ? 4 : v < -1.1 ? 0 : v < -0.75 ? 1 : v < -0.4 ? 2 : 3});
+    }
+    return out;
+  }
 
   /* ---------- 1. Loader ----------
      Same sequence as apekon.com's loading screen, rebuilt on a 2D canvas with Undercurrent's own shapes.
@@ -612,9 +698,8 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     function settled() { return digits.every(function (o) { return !o.anim && o.ch === o.want; }); }
 
     // Cells: a triangular lattice of dots. Each cell leaves when the wave front (SPEED px/s) reaches it, plus a little jitter.
-    var A = 30, RH = A * 0.8660254, SPEED = 910, FADE = 0.22, TAIL = 0.6, JIT = 0.12, BG = '#0c0c0c';
+    var A = LA, RH = LRH, SPEED = 910, FADE = 0.22, TAIL = 0.6, JIT = 0.12, BG = '#0c0c0c';
     var W = 0, H = 0, cells = [], cx = 0, cy = 0, haloR = 0, maxLeave = 0;
-    function hash(a, b) { var t = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return t - Math.floor(t); }
     function layout() {
       var dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = window.innerWidth; H = window.innerHeight;
@@ -623,14 +708,8 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
       var r = mark.getBoundingClientRect();
       cx = r.left + r.width / 2; cy = r.top + r.height / 2;
       haloR = Math.min(H * 0.46, W * (W < 768 ? 0.58 : 0.42)) * 1.15;
-      cells = []; maxLeave = 0;
-      for (var j = 0; j * RH < H + RH; j++) for (var i = -1; i * A < W + A; i++) {
-        var x = i * A + (j % 2) * A / 2, y = j * RH, d = Math.hypot(x - cx, y - cy);
-        var v = Math.sin(x * 0.011 + 1) * Math.cos(y * 0.013) + Math.sin(x * 0.006 - y * 0.009);
-        var leave = d / SPEED + hash(i, j) * JIT;
-        cells.push({x: x, y: y, d: d, leave: leave, c: v > 1.1 ? 6 : v > 0.75 ? 5 : v > 0.4 ? 4 : v < -1.1 ? 0 : v < -0.75 ? 1 : v < -0.4 ? 2 : 3});
-        if (leave > maxLeave) maxLeave = leave;
-      }
+      cells = lattice(W, H, cx, cy); maxLeave = 0;
+      cells.forEach(function (c) { c.leave = c.d / SPEED + c.h * JIT; if (c.leave > maxLeave) maxLeave = c.leave; });
     }
     function drawLoading(p, now) {   // dots spread out from the mark as progress grows; slow rings of light travel through them
       ctx.clearRect(0, 0, W, H);
@@ -717,17 +796,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
   })();
 
 
-  /* ---------- 2. Wire-in Mode Switcher & Copy Buttons ---------- */
-  var wireBtns = document.querySelectorAll('[data-wire]');
-  wireBtns.forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var mode = btn.getAttribute('data-wire');
-      wireBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
-      document.getElementById('wireRemote').hidden = mode !== 'remote';
-      document.getElementById('wireLocal').hidden = mode !== 'local';
-    });
-  });
-
+  /* ---------- 2. Copy buttons ---------- */
   var MCP_CMDS = {
     claude: ['Claude Code', 'claude mcp add --transport http undercurrent https://undercurrent.sh/api/mcp/'],
     codex: ['Codex', '[mcp_servers.undercurrent]\nurl = "https://undercurrent.sh/api/mcp/"'],
@@ -884,13 +953,20 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
   }).catch(function () {});
 
   /* ---------- 4. Motion (patterns after apekon.com, written from scratch: no library) ---------- */
-  // The hero comes in from ready(); everything below it reveals when scrolled into view.
-  var revealEls = all('.fade, .lines, .reveal-img').filter(function (el) { return !el.closest('.hero'); });
+  var motion = !reduced;
+  if (motion) root.classList.add('motion');
+  var clamp = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
+  var bridge = document.querySelector('.bridge'), heroEl = document.getElementById('top'), under = document.querySelector('.under');
+  var pinned = function () { return motion && getComputedStyle(heroEl).position === 'sticky'; };
+
+  // The frame and the hero come in from ready(); the pinned "under" block comes in from onScroll(); the rest reveals when scrolled into view.
+  var revealEls = all('.fade, .lines, .reveal-img').filter(function (el) { return !el.closest('.hero, .htop, .rail, .under'); });
+  var underEls = all('.under .fade, .under .lines');
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, {rootMargin: '0px 0px -8% 0px'});
     revealEls.forEach(function (el) { io.observe(el); });
     // Crawlers and screenshot tools do not scroll: show everything for them.
-    if (navigator.webdriver) setTimeout(function () { revealEls.forEach(function (el) { el.classList.add('in'); }); }, 1000);
+    if (navigator.webdriver) setTimeout(function () { revealEls.concat(underEls).forEach(function (el) { el.classList.add('in'); }); }, 1000);
   } else revealEls.forEach(function (el) { el.classList.add('in'); });
 
   // Letter roll: each letter of a menu link rolls up in turn on hover.
@@ -905,8 +981,26 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     a.setAttribute('aria-label', text); a.textContent = ''; a.appendChild(wrap);
   });
 
+  // Word fill: the words of an intro paragraph go from faint to full as the paragraph moves up the screen.
+  var fills = all('.fillp').map(function (p) {
+    var words = p.textContent.trim().split(/\s+/);
+    p.setAttribute('aria-label', words.join(' ')); p.textContent = '';
+    return {el: p, ws: words.map(function (w, i) {
+      var sp = document.createElement('span'); sp.className = 'fw'; sp.setAttribute('aria-hidden', 'true'); sp.textContent = w;
+      if (i) p.appendChild(document.createTextNode(' '));
+      return p.appendChild(sp);
+    })};
+  });
+
+  // Menu: after the hero the links fold into a "Menu" button.
+  var hmenu = document.querySelector('.hmenu'), menuBtn = document.querySelector('.menu-btn');
+  function setMenu(open) { hmenu.classList.toggle('open', open); menuBtn.setAttribute('aria-expanded', String(open)); }
+  menuBtn.addEventListener('click', function () { setMenu(!hmenu.classList.contains('open')); });
+  document.addEventListener('click', function (e) { if (!hmenu.contains(e.target) || e.target.closest('a')) setMenu(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+
   // Magnetic button: drifts toward the pointer when the pointer is within REACH px.
-  if (!reduced && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  if (motion && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     var mags = all('[data-magnetic]'), REACH = 200, PULL = 0.3;
     window.addEventListener('pointermove', function (e) {
       mags.forEach(function (el) {
@@ -919,9 +1013,167 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     }, {passive: true});
   }
 
+  // Wave: while the hero is pinned, scrolling sends a wave of dots out from the point cloud. Each dot swells into a light
+  // tile; when the whole screen is light the hero is hidden and the canvas fades to show the light section pinned under it.
+  var wave = (function () {
+    var cv = document.getElementById('waveCanvas'), ctx = cv.getContext && cv.getContext('2d');
+    var dpr = Math.min(window.devicePixelRatio || 1, 2), W = 0, H = 0, cells = [], maxD = 1, last = -1;
+    function resize() {
+      W = window.innerWidth; H = window.innerHeight; last = -1;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cells = lattice(W, H, W * (W > 900 ? 0.66 : 0.5), H * (W > 900 ? 0.45 : 0.27));
+      maxD = cells.reduce(function (m, c) { return Math.max(m, c.d); }, 1);
+    }
+    function draw(p, fade) {   // p: 0..1 how far the wave has gone; fade: 0..1 how far the light cover has faded out
+      if (!ctx) return;
+      var key = p + fade * 2; if (key === last) return; last = key;
+      ctx.clearRect(0, 0, W, H);
+      cv.style.opacity = (1 - fade).toFixed(3);
+      if (p <= 0 || fade >= 1) return;
+      if (p >= 1) { ctx.fillStyle = '#fafafa'; ctx.fillRect(0, 0, W, H); return; }
+      var BAND = 260, front = p * (maxD + BAND * 1.5), k, c, q, r;
+      for (k = 0; k < cells.length; k++) {
+        c = cells[k]; q = (front - c.d - c.h * 90) / BAND;
+        if (q <= 0) continue;
+        if (q > 1) q = 1;
+        r = LA * 0.62 * (1 - Math.pow(1 - q, 3));
+        ctx.fillStyle = q < 0.3 ? 'rgb(' + COL[c.c] + ')' : '#fafafa';
+        ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, 6.2832); ctx.fill();
+        if (q < 1) { ctx.strokeStyle = 'rgba(' + COL[c.c] + ',' + Math.sin(q * 3.1416).toFixed(2) + ')'; ctx.lineWidth = 2; ctx.stroke(); }
+      }
+    }
+    resize();
+    window.addEventListener('resize', function () { resize(); onScroll(); });
+    return {draw: draw};
+  })();
+
+  // Everything that follows the scroll position, once per frame.
+  var secs = all('[data-section]').map(function (el) { var p = el.getAttribute('data-section').split('|'); return {el: el, n: p[0], t: p[1] || ''}; });
+  var secLabel = document.getElementById('secLabel'), secKey = null;
+  var pinNum = document.getElementById('pinNum'), pinTitle = document.getElementById('pinTitle'), pinDashes = all('#pinDashes i'), pinSup = document.querySelector('.pin-num sup'), actRow = null;
+  var cards = all('.stack .card'), hbody = document.querySelector('.hbody'), tourBtn = document.getElementById('tourBtn'), tourWords = document.getElementById('tourWords');
+  var bridgeU = 0, ticking = false;
+  function bridgeRange() { return Math.max(1, bridge.offsetHeight - window.innerHeight); }
+  function update() {
+    ticking = false;
+    var y = window.scrollY, vh = window.innerHeight, pin = pinned(), k;
+    // 1. hero to light section
+    var u = bridgeU = pin ? clamp(y / bridgeRange()) : 0;
+    if (pin) {
+      hbody.style.transform = 'translateY(' + (-u * vh * 0.28).toFixed(1) + 'px)';
+      hbody.style.opacity = clamp(1 - u / 0.22).toFixed(3);
+      wave.draw(clamp((u - 0.16) / 0.5), clamp((u - 0.68) / 0.14));
+      heroEl.style.visibility = u >= 0.67 ? 'hidden' : '';
+      if (!navigator.webdriver || u > 0.74) underEls.forEach(function (el) { el.classList.toggle('in', u > (el.classList.contains('in') ? 0.6 : 0.74)); });
+    } else { wave.draw(0, 1); underEls.forEach(function (el) { el.classList.add('in'); }); }
+    document.body.classList.toggle('past-hero', pin ? u > 0.6 : y > vh * 0.6);
+    // 2. word fill
+    fills.forEach(function (f) {
+      var prog = pin && under.contains(f.el) ? clamp((u - 0.78) / 0.2) : clamp((vh * 0.88 - f.el.getBoundingClientRect().top) / (vh * 0.4));
+      var n = Math.round(prog * f.ws.length);
+      if (n !== f.n) { f.n = n; f.ws.forEach(function (w, i) { w.classList.toggle('on', i < n); }); }
+    });
+    // 3. section label in the frame
+    var cur = null;
+    for (k = 0; k < secs.length; k++) if (secs[k].el.getBoundingClientRect().top <= vh * 0.55) cur = secs[k];
+    if (!cur && (pin ? u > 0.7 : y > vh * 0.7)) cur = {n: '01', t: 'The map'};
+    var key = cur ? cur.n + cur.t : '';
+    if (key !== secKey) { secKey = key; secLabel.hidden = !key; secLabel.firstElementChild.textContent = cur ? cur.n : ''; secLabel.lastElementChild.textContent = cur ? cur.t : ''; }
+    // 4. pinned counter: the row nearest the reading line is the active one
+    var rows = document.querySelectorAll('.plist li a'), best = null, bd = 1e9;
+    for (k = 0; k < rows.length; k++) { var rr = rows[k].getBoundingClientRect(), dd = Math.abs(rr.top + rr.height / 2 - vh * 0.42); if (dd < bd) { bd = dd; best = rows[k]; } }
+    if (best !== actRow) {
+      if (actRow) actRow.classList.remove('act');
+      actRow = best;
+      if (best) {
+        best.classList.add('act');
+        var li = best.parentNode, idx = Array.prototype.indexOf.call(li.parentNode.children, li), total = li.parentNode.children.length;
+        pinNum.textContent = ('0' + (idx + 1)).slice(-2); pinSup.textContent = '/' + ('0' + total).slice(-2);
+        pinTitle.textContent = li.closest('.plist').querySelector('.label').textContent;
+        pinDashes.forEach(function (d, i) { d.classList.toggle('on', i <= idx); d.hidden = i >= total; });
+      }
+    }
+    // 5. stacked cards: the card underneath tilts back as the next card slides over it
+    if (cards.length > 1 && motion) {
+      var stuck = getComputedStyle(cards[0]).position === 'sticky';
+      var a = cards[0].getBoundingClientRect(), b = cards[1].getBoundingClientRect();
+      var t = stuck ? clamp((a.top + a.height - b.top) / (a.height * 0.8)) : 0;
+      cards[0].style.transform = t ? 'perspective(1600px) rotateX(' + (-5 * t).toFixed(2) + 'deg) scale(' + (1 - 0.05 * t).toFixed(3) + ')' : '';
+      cards[0].style.filter = t ? 'brightness(' + (1 - 0.3 * t).toFixed(2) + ')' : '';
+    }
+    // 6. tour button wording
+    if (!tour.on) tourWords.textContent = y > 200 && y >= maxScroll() - 4 ? 'Take the tour again' : 'Take the tour';
+  }
+  function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
+  function maxScroll() { return Math.max(0, document.documentElement.scrollHeight - window.innerHeight); }
+  window.addEventListener('scroll', onScroll, {passive: true});
+  window.addEventListener('load', onScroll);
+
+  // Tour: the button scrolls the page for the visitor, from stop to stop, and holds at each one. Any input stops it.
+  var tour = {on: false};
+  (function initTour() {
+    var smooth = function (k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
+    var steady = function (k) { var r = 0.18, a = 2 * r * (1 - r); return k < r ? k * k / a : k > 1 - r ? 1 - (1 - k) * (1 - k) / a : (k - r / 2) / (1 - r); };
+    var docTop = function (el) { return el.getBoundingClientRect().top + window.scrollY; };
+    // Each stop: where to scroll to, seconds to get there (or px per second), seconds to hold, easing. Positions are read when the leg starts.
+    function plan() {
+      var vh = window.innerHeight, frame = document.querySelector('#preview .frame'), lists = document.querySelector('.pin-lists'), wire = document.getElementById('wire'), stack = document.querySelector('.stack');
+      var stops = [];
+      if (pinned()) stops.push({y: bridgeRange, dur: 7, hold: 1.4, ease: steady});
+      if (frame && !frame.hidden) stops.push({y: function () { return docTop(frame) - Math.max(90, (vh - frame.offsetHeight) / 2); }, dur: 3, hold: 1.8});
+      stops.push({y: function () { return docTop(document.getElementById('now')) + 40; }, dur: 3, hold: 1});
+      stops.push({y: function () { return docTop(lists) + lists.offsetHeight - vh * 0.6; }, speed: 150, hold: 0.6, ease: steady});
+      stops.push({y: function () { return docTop(wire) + 40; }, dur: 2.6, hold: 1});
+      if (cards.length > 1 && getComputedStyle(cards[0]).position === 'sticky') {
+        stops.push({y: function () { return docTop(stack) - vh * 0.13; }, dur: 2.4, hold: 2});
+        stops.push({y: function () { return docTop(stack) + cards[0].offsetHeight + vh * 0.32 - 18; }, dur: 3.4, hold: 2});
+      } else stops.push({y: function () { return docTop(stack) + stack.offsetHeight - vh * 0.7; }, speed: 150, hold: 0.6, ease: steady});
+      stops.push({y: maxScroll, dur: 3.2, hold: 0});
+      return stops;
+    }
+    var legs = [], y0 = 0, y1 = 0, t0 = 0, dur = 1, leg = null;
+    function next(now) {
+      for (;;) {
+        leg = legs.shift();
+        if (!leg) return stop();
+        y0 = window.scrollY; y1 = Math.min(maxScroll(), Math.max(0, leg.y()));
+        if (leg.back || y1 > y0 + 60) break;   // skip stops the visitor has already passed
+      }
+      dur = (leg.speed ? Math.abs(y1 - y0) / leg.speed : leg.dur) * 1000; t0 = now;
+    }
+    function tick(now) {
+      if (!tour.on) return;
+      var k = Math.min(1, (now - t0) / dur);
+      window.scrollTo({top: y0 + (y1 - y0) * (leg.ease || smooth)(k), behavior: 'instant'});
+      if (now - t0 >= dur + leg.hold * 1000) next(now);
+      if (tour.on) requestAnimationFrame(tick);
+    }
+    function start() {
+      legs = plan();
+      if (window.scrollY > 200 && window.scrollY >= maxScroll() - 4) legs.unshift({y: function () { return 0; }, dur: 2.2, hold: 0.6, back: true});
+      tour.on = true; tourBtn.classList.add('on'); tourWords.textContent = 'Stop';
+      tourBtn.setAttribute('aria-label', 'Stop the tour');
+      next(performance.now());
+      if (tour.on) requestAnimationFrame(tick);
+    }
+    function stop() {
+      if (!tour.on) return;
+      tour.on = false; tourBtn.classList.remove('on');
+      tourBtn.setAttribute('aria-label', 'Take the tour: scroll the page for me');
+      onScroll();
+    }
+    tour.start = start; tour.stop = stop;
+    tourBtn.addEventListener('click', function () { if (tour.on) stop(); else start(); });
+    ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (ev) {
+      window.addEventListener(ev, function (e) { if (tour.on && (ev === 'wheel' || !(e.target.closest && e.target.closest('#tourBtn')))) stop(); }, {passive: true});
+    });
+  })();
+
   // Hero field: a slowly turning, breathing cloud of points in the map's blue-to-orange colours.
   (function initField() {
-    var cv = document.getElementById('fieldCanvas'), hero = document.getElementById('top'), hbody = document.querySelector('.hbody');
+    var cv = document.getElementById('fieldCanvas');
     if (!cv || !cv.getContext) return;
     var ctx = cv.getContext('2d'), dpr = Math.min(window.devicePixelRatio || 1, 2);
     var W = 0, H = 0, visible = true, raf = 0, mx = 0, my = 0, tx = 0, ty = 0, i;
@@ -937,7 +1189,8 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     for (i = 0; i < 70; i++) S.push({x: Math.random(), y: Math.random(), z: 0.25 + Math.random() * 0.75, v: 0.004 + Math.random() * 0.012});
 
     function draw(s) {
-      var wide = W > 900, sc = Math.min(1, window.scrollY / Math.max(1, H)), k, j;
+      // sc: 0 at the top, 1 when the wave has covered the hero. The cloud grows as the view moves into it.
+      var wide = W > 900, sc = pinned() ? clamp(bridgeU / 0.67) : clamp(window.scrollY / Math.max(1, H)), k, j;
       // form: 0 = nothing yet, 1 = cloud assembled. Points fall in from outside, each with its own delay.
       var form = reduced ? 1 : formStart < 0 ? 0 : Math.min(1, (performance.now() - formStart) / 2400), sa = Math.min(1, form * 2.5);
       mx += (tx - mx) * 0.05; my += (ty - my) * 0.05;
@@ -947,16 +1200,15 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
         ctx.fillStyle = 'rgba(250,250,250,' + ((0.15 + 0.55 * p.z) * sa).toFixed(2) + ')';
         ctx.fillRect(((p.x + s * p.v) % 1) * W + mx * 14 * p.z, ((p.y + s * p.v * 0.35) % 1) * H + my * 14 * p.z, 1 + p.z * 1.6, 1 + p.z * 0.9);
       }
-      var cx = W * (wide ? 0.66 : 0.5), cy = H * (wide ? 0.45 : 0.27) - sc * H * 0.1;
-      var R = Math.min(W, H) * (wide ? 0.25 : 0.22) * (1 + sc * 0.3);
-      ctx.globalAlpha = 1 - sc * 0.75;
+      var cx = W * (wide ? 0.66 : 0.5), cy = H * (wide ? 0.45 : 0.27);
+      var R = Math.min(W, H) * (wide ? 0.25 : 0.22) * (1 + sc * sc * 1.5);
       ctx.lineWidth = 1;
       for (k = 0; k < 3; k++) {   // slow water rings behind the cloud
         var ph = (s * 0.07 + k / 3) % 1, rr = R * (1.1 + ph * 2.1);
         ctx.beginPath(); ctx.ellipse(cx, cy, rr, rr * 0.94, 0, 0, 6.2832);
         ctx.strokeStyle = 'rgba(108,147,195,' + ((1 - ph) * (1 - ph) * 0.16 * form).toFixed(3) + ')'; ctx.stroke();
       }
-      var ry = s * 0.16 + mx * 0.7, rx = 0.32 + my * 0.45;
+      var ry = s * 0.16 + mx * 0.7 + sc * 0.9, rx = 0.32 + my * 0.45;
       var cyR = Math.cos(ry), syR = Math.sin(ry), cxR = Math.cos(rx), sxR = Math.sin(rx);
       var amp = 0.07 + 0.09 * Math.pow(Math.sin(s * 0.21), 2);
       for (j = 0; j < N; j++) {
@@ -967,38 +1219,32 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
         var d = 1 + amp * (Math.sin(x * 2.3 + s * 0.9) * Math.sin(y * 2.9 - s * 0.7) + 0.5 * Math.sin(z * 4.1 + s * 1.3)) + (1 - e) * 1.6;
         var x1 = (x * cyR + z * syR) * d, z1 = (z * cyR - x * syR) * d, y1 = y * d;
         var y2 = y1 * cxR - z1 * sxR, z2 = y1 * sxR + z1 * cxR;
-        var f = Math.max(0, Math.min(1, (z2 + 1.2) / 2.4)), sz = 1.1 + 2.1 * f, pr = R * (0.86 + 0.14 * f);
+        var f = Math.max(0, Math.min(1, (z2 + 1.2) / 2.4)), sz = (1.1 + 2.1 * f) * (1 + sc), pr = R * (0.86 + 0.14 * f);
         ctx.fillStyle = 'rgba(' + COL[C[j]] + ',' + ((0.16 + 0.84 * f * f) * e).toFixed(2) + ')';
         ctx.fillRect(cx + x1 * pr - sz / 2, cy + y2 * pr - sz / 2, sz, sz);
       }
-      ctx.globalAlpha = 1;
     }
     function frame(t) { raf = 0; if (!visible) return; draw(t * 0.001); raf = requestAnimationFrame(frame); }
     function resize() {
-      W = hero.clientWidth; H = hero.clientHeight;
+      W = heroEl.clientWidth; H = heroEl.clientHeight;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (reduced) draw(0);
     }
     resize();
     window.addEventListener('resize', resize);
-    if (reduced) return;   // one still frame, no loop, no parallax
+    if (reduced) return;   // one still frame, no loop
     window.addEventListener('pointermove', function (e) { tx = e.clientX / window.innerWidth * 2 - 1; ty = e.clientY / window.innerHeight * 2 - 1; }, {passive: true});
-    window.addEventListener('scroll', function () {   // statement drifts and fades as the hero scrolls away
-      if (!visible || !hbody) return;
-      hbody.style.transform = 'translateY(' + (window.scrollY * 0.16).toFixed(1) + 'px)';
-      hbody.style.opacity = Math.max(0, 1 - window.scrollY / (H * 0.7)).toFixed(3);
+    // Stop drawing when the hero is off screen or hidden under the light cover.
+    window.addEventListener('scroll', function () {
+      var r = heroEl.getBoundingClientRect(), now = r.bottom > 0 && heroEl.style.visibility !== 'hidden';
+      if (now && !visible && !raf) { visible = true; raf = requestAnimationFrame(frame); }
+      visible = now;
     }, {passive: true});
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (es) {
-        var e = es[es.length - 1];
-        visible = e.isIntersecting;
-        document.body.classList.toggle('past-hero', e.intersectionRatio < 0.2);
-        if (visible && !raf) raf = requestAnimationFrame(frame);
-      }, {threshold: [0, 0.2]}).observe(hero);
-    }
     raf = requestAnimationFrame(frame);
   })();
+  onScroll();
+
 })();
 </script>
 </body>
