@@ -260,12 +260,14 @@ body.past-hero .hmenu.open .hnav { opacity: 1; visibility: visible; transform: n
 .tabbed .card-head { display: none; }
 #wireLocal:not([hidden]) { display: block; }
 #wireCard:not(.tabbed) #wireLocal { margin-top: 48px; }
-.wire-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
-.wire-panel p { margin: 0 0 14px; color: var(--graphite); font-size: 15px; }
-.wire-list { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 10px; font-size: 14px; line-height: 1.55; color: var(--graphite); }
-.wire-list li { display: block; position: relative; padding-left: 14px; overflow-wrap: anywhere; }
-.wire-list li::before { content: "·"; position: absolute; left: 0; top: 0; color: var(--ink); font-weight: 700; }
-.wire-list strong { color: var(--ink); font-weight: 500; }
+.wire-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.step { padding: clamp(18px, 2vw, 26px); border-radius: 16px; background: var(--paper); border: 1px solid var(--line); }
+.step h4 { display: flex; align-items: center; gap: 12px; margin: 0 0 6px; font: 500 clamp(17px, 1.5vw, 20px)/1.25 var(--display); letter-spacing: -.02em; }
+.step h4 i { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--canvas); font: 600 13px/1 var(--sans); }
+.step h4 code { font-family: var(--mono); font-size: .9em; }
+.step > p { margin: 0 0 16px; color: var(--graphite); font-size: 15px; }
+.step .cmd { flex-direction: column; }
+.step .cmd button { align-self: flex-start; }
 
 .mcp-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--side); border: 1px solid var(--line); margin-bottom: 10px; }
 .mcp-tabs button { border: 0; background: transparent; color: var(--graphite); font: 500 12px/1 var(--sans); padding: 8px 12px; border-radius: 8px; cursor: pointer; }
@@ -275,7 +277,7 @@ body.past-hero .hmenu.open .hnav { opacity: 1; visibility: visible; transform: n
 .cmd button { flex: none; padding: 0 16px; min-height: 44px; }
 .code-lbl { display: block; margin: 16px 0 6px; font: 500 12px/1.4 var(--sans); color: var(--graphite); }
 .copy-status { color: var(--graphite); font-size: 13px; min-height: 20px; margin-top: 6px; }
-.alinks { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; font-size: 14px; }
+.alinks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 20px; font-size: 14px; }
 .alinks a { text-underline-offset: 3px; }
 
 /* ---------- Footer ---------- */
@@ -514,20 +516,9 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
     <div id="wireRemote" role="tabpanel" aria-labelledby="tab-wireRemote">
       <div class="card-head"><h3>Zero-install remote MCP</h3><span>Five-second setup</span></div>
       <div class="wire-panel">
-      <div>
-        <p>Connect directly to <code style="font-family:var(--mono);font-size:13px">https://undercurrent.sh/api/mcp/</code> with no login or API key. Built for overnight <code style="font-family:var(--mono);font-size:13px">autoresearch</code> loops on laptops or cloud GPUs.</p>
-        <ul class="wire-list">
-          <li><strong>Unstick plateaus:</strong> call <code style="font-family:var(--mono);font-size:12px">find_experiment_evidence</code> to pull code-backed bridge papers from adjacent rising topics.</li>
-          <li><strong>Check prior art:</strong> call <code style="font-family:var(--mono);font-size:12px">novelty_check</code> and <code style="font-family:var(--mono);font-size:12px">compare</code> before spending GPU hours.</li>
-          <li><strong>Replay traces privately:</strong> drop <code style="font-family:var(--mono);font-size:12px">results.tsv</code> or <code style="font-family:var(--mono);font-size:12px">.bib</code> files onto the map, 100% in your browser.</li>
-        </ul>
-        <div class="alinks">
-          <a class="btn btn-s" href="docs/#autoresearch">Read Autoresearch Docs →</a>
-          <a href="autoresearch/">See a loop on the map</a>
-          <a href="llms.txt">llms.txt</a>
-        </div>
-      </div>
-      <div>
+      <div class="step">
+        <h4><i>1</i><span>Connect your agent</span></h4>
+        <p>No install, login or API key.</p>
         <div class="mcp-tabs" role="group" aria-label="Agent client">
           <button type="button" data-mcp="claude" aria-pressed="true">Claude Code</button>
           <button type="button" data-mcp="codex" aria-pressed="false">Codex</button>
@@ -538,35 +529,31 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
           <button id="copyAgentCommand" class="btn btn-p" type="button" aria-label="Copy MCP setup">Copy</button>
         </div>
         <div id="agentCopyStatus" class="copy-status" role="status" aria-live="polite"></div>
-
-        <span class="code-lbl">Drop-in hook for <code style="font-family:var(--mono)">program.md</code> (every 10 trials or 5 consecutive discards)</span>
+      </div>
+      <div class="step">
+        <h4><i>2</i><span>Add the hook to <code>program.md</code></span></h4>
+        <p>Your loop asks for papers when it stalls.</p>
         <div class="cmd">
           <pre class="well"><code id="progCommand">Every 10 trials or 5 consecutive discards, call undercurrent:find_experiment_evidence with your goal, current bottleneck, and tried ideas. Cite [arXiv:ID] in results.tsv when testing a suggested mechanism.</code></pre>
           <button id="copyProgCommand" class="btn btn-s" type="button" aria-label="Copy program.md hook">Copy</button>
         </div>
         <div id="progCopyStatus" class="copy-status" role="status" aria-live="polite"></div>
       </div>
-    </div>
+      </div>
+      <div class="alinks">
+        <a class="btn btn-s" href="docs/#autoresearch">Read Autoresearch Docs →</a>
+        <a href="autoresearch/">See a loop on the map</a>
+        <a href="llms.txt">llms.txt</a>
+      </div>
     </div>
 
     <!-- Mode 2: Local Workbench -->
     <div id="wireLocal" role="tabpanel" aria-labelledby="tab-wireLocal">
       <div class="card-head"><h3>Run locally</h3><span>Full workbench + live map control</span></div>
       <div class="wire-panel">
-      <div>
-        <p>Run the Python server on <code style="font-family:var(--mono);font-size:13px">localhost:8765</code> for full-abstract SQL search, private run trace logging in DuckDB, and letting your coding agent drive the live WebGL map.</p>
-        <ul class="wire-list">
-          <li><strong>Live run tracing:</strong> <code style="font-family:var(--mono);font-size:12px">start_run</code>, <code style="font-family:var(--mono);font-size:12px">log_step</code>, and <code style="font-family:var(--mono);font-size:12px">open_trace</code> pop open a live <code style="font-family:var(--mono);font-size:12px">?run=</code> trace tab backed by local <code style="font-family:var(--mono);font-size:12px">workbench.duckdb</code>.</li>
-          <li><strong>Agent-driven map views:</strong> call <code style="font-family:var(--mono);font-size:12px">render_lens</code> to color up to 3 custom paper groups and push a structured briefing straight into your open browser tab.</li>
-          <li><strong>100% private:</strong> experiment logs, saved selections, and local queries never leave your machine.</li>
-        </ul>
-        <div class="alinks">
-          <a class="btn btn-p" href="docs/#local-setup">Full Local Setup &amp; Docs →</a>
-          <a href="https://github.com/Exorust/undercurrent" target="_blank" rel="noopener">GitHub Repo</a>
-        </div>
-      </div>
-      <div>
-        <span class="code-lbl" style="margin-top:0">1. Clone and start the local server</span>
+      <div class="step">
+        <h4><i>1</i><span>Start the server</span></h4>
+        <p>Full search and private run logs, all on your machine.</p>
         <div class="cmd">
           <pre class="well"><code id="localRunCmd">git clone https://github.com/Exorust/undercurrent.git &amp;&amp; cd undercurrent
 python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
@@ -574,15 +561,21 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
           <button id="copyLocalRun" class="btn btn-s" type="button" aria-label="Copy local run commands">Copy</button>
         </div>
         <div id="localRunStatus" class="copy-status" role="status" aria-live="polite"></div>
-
-        <span class="code-lbl">2. Connect your local coding agent (Claude Code / Codex)</span>
+      </div>
+      <div class="step">
+        <h4><i>2</i><span>Connect your agent</span></h4>
+        <p>Your agent can then drive the live map.</p>
         <div class="cmd">
           <pre class="well"><code id="localMcpCmd">claude mcp add --transport http undercurrent-local http://localhost:8765/mcp</code></pre>
           <button id="copyLocalMcp" class="btn btn-p" type="button" aria-label="Copy local MCP setup">Copy</button>
         </div>
         <div id="localMcpStatus" class="copy-status" role="status" aria-live="polite"></div>
       </div>
-    </div>
+      </div>
+      <div class="alinks">
+        <a class="btn btn-p" href="docs/#local-setup">Full Local Setup &amp; Docs →</a>
+        <a href="https://github.com/Exorust/undercurrent" target="_blank" rel="noopener">GitHub Repo</a>
+      </div>
     </div>
     </div>
     </div>
