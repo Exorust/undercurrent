@@ -499,7 +499,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
   </div>
 </section>
 
-<section id="wire" data-section="03|Wire in">
+<section id="wire" data-section="03|Run locally / Integrate into autoresearch">
   <span id="agents" aria-hidden="true"></span>
   <span id="agent" aria-hidden="true"></span>
   <div class="wrap">
@@ -1087,7 +1087,8 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
       cards[0].style.filter = t ? 'brightness(' + (1 - 0.3 * t).toFixed(2) + ')' : '';
     }
     // 6. tour button wording
-    if (!tour.on) tourWords.textContent = y > 200 && y >= maxScroll() - 4 ? 'Take the tour again' : 'Take the tour';
+    if (tour.doneY !== null && Math.abs(y - tour.doneY) > 60) tour.doneY = null;
+    if (!tour.on) tourWords.textContent = tour.doneY !== null || (y > 200 && y >= maxScroll() - 4) ? 'Take the tour again' : 'Take the tour';
   }
   // Emerging areas: tabs switch the list; the counter shows the row under the pointer or the keyboard focus.
   var tabs = all('.ptabs [role=tab]');
@@ -1110,7 +1111,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
   window.addEventListener('load', onScroll);
 
   // Tour: the button scrolls the page for the visitor, from stop to stop, and holds at each one. Any input stops it.
-  var tour = {on: false};
+  var tour = {on: false, doneY: null};
   (function initTour() {
     var smooth = function (k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
     var steady = function (k) { var r = 0.18, a = 2 * r * (1 - r); return k < r ? k * k / a : k > 1 - r ? 1 - (1 - k) * (1 - k) / a : (k - r / 2) / (1 - r); };
@@ -1129,15 +1130,14 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
       if (cards.length > 1 && getComputedStyle(cards[0]).position === 'sticky') {
         stops.push({y: function () { return docTop(stack) - vh * 0.13; }, dur: 2.4, hold: 2});
         stops.push({y: function () { return docTop(stack) + cards[0].offsetHeight + vh * 0.32 - 18; }, dur: 3.4, hold: 2});
-      } else stops.push({y: function () { return docTop(stack) + stack.offsetHeight - vh * 0.7; }, speed: 150, hold: 0.6, ease: steady});
-      stops.push({y: maxScroll, dur: 3.2, hold: 0});
+      } else stops.push({y: function () { return docTop(document.getElementById('wireLocal')) - 80; }, speed: 150, hold: 0.6, ease: steady});
       return stops;
     }
     var legs = [], y0 = 0, y1 = 0, t0 = 0, dur = 1, leg = null;
     function next(now) {
       for (;;) {
         leg = legs.shift();
-        if (!leg) return stop();
+        if (!leg) { tour.doneY = window.scrollY; return stop(); }
         y0 = window.scrollY; y1 = Math.min(maxScroll(), Math.max(0, leg.y()));
         if (leg.back || y1 > y0 + 60 || (leg.run && Math.abs(y1 - y0) < 60)) break;   // skip stops the visitor has already passed
       }
@@ -1153,7 +1153,8 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     }
     function start() {
       legs = plan();
-      if (window.scrollY > 200 && window.scrollY >= maxScroll() - 4) legs.unshift({y: function () { return 0; }, dur: 2.2, hold: 0.6, back: true});
+      if (tour.doneY !== null || (window.scrollY > 200 && window.scrollY >= maxScroll() - 4)) legs.unshift({y: function () { return 0; }, dur: 2.2, hold: 0.6, back: true});
+      tour.doneY = null;
       tour.on = true; tourBtn.classList.add('on'); tourWords.textContent = 'Stop';
       tourBtn.setAttribute('aria-label', 'Stop the tour');
       next(performance.now());
