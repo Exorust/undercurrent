@@ -213,6 +213,12 @@ html:not(.motion) .tm-k { display: none; }
 .tm-bar { display: block; width: min(260px, 60vw); height: 2px; background: var(--line); }
 .tm-bar b { display: block; height: 100%; width: 0; background: var(--ink); }
 html:not(.motion) .tm-bar { display: none; }
+.automap { position: fixed; right: 24px; bottom: 24px; z-index: 60; display: flex; align-items: center; gap: 14px; padding: 10px 10px 10px 20px; border: 1px solid var(--line); border-radius: 999px; background: #121212; color: var(--ink); font: 400 14px/1.2 var(--sans); }
+.automap[hidden] { display: none; }
+.automap b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.automap button { min-height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.automap button:hover { border-color: #fafafa; }
+@media (max-width: 700px) { .automap { right: 16px; bottom: 84px; } }
 
 /* ---------- Map preview ---------- */
 .frame { display: block; overflow: hidden; border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(18, 18, 18, .12); }
@@ -649,6 +655,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     </p>
   </div>
 </footer>
+<div class="automap" id="autoMap" role="status" hidden><span>Opening the map in <b id="autoMapN">10</b> s</span><button type="button" id="autoMapStay">Stay here</button></div>
 <a class="tomap" id="toMap" href="map/"><span class="tm-k">Keep scrolling</span><span class="tm-t">Open the map <span aria-hidden="true">→</span></span><i class="tm-bar" aria-hidden="true"><b id="toMapBar"></b></i></a>
 
 <script>
@@ -1223,6 +1230,18 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     window.addEventListener('touchmove', function (e) { if (ty !== null && !tour.on) set((ty - e.touches[0].clientY) * 3); }, {passive: true});
     window.addEventListener('touchend', function () { ty = null; set(0); }, {passive: true});
     window.addEventListener('pageshow', function () { gone = false; pull = 0; show(); });   // coming back with the Back button
+    // At the footer the map also opens by itself after 10 s. A small notice counts down and has a "Stay here" button.
+    // It happens once in a browser session, so the Back button does not send the visitor to the map again.
+    var pill = document.getElementById('autoMap'), pillN = document.getElementById('autoMapN'), foot = document.querySelector('footer'), auto = 0, off = false;
+    try { off = sessionStorage.getItem('uc-automap') === '1'; } catch (e) {}
+    function stay() { off = true; pill.hidden = true; try { sessionStorage.setItem('uc-automap', '1'); } catch (e) {} }
+    document.getElementById('autoMapStay').addEventListener('click', stay);
+    setInterval(function () {
+      if (off || gone || document.hidden) return;
+      if (tour.on || foot.getBoundingClientRect().top > window.innerHeight * 0.5) { auto = 0; pill.hidden = true; return; }
+      auto += 250; pill.hidden = false; pillN.textContent = Math.max(1, Math.ceil((10000 - auto) / 1000));
+      if (auto >= 10000) { stay(); set(NEED); }
+    }, 250);
   })();
   function maxScroll() { return Math.max(0, document.documentElement.scrollHeight - window.innerHeight); }
   window.addEventListener('scroll', onScroll, {passive: true});
