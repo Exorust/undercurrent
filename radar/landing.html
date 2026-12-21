@@ -178,7 +178,7 @@ nav.top .btn .short { display: none; }
 .hero h1 {
   font: 400 clamp(44px, 6.4vw, 80px)/1.02 var(--serif);
   letter-spacing: -.035em;
-  margin: 24px auto 18px;
+  margin: 0 auto 18px;
   max-width: 900px;
 }
 .hero p.one {
@@ -389,7 +389,6 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
 <main>
 <header class="hero" id="top">
   <div class="wrap">
-    <div class="pill" id="pill">Updated daily from arXiv · Free · No signup</div>
     <h1>Track Emerging AI/ML Research</h1>
     <p class="one">500k papers mapped onto a visual graph</p>
     <div class="cta-doors">
@@ -844,7 +843,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
 
   Promise.all([get('meta.json'), get('landing.json').catch(function () { return fromFull(); })]).then(function (r) {
     var m = r[0], D = r[1];
-    document.getElementById('pill').innerHTML = pill(m.last_complete, m.generated, m.n_points);
+    var pillEl = document.getElementById('pill'); if (pillEl) pillEl.innerHTML = pill(m.last_complete, m.generated, m.n_points);
     set('last', ym(m.last_complete)); set('gen', day(m.generated));
     if (m.n_points) {
       set('count-short', Math.floor(Number(m.n_points) / 1000) + 'k ');
@@ -878,7 +877,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     }));
     document.getElementById('winnote').textContent = 'Window: ' + ym(w.from) + ' to ' + ym(w.to) + ' against the 6 months before, corrected for CS growth (×' + w.vol_ratio.toFixed(2) + '). ' + (m.windows && m.windows['28d'] ? 'Switch to 28 days, 3 or 12 months on the map.' : 'Switch to 3 or 12 months on the map.');
   }).catch(function () {
-    document.getElementById('pill').textContent = 'Updated daily from arXiv · Free · No signup';
+    var pillEl2 = document.getElementById('pill'); if (pillEl2) pillEl2.textContent = 'Updated daily from arXiv · Free · No signup';
     ['l-grow', 'l-arr', 'l-links'].forEach(function (id) { list(id, ['<li class="empty">Could not load the data. <a href="map/">Open the map</a>.</li>']); });
   });
 
