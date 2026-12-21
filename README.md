@@ -1,13 +1,36 @@
-# undercurrent
+<div align="center">
 
-[![The Undercurrent map of arXiv computer-science papers, with a demo autoresearch run drawn on it as an orange line](radar/autoresearch-trace.webp)](https://undercurrent.sh/)
+<a href="https://undercurrent.sh/"><img src="docs/readme-hero.webp" alt="Undercurrent: a map of 490,000 arXiv computer-science papers, coloured from blue (shrinking topics) to orange (growing topics)" width="100%"></a>
 
-A map of every computer-science paper on arXiv since November 2023 (490k+ CS papers, updated regularly), built to answer two questions:
+**A map of every computer-science paper on arXiv since November 2023. See which areas grow fastest, and connect it to your research loop.**
+
+[![GitHub stars](https://img.shields.io/github/stars/Exorust/undercurrent?style=social)](https://github.com/Exorust/undercurrent)
+[![Website](https://img.shields.io/badge/website-undercurrent.sh-c4501b)](https://undercurrent.sh/)
+
+[Open the map](https://undercurrent.sh/map/) | [Autoresearch loops](https://undercurrent.sh/autoresearch/) | [Setup and docs](https://undercurrent.sh/docs/) | [MCP endpoint](https://undercurrent.sh/api/mcp/) | [llms.txt](https://undercurrent.sh/llms.txt) | [Follow me on X](https://x.com/charoori_ai)
+
+</div>
+
+---
+
+Undercurrent maps 490k+ computer-science papers from arXiv (updated regularly) to answer two questions:
 
 1. **What is arriving?** Which topics and sub-topics are growing faster than computer science as a whole over the last 3, 6 or 12 complete months (and rolling 28-day updates).
 2. **How do topics connect?** Which pairs of topics share papers whose nearest neighbours sit in both, and what those bridge papers are.
 
-Public snapshot: <https://undercurrent.sh/> — a front page that explains the tool, with the map itself at <https://undercurrent.sh/map/> and a free read-only MCP endpoint at <https://undercurrent.sh/api/mcp/>. The map has guided tours (the Tour row in the sidebar; `map/?tour=arriving|connect|compare`).
+## Connect your agent
+
+No install, login or API key. The MCP endpoint is free and read-only.
+
+```sh
+claude mcp add --transport http undercurrent https://undercurrent.sh/api/mcp/
+```
+
+Your agent can then ask for growing topics, links between topics, and papers that support an experiment idea. An autoresearch loop can call it when it stalls, and you can replay the run on the map:
+
+[![The Undercurrent map with a demo autoresearch run drawn on it as an orange line](radar/autoresearch-trace.webp)](https://undercurrent.sh/autoresearch/)
+
+The map also has guided tours (the Tour row in the sidebar; `map/?tour=arriving|connect|compare`).
 
 ## How it works
 
