@@ -95,6 +95,17 @@ def citpct_bytes(n, pct):
     return a.tobytes()
 
 
+def landing_points_bytes(buf, k=16000):
+    """A small sample of points.bin for the front page's hover map: the bounding box (4 float32: x0 y0 x1 y1), then for k evenly
+    spaced rows x as uint16, y as uint16 (0..65535 inside the box) and the fine topic as int16, each as one array."""
+    n = int(np.frombuffer(buf, "<u4", 1, 8)[0])
+    if not n: return bytes(16)
+    xy = np.frombuffer(buf, "<f4", 2 * n, 32).reshape(n, 2); c = np.frombuffer(buf, "<i2", n, 32 + 10 * n)
+    lo, hi = xy.min(0), xy.max(0); idx = np.linspace(0, n - 1, min(k, n)).astype(np.int64)
+    q = np.round((xy[idx] - lo) / np.maximum(hi - lo, 1e-9) * 65535).astype("<u2")
+    return np.array([lo[0], lo[1], hi[0], hi[1]], "<f4").tobytes() + q[:, 0].tobytes() + q[:, 1].tobytes() + c[idx].astype("<i2").tobytes()
+
+
 def recent56_bytes(n, days_ago):
     """Uint8 per row: 0..55 days ago from as_of_date, 255 older/unknown."""
     if isinstance(days_ago, np.ndarray):
@@ -692,6 +703,7 @@ def export(out, n_ideas):
     meta = {**call(serve.h_meta), "static": True, "generated": gen, "windows": wins}
     if X.meta: meta["extra"] = X.extra_meta()
     w.put("data/points.bin", P["points"].read_bytes())
+    w.put("data/landing-points.bin", landing_points_bytes(P["points"].read_bytes()))
     D = "data/"
     if FILTER_JS.exists(): w.put("map/filter.js", FILTER_JS.read_bytes())
     if LOOP_GRAPH_JS.exists(): w.put("map/loop_graph.js", LOOP_GRAPH_JS.read_bytes())
@@ -932,6 +944,9 @@ def selftest():
     assert (out / "x").exists()
     # Phase 2 pure helper assertions
     assert recent56_bytes(5, {0: 0, 1: 27, 2: 55, 3: 56, 4: None}) == bytes([0, 27, 55, 255, 255])
+    fake = bytes(8) + np.array([3], "<u4").tobytes() + bytes(20) + np.array([0, 0, 1, 2, 2, 4], "<f4").tobytes() + bytes(6) + np.array([5, 6, 7], "<i2").tobytes()
+    lp_s = landing_points_bytes(fake)
+    assert len(lp_s) == 16 + 6 * 3 and np.frombuffer(lp_s, "<u2", 3, 16).tolist() == [0, 32768, 65535] and np.frombuffer(lp_s, "<i2", 3, 28).tolist() == [5, 6, 7]
     assert id_map_prefix("2511.12345") == "2511" and id_map_prefix("cs/0101001") == "other"
     im = build_id_map(["2511.00001", "2512.00002", "hep-th/9901001"], [0, 1, 2], [0, 0, 1], [0, 0, 0])
     assert set(im) == {"2511", "2512", "other"} and im["2511"]["2511.00001"] == [0, 0, 0, 0] and im["other"]["hep-th/9901001"] == [2, 2, 1, 0]

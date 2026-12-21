@@ -222,7 +222,7 @@ body.past-hero .hmenu.open .hnav { opacity: 1; visibility: visible; transform: n
 @media (min-width: 900px) and (hover: hover) {
   .pin { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: clamp(28px, 4.5vw, 72px); align-items: start; }
   .pmap { display: block; order: 2; position: sticky; top: 96px; }
-  .pmap canvas { display: block; width: 100%; aspect-ratio: 1; }
+  .pmap canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 20px; background: #fafafa; }
 }
 .plist[hidden] { display: none; }
 .plist ol { list-style: none; margin: 0; padding: 0; }
@@ -246,22 +246,20 @@ body.past-hero .hmenu.open .hnav { opacity: 1; visibility: visible; transform: n
 .foot-note { margin-top: 20px; font: 400 13px/1.6 var(--sans); color: var(--graphite); }
 .empty { color: var(--graphite); font: 400 13px/1.4 var(--sans); padding: 17px 0; }
 
-.shifts { margin-top: clamp(40px, 6vw, 80px); padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
-.shifts[hidden] { display: none; }
-.shifts-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--side); border: 1px solid var(--line); color: var(--ink); font: 600 12px/1.2 var(--sans); white-space: nowrap; }
-.shifts-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--warm); flex: none; }
-.shifts-items { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1; min-width: 0; }
-.shift-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); font: 400 13px/1.3 var(--sans); color: var(--ink); text-decoration: none; max-width: 100%; min-width: 0; }
-.shift-chip > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.shift-chip .sd { flex: none; }
-.shift-chip:hover, .shift-chip:focus-visible { background: var(--hover); color: var(--accent); }
-.shift-chip .sd { color: var(--warm); font-variant-numeric: tabular-nums; font-weight: 500; white-space: nowrap; }
 
-/* ---------- Wire in: two light cards; the second slides over the first, which tilts back ---------- */
+/* ---------- Wire in: one light card, two tabs (remote, local). Without JavaScript both parts show, each under its own heading. ---------- */
 .card { border-radius: 22px; padding: clamp(22px, 3vw, 40px); margin-bottom: 28px; transform-origin: 50% 0; }
 .card-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-bottom: 18px; margin-bottom: 26px; border-bottom: 1px solid var(--line); }
 .card-head h3 { font: 400 clamp(24px, 3vw, 42px)/1.1 var(--display); letter-spacing: -.03em; margin: 0; }
 .card-head span { font: 500 11px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); white-space: nowrap; }
+.gtabs { display: flex; gap: clamp(16px, 2.6vw, 36px); margin-bottom: 28px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.gtabs[hidden] { display: none; }
+.gtabs button { flex: none; min-height: 44px; margin-bottom: -1px; padding: 0 0 16px; border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer; font: 400 clamp(18px, 2vw, 28px)/1.2 var(--display); letter-spacing: -.02em; color: var(--graphite); }
+.gtabs button:hover { color: var(--ink); }
+.gtabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.tabbed .card-head { display: none; }
+#wireLocal:not([hidden]) { display: block; }
+#wireCard:not(.tabbed) #wireLocal { margin-top: 48px; }
 .wire-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
 .wire-panel p { margin: 0 0 14px; color: var(--graphite); font-size: 15px; }
 .wire-list { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 10px; font-size: 14px; line-height: 1.55; color: var(--graphite); }
@@ -325,9 +323,6 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
   .plist ol:hover li a:hover { opacity: 1; padding-left: 14px; }
 }
 @media (min-width: 900px) and (min-height: 700px) {
-  .motion .stack .card { position: sticky; top: 13vh; will-change: transform; }
-  .motion .stack .card + .card { top: calc(13vh + 18px); }
-  .motion .stack .card:not(:last-child) { margin-bottom: 45vh; }
 }
 @media (min-width: 1200px) {
   .hbody { padding-bottom: clamp(96px, 13vh, 132px); }
@@ -494,10 +489,6 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
         <div class="plist" id="p-links" role="tabpanel" hidden><ol id="l-links"><li class="empty">Loading…</li></ol></div>
       </div>
     </div>
-    <div id="shiftsBlock" class="tile shifts fade" hidden>
-      <span class="shifts-badge" id="shiftsLabel">Latest shifts</span>
-      <div class="shifts-items" id="shiftsItems"></div>
-    </div>
     <div class="foot-note" id="winnote">Window: the last 6 complete months against the 6 before, corrected for CS growth.</div>
   </div>
 </section>
@@ -515,7 +506,12 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
     </div>
     <div class="stack">
     <!-- Mode 1: Remote MCP -->
-    <div class="card light" id="wireRemote">
+    <div class="card light" id="wireCard">
+      <div class="gtabs" id="wireTabs" role="tablist" aria-label="Where it runs" hidden>
+        <button type="button" role="tab" id="tab-wireRemote" aria-controls="wireRemote" aria-selected="true">Zero-install remote MCP</button>
+        <button type="button" role="tab" id="tab-wireLocal" aria-controls="wireLocal" aria-selected="false" tabindex="-1">Run locally</button>
+      </div>
+    <div id="wireRemote" role="tabpanel" aria-labelledby="tab-wireRemote">
       <div class="card-head"><h3>Zero-install remote MCP</h3><span>Five-second setup</span></div>
       <div class="wire-panel">
       <div>
@@ -554,7 +550,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
     </div>
 
     <!-- Mode 2: Local Workbench -->
-    <div class="card light" id="wireLocal">
+    <div id="wireLocal" role="tabpanel" aria-labelledby="tab-wireLocal">
       <div class="card-head"><h3>Run locally</h3><span>Full workbench + live map control</span></div>
       <div class="wire-panel">
       <div>
@@ -586,6 +582,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
         </div>
         <div id="localMcpStatus" class="copy-status" role="status" aria-live="polite"></div>
       </div>
+    </div>
     </div>
     </div>
     </div>
@@ -866,44 +863,62 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
   // Hover map: a small map of every topic beside the list (wide screens with a pointer only). It marks the rows of the open
   // tab with their rank, and lights up the topic of the row under the pointer or the keyboard focus. Positions: data/labels-*.json.
   var pmap = (function () {
+    // A small copy of the map itself: a 16,000-paper sample (data/landing-points.bin) coloured by how fast each paper's topic grows,
+    // on the map's own light ground. The rows of the open tab are marked; the hovered row lights up its own papers.
     var cv = document.getElementById('pmap'), ctx = cv && cv.getContext && cv.getContext('2d'), lists = document.querySelector('.pin-lists');
-    var pos = {}, base = [], x0 = 0, y0 = 0, span = 1, active = null, t0 = 0, asked = false;
+    var pos = {}, par = {}, n = 0, px, py, pc, step = {}, bb = [0, 0, 1, 1], layer = document.createElement('canvas'), lw = 0, active = null, t0 = 0, asked = false;
+    var CUTS = [0.5, 0.71, 0.9, 1.11, 1.41, 2.0], INK = '#121212';
     if (!ctx) return {load: function () {}};
+    function file(f, bin) { return fetch('data/' + f).then(function (r) { if (!r.ok) throw new Error(r.status); return bin ? r.arrayBuffer() : r.json(); }); }
     function load() {
       if (asked || cv.offsetParent === null) return draw();   // hidden on phones: never fetch
       asked = true;
-      Promise.all([0, 1].map(function (l) { return fetch('data/labels-' + l + '.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); })).then(function (r) {
-        var x1 = -1e9, y1 = -1e9; x0 = y0 = 1e9;
-        r.forEach(function (d, l) { d.clusters.forEach(function (c) { pos[l + '-' + c.c] = c; if (l === 0) { base.push(c); x0 = Math.min(x0, c.cx); x1 = Math.max(x1, c.cx); y0 = Math.min(y0, c.cy); y1 = Math.max(y1, c.cy); } }); });
-        span = Math.max(x1 - x0, y1 - y0, 1e-6); draw();
+      Promise.all([file('labels-0.json'), file('labels-1.json'), file('topics-0-6m.json'), file('landing-points.bin', true)]).then(function (r) {
+        r.slice(0, 2).forEach(function (d, l) { d.clusters.forEach(function (c) { pos[l + '-' + c.c] = c; if (l === 0) par[c.c] = c.parent; }); });
+        r[2].topics.forEach(function (t) { var s = 0; if (t.is_new) s = 6; else if ((t.recent < 30 && t.prior < 30) || t.growth == null) s = 7; else while (s < 6 && t.growth >= CUTS[s]) s++; step[t.c] = s; });
+        bb = new Float32Array(r[3], 0, 4); n = (r[3].byteLength - 16) / 6;
+        px = new Uint16Array(r[3], 16, n); py = new Uint16Array(r[3], 16 + 2 * n, n); pc = new Int16Array(r[3], 16 + 4 * n, n);
+        draw();
       }).catch(function () { cv.parentNode.hidden = true; });
     }
     function draw() {
-      var w = cv.clientWidth; if (!w || !base.length) return;
-      var dpr = Math.min(window.devicePixelRatio || 1, 2), pad = 34, sc = (w - 2 * pad) / span, now = performance.now(), again = false;
+      var w = cv.clientWidth; if (!w || !n) return;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2), pad = 18, bw = bb[2] - bb[0], bh = bb[3] - bb[1], sc = (w - 2 * pad) / Math.max(bw, bh, 1e-6), now = performance.now(), again = false, i, k;
+      var ox = (w - bw * sc) / 2, oy = (w - bh * sc) / 2;
+      var X = function (c) { return ox + (c.cx - bb[0]) * sc; }, Y = function (c) { return w - oy - (c.cy - bb[1]) * sc; };   // the map draws y upward
+      var qx = bw * sc / 65535, qy = bh * sc / 65535;
       if (cv.width !== Math.round(w * dpr)) cv.width = cv.height = Math.round(w * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, w);
-      var X = function (c) { return pad + (c.cx - x0) * sc; }, Y = function (c) { return w - pad - (c.cy - y0) * sc; };   // the map draws y upward
-      ctx.fillStyle = 'rgba(250,250,250,.085)';
-      base.forEach(function (c) { ctx.beginPath(); ctx.arc(X(c), Y(c), 2 + Math.sqrt(c.n) * w / 1900, 0, 6.2832); ctx.fill(); });
+      if (lw !== cv.width) {   // the points, drawn once per size
+        lw = layer.width = layer.height = cv.width;
+        var lc = layer.getContext('2d'), cols = COL.concat(['217,217,214']), d = 1.5 * dpr;
+        lc.setTransform(dpr, 0, 0, dpr, 0, 0); lc.globalAlpha = 0.62;
+        for (k = 0; k < 8; k++) { lc.fillStyle = 'rgb(' + cols[k] + ')'; for (i = 0; i < n; i++) if ((step[pc[i]] === undefined ? 3 : step[pc[i]]) === k) lc.fillRect(ox + px[i] * qx, w - oy - py[i] * qy, 1.5, 1.5); }
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.globalAlpha = active ? 0.32 : 1; ctx.drawImage(layer, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       Array.prototype.forEach.call(lists.querySelectorAll('.plist:not([hidden]) a[data-pt]'), function (a, i) {
-        var pts = a.getAttribute('data-pt').split(',').map(function (k) { return pos[k]; }).filter(Boolean), on = a === active, fg = a.querySelector('.fig');
-        var col = (fg && fg.style.color) || '#df8743', k = on ? Math.min(1, (now - t0) / 700) : 1;
+        var keys = a.getAttribute('data-pt').split(','), pts = keys.map(function (k) { return pos[k]; }).filter(Boolean), on = a === active, fg = a.querySelector('.fig');
+        var col = (fg && fg.style.color) || '#df8743', k = on ? Math.min(1, (now - t0) / 700) : 1, j, key, lv, id;
         if (!pts.length) return;
-        ctx.globalAlpha = active && !on ? 0.28 : 1; ctx.strokeStyle = ctx.fillStyle = col;
+        if (on) {   // this row's own papers
+          ctx.globalAlpha = 0.9; ctx.fillStyle = '#c4501b';
+          for (j = 0; j < keys.length; j++) { key = keys[j].split('-'); lv = +key[0]; id = +key[1]; for (var q = 0; q < n; q++) if ((lv ? par[pc[q]] : pc[q]) === id) ctx.fillRect(ox + px[q] * qx - 0.4, w - oy - py[q] * qy - 0.4, 2.3, 2.3); }
+        }
+        ctx.globalAlpha = active && !on ? 0.3 : 1; ctx.strokeStyle = ctx.fillStyle = INK;
         if (pts.length > 1) { ctx.lineWidth = on ? 2 : 1; ctx.beginPath(); ctx.moveTo(X(pts[0]), Y(pts[0])); ctx.lineTo(X(pts[1]), Y(pts[1])); ctx.stroke(); }
         pts.forEach(function (c, j) {
-          var x = X(c), y = Y(c), s = c.label.length > 34 ? c.label.slice(0, 33) + '…' : c.label, right;
-          ctx.font = on ? '500 13px Montserrat, sans-serif' : '11px "JetBrains Mono", monospace';
+          var x = X(c), y = Y(c), s = c.label.length > 34 ? c.label.slice(0, 33) + '…' : c.label, right, ty;
+          ctx.font = on ? '600 13px Montserrat, sans-serif' : '500 11px "JetBrains Mono", monospace';
           right = x + 26 + (on ? ctx.measureText(s).width : 20) > w;
-          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, on ? 8 : 4.5, 0, 6.2832); ctx.fill();
-          ctx.textAlign = right ? 'right' : 'left'; ctx.textBaseline = 'middle';
+          ctx.lineWidth = 2; ctx.strokeStyle = '#fafafa'; ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x, y, on ? 7 : 4.5, 0, 6.2832); ctx.fill(); ctx.stroke();
+          ctx.textAlign = right ? 'right' : 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
           if (on) {
-            ctx.lineWidth = 1.5; ctx.globalAlpha = 0.4; ctx.beginPath(); ctx.arc(x, y, 15, 0, 6.2832); ctx.stroke();
+            ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.arc(x, y, 15, 0, 6.2832); ctx.stroke();
             if (k < 1) { again = true; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(x, y, 15 + 30 * (1 - Math.pow(1 - k, 3)), 0, 6.2832); ctx.stroke(); }
-            ctx.globalAlpha = 1; ctx.fillStyle = '#fafafa';
-            ctx.fillText(s, x + (right ? -24 : 24), y + (pts.length > 1 ? (Y(pts[j]) <= Y(pts[1 - j]) ? -16 : 16) : 0));   // two labels of a link: one above, one below
-          } else if (!active && j === 0) { ctx.fillStyle = 'rgba(250,250,250,.7)'; ctx.fillText('0' + (i + 1), x + (right ? -11 : 11), y); }
+            ctx.globalAlpha = 1; ty = y + (pts.length > 1 ? (Y(pts[j]) <= Y(pts[1 - j]) ? -18 : 18) : 0);   // two labels of a link: one above, one below
+            ctx.strokeStyle = '#fafafa'; ctx.lineWidth = 5; ctx.strokeText(s, x + (right ? -24 : 24), ty); ctx.fillText(s, x + (right ? -24 : 24), ty);
+          } else if (!active && j === 0) { ctx.strokeStyle = '#fafafa'; ctx.lineWidth = 4; ctx.strokeText('0' + (i + 1), x + (right ? -11 : 11), y); ctx.fillText('0' + (i + 1), x + (right ? -11 : 11), y); }
         });
       });
       ctx.globalAlpha = 1;
@@ -970,38 +985,23 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     ['l-grow', 'l-arr', 'l-links'].forEach(function (id) { list(id, ['<li class="empty">Could not load the data. <a href="map/">Open the map</a>.</li>']); });
   });
 
-  get('changelog.json').then(function (ch) {
-    if (!ch || typeof ch !== 'object') return;
-    var rising = Array.isArray(ch.rising) ? ch.rising : [];
-    var cross = Array.isArray(ch.cross_area_shifts) ? ch.cross_area_shifts : [];
-    if (!rising.length && !cross.length) return;
-    var chips = [];
-    rising.slice(0, 3).forEach(function (t) {
-      var lv = t.level != null ? t.level : 1;
-      var href = t.anchor_id ? 'map/?topic_anchor=' + encodeURIComponent(t.anchor_id) + '&level=' + lv + '&win=28d'
-        : t.c != null ? 'map/?topic=' + lv + '-' + t.c + '&win=6' : 'map/';
-      var delta = t.delta_growth != null ? (t.delta_growth >= 0 ? '+' : '') + Number(t.delta_growth).toFixed(2) + '×'
-        : t.growth != null ? '×' + Number(t.growth).toFixed(2)
-        : t.recent != null ? fmt(t.recent) + ' papers' : '';
-      chips.push('<a class="shift-chip" href="' + href + '"><span>' + esc(t.label || ('Topic ' + t.c)) + '</span>' + (delta ? '<span class="sd">' + esc(delta) + '</span>' : '') + '</a>');
+
+  // The setup card: two tabs. Links that say "Run locally" open the second tab.
+  var setWire = (function () {
+    var tabs = all('#wireTabs [role=tab]');
+    function set(n, focus) {
+      tabs.forEach(function (b, i) { b.setAttribute('aria-selected', String(i === n)); b.tabIndex = i === n ? 0 : -1; document.getElementById(b.getAttribute('aria-controls')).hidden = i !== n; });
+      if (focus) tabs[n].focus();
+    }
+    tabs.forEach(function (b, i) {
+      b.addEventListener('click', function () { set(i); });
+      b.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); set(1 - i, true); } });
     });
-    cross.slice(0, 2).forEach(function (b) {
-      var lv = b.level != null ? b.level : 1;
-      var a1 = b.anchor1 || b.anchor_id1, a2 = b.anchor2 || b.anchor_id2;
-      var href = a1 && a2 ? 'map/?link_anchors=' + encodeURIComponent(a1) + ',' + encodeURIComponent(a2) + '&level=' + lv + '&win=28d'
-        : (b.c1 != null && b.c2 != null) ? 'map/?link=' + lv + '-' + Math.min(b.c1, b.c2) + '-' + Math.max(b.c1, b.c2) + '&win=6' : 'map/?view=connect';
-      var n1 = b.label1 || b.name1 || ('Topic ' + b.c1), n2 = b.label2 || b.name2 || ('Topic ' + b.c2);
-      var delta = b.status === 'new' ? 'new link' : b.growth != null ? '×' + Number(b.growth).toFixed(2) : '';
-      chips.push('<a class="shift-chip" href="' + href + '"><span>' + esc(n1) + ' ↔ ' + esc(n2) + '</span>' + (delta ? '<span class="sd">' + esc(delta) + '</span>' : '') + '</a>');
-    });
-    if (!chips.length) return;
-    var lbl = document.getElementById('shiftsLabel');
-    var since = ch.since || ch.prev_date || ch.prev_as_of;
-    if (lbl && since && since.length >= 10) lbl.textContent = 'Latest shifts since ' + day(since);
-    document.getElementById('shiftsItems').innerHTML = chips.join('');
-    var blk = document.getElementById('shiftsBlock');
-    blk.hidden = false; blk.classList.add('in');
-  }).catch(function () {});
+    document.getElementById('wireTabs').hidden = false; document.getElementById('wireCard').classList.add('tabbed');
+    all('a[href="#wire"], a[href="#wireLocal"]').forEach(function (a) { a.addEventListener('click', function () { set(1); }); });
+    set(/^#wire(Local)?$/.test(location.hash) ? 1 : 0);
+    return set;
+  })();
 
   /* ---------- 4. Motion (patterns after apekon.com, written from scratch: no library) ---------- */
   var motion = !reduced;
@@ -1121,7 +1121,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
   // Everything that follows the scroll position, once per frame.
   var secs = all('[data-section]').map(function (el) { var p = el.getAttribute('data-section').split('|'); return {el: el, n: p[0], t: p[1] || ''}; });
   var secLabel = document.getElementById('secLabel'), secKey = null;
-  var cards = all('.stack .card'), hbody = document.querySelector('.hbody'), tourBtn = document.getElementById('tourBtn'), tourWords = document.getElementById('tourWords');
+  var hbody = document.querySelector('.hbody'), tourBtn = document.getElementById('tourBtn'), tourWords = document.getElementById('tourWords');
   var bridgeU = 0, ticking = false;
   function bridgeRange() { return Math.max(1, bridge.offsetHeight - under.offsetHeight); }
   function update() {
@@ -1149,14 +1149,6 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     if (!cur && (pin ? u > 0.7 : y > vh * 0.7)) cur = {n: '01', t: 'The map'};
     var key = cur ? cur.n + cur.t : '';
     if (key !== secKey) { secKey = key; secLabel.hidden = !key; secLabel.firstElementChild.textContent = cur ? cur.n : ''; secLabel.lastElementChild.textContent = cur ? cur.t : ''; }
-    // 5. stacked cards: the card underneath tilts back as the next card slides over it
-    if (cards.length > 1 && motion) {
-      var stuck = getComputedStyle(cards[0]).position === 'sticky';
-      var a = cards[0].getBoundingClientRect(), b = cards[1].getBoundingClientRect();
-      var t = stuck ? clamp((a.top + a.height - b.top) / (a.height * 0.8)) : 0;
-      cards[0].style.transform = t ? 'perspective(1600px) rotateX(' + (-5 * t).toFixed(2) + 'deg) scale(' + (1 - 0.05 * t).toFixed(3) + ')' : '';
-      cards[0].style.filter = t ? 'brightness(' + (1 - 0.3 * t).toFixed(2) + ')' : '';
-    }
     // 6. tour button wording
     if (tour.doneY !== null && Math.abs(y - tour.doneY) > 60) tour.doneY = null;
     if (!tour.on) tourWords.textContent = tour.doneY !== null || (y > 200 && y >= maxScroll() - 4) ? 'Take the tour again' : 'Take the tour';
@@ -1198,10 +1190,9 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
       stops.push({y: nowY, dur: 0.01, hold: 2.2, run: function () { setTab(1); }});
       stops.push({y: nowY, dur: 0.01, hold: 2.2, run: function () { setTab(2); }});
       stops.push({y: function () { return docTop(wire) + 40; }, dur: 2.6, hold: 1});
-      if (cards.length > 1 && getComputedStyle(cards[0]).position === 'sticky') {
-        stops.push({y: function () { return docTop(stack) - vh * 0.13; }, dur: 2.4, hold: 2});
-        stops.push({y: function () { return docTop(stack) + cards[0].offsetHeight + vh * 0.32 - 18; }, dur: 3.4, hold: 2});
-      } else stops.push({y: function () { return docTop(document.getElementById('wireLocal')) - 80; }, speed: 150, hold: 0.6, ease: steady});
+      var cardY = function () { return docTop(stack) - vh * 0.13; };   // then both tabs of the setup card
+      stops.push({y: cardY, dur: 2.4, hold: 2.2, run: function () { setWire(0); }});
+      stops.push({y: cardY, dur: 0.01, hold: 2.6, run: function () { setWire(1); }});
       return stops;
     }
     var legs = [], y0 = 0, y1 = 0, t0 = 0, dur = 1, leg = null;
