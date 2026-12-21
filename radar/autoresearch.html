@@ -170,7 +170,9 @@ body.past-hero .htop .brand span { opacity: 0; }
   box-shadow: 0 0 0 3px #fafafa, 0 6px 18px rgba(18, 18, 18, .35); }
 .cap { margin: 18px 0 0; font-size: 15px; color: var(--graphite); }
 /* Callouts: three dark cards. On wide screens they sit on the screenshot with an arrow each; on narrow screens they are a list under it and the numbers on the picture do the pointing. */
-.shot { position: relative; }
+#see .shead { grid-template-columns: 1fr; gap: 18px; }
+#see .shead .lead { max-width: 640px; }
+.shot { position: relative; container-type: inline-size; }
 .calls { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .calls li { position: relative; padding: 14px 16px 14px 52px; border-radius: 12px; background: #121212; color: #fafafa; box-shadow: 0 14px 36px rgba(18, 18, 18, .3); }
 .calls .n { position: absolute; left: 14px; top: 14px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--warm); color: #fff; font: 600 13px/1 var(--sans); }
@@ -183,7 +185,12 @@ body.past-hero .htop .brand span { opacity: 0; }
   .mk { display: none; }
   .arrows { display: block; }
   .calls { display: block; margin: 0; }
-  .calls li { position: absolute; left: var(--x); top: var(--y); width: 17.6%; pointer-events: none; }
+  .calls li { position: absolute; left: var(--x); right: var(--r); top: var(--y); width: max(17.6%, 178px); padding: 12px 14px 12px 46px; pointer-events: none; }
+  .calls .n { left: 12px; top: 12px; width: 24px; height: 24px; }
+  .calls h3 { font-size: clamp(15px, 1.42cqw, 18px); }
+  .calls p { font-size: clamp(13px, 1.1cqw, 14px); }
+  /* The whole annotated picture must fit on one screen, so its width follows the screen height (the picture is 1.6 times as wide as it is high). */
+  .shot { max-width: calc((100svh - 130px) * 1.6); margin: 0 auto; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .js .shot .calls li { opacity: 0; transform: scale(.7); transition: opacity .3s ease-out, transform .55s cubic-bezier(.34, 1.56, .64, 1); transition-delay: calc(.5s + var(--k) * .22s); }
@@ -403,8 +410,8 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 96px; }
     </figure>
     <ol class="calls">
       <li style="--x:1.5%;--y:59.5%;--k:0"><span class="n" aria-hidden="true">1</span><h3>The trail</h3><p>Each paper a step cites is a dot on the map. The orange line joins the dots in step order.</p></li>
-      <li style="--x:44.5%;--y:6%;--k:1"><span class="n" aria-hidden="true">2</span><h3>The metric chart</h3><p>One mark per step: kept, discarded or crashed, against the baseline.</p></li>
-      <li style="--x:51.5%;--y:61%;--k:2"><span class="n" aria-hidden="true">3</span><h3>The step ledger</h3><p>Every step with its status, metric and commit. Click a cited paper to open it.</p></li>
+      <li style="--r:37.9%;--y:6%;--k:1"><span class="n" aria-hidden="true">2</span><h3>The metric chart</h3><p>One mark per step: kept, discarded or crashed, against the baseline.</p></li>
+      <li style="--r:30.3%;--y:59%;--k:2"><span class="n" aria-hidden="true">3</span><h3>The step ledger</h3><p>Every step with its status, metric and commit. Click a cited paper to open it.</p></li>
     </ol>
     </div>
     <p class="cap fade">Above the chart: <strong>Zoom to trail</strong> fits the trail on screen, <strong>Select papers</strong> turns the trail's papers into a selection, and <strong>Load another</strong> opens the Loop trace dialog again.</p>
