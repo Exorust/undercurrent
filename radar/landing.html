@@ -218,6 +218,12 @@ body.past-hero .hmenu.open .hnav { opacity: 1; visibility: visible; transform: n
 .ptabs button { flex: none; margin-bottom: -1px; padding: 0 0 16px; border: 0; border-bottom: 1px solid transparent; background: none; cursor: pointer; font: 500 12px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); }
 .ptabs button:hover { color: var(--ink); }
 .ptabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.pmap { display: none; }
+@media (min-width: 900px) and (hover: hover) {
+  .pin { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: clamp(28px, 4.5vw, 72px); align-items: start; }
+  .pmap { display: block; order: 2; position: sticky; top: 96px; }
+  .pmap canvas { display: block; width: 100%; aspect-ratio: 1; }
+}
 .plist[hidden] { display: none; }
 .plist ol { list-style: none; margin: 0; padding: 0; }
 .plist li a { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; column-gap: clamp(12px, 1.6vw, 22px); padding: 17px 44px 17px 0; text-decoration: none; border-bottom: 1px solid var(--line); transition: opacity var(--dur-fast), padding .35s var(--ease-out); }
@@ -475,6 +481,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
       </div>
     </div>
     <div class="pin">
+      <a class="pmap fade" href="map/" aria-label="Open the map"><canvas id="pmap" aria-hidden="true"></canvas></a>
       <div class="pin-lists fade">
         <div class="ptabs" role="tablist" aria-label="Emerging areas">
           <button type="button" role="tab" aria-selected="true" aria-controls="p-grow">Fastest-growing topics</button>
@@ -849,13 +856,66 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     return '<span class="fig" style="color:' + G[step(g)] + '">' + (pct < 0 ? '−' : '+') + Math.abs(pct) + '%</span>';
   }
   // One row: rank, title, the one figure, an optional second line, and the raw counts as a tooltip.
-  function row(i, href, title, figure, sub, tip) {
-    return '<li><a href="' + href + '" title="' + esc(tip) + '"><span class="rk" aria-hidden="true">0' + (i + 1) + '</span><span class="t">' + title + '</span>' + figure +
+  function row(i, href, title, figure, sub, tip, pts) {
+    return '<li><a href="' + href + '" title="' + esc(tip) + '" data-pt="' + pts + '"><span class="rk" aria-hidden="true">0' + (i + 1) + '</span><span class="t">' + title + '</span>' + figure +
       (sub ? '<span class="s">' + sub + '</span>' : '') + '<span class="arrow" aria-hidden="true">→</span></a></li>';
   }
   function list(id, items) {
     document.getElementById(id).innerHTML = items.length ? items.join('') : '<li class="empty">Nothing in this window.</li>';
   }
+  // Hover map: a small map of every topic beside the list (wide screens with a pointer only). It marks the rows of the open
+  // tab with their rank, and lights up the topic of the row under the pointer or the keyboard focus. Positions: data/labels-*.json.
+  var pmap = (function () {
+    var cv = document.getElementById('pmap'), ctx = cv && cv.getContext && cv.getContext('2d'), lists = document.querySelector('.pin-lists');
+    var pos = {}, base = [], x0 = 0, y0 = 0, span = 1, active = null, t0 = 0, asked = false;
+    if (!ctx) return {load: function () {}};
+    function load() {
+      if (asked || cv.offsetParent === null) return draw();   // hidden on phones: never fetch
+      asked = true;
+      Promise.all([0, 1].map(function (l) { return fetch('data/labels-' + l + '.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); })).then(function (r) {
+        var x1 = -1e9, y1 = -1e9; x0 = y0 = 1e9;
+        r.forEach(function (d, l) { d.clusters.forEach(function (c) { pos[l + '-' + c.c] = c; if (l === 0) { base.push(c); x0 = Math.min(x0, c.cx); x1 = Math.max(x1, c.cx); y0 = Math.min(y0, c.cy); y1 = Math.max(y1, c.cy); } }); });
+        span = Math.max(x1 - x0, y1 - y0, 1e-6); draw();
+      }).catch(function () { cv.parentNode.hidden = true; });
+    }
+    function draw() {
+      var w = cv.clientWidth; if (!w || !base.length) return;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2), pad = 34, sc = (w - 2 * pad) / span, now = performance.now(), again = false;
+      if (cv.width !== Math.round(w * dpr)) cv.width = cv.height = Math.round(w * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, w);
+      var X = function (c) { return pad + (c.cx - x0) * sc; }, Y = function (c) { return w - pad - (c.cy - y0) * sc; };   // the map draws y upward
+      ctx.fillStyle = 'rgba(250,250,250,.085)';
+      base.forEach(function (c) { ctx.beginPath(); ctx.arc(X(c), Y(c), 2 + Math.sqrt(c.n) * w / 1900, 0, 6.2832); ctx.fill(); });
+      Array.prototype.forEach.call(lists.querySelectorAll('.plist:not([hidden]) a[data-pt]'), function (a, i) {
+        var pts = a.getAttribute('data-pt').split(',').map(function (k) { return pos[k]; }).filter(Boolean), on = a === active, fg = a.querySelector('.fig');
+        var col = (fg && fg.style.color) || '#df8743', k = on ? Math.min(1, (now - t0) / 700) : 1;
+        if (!pts.length) return;
+        ctx.globalAlpha = active && !on ? 0.28 : 1; ctx.strokeStyle = ctx.fillStyle = col;
+        if (pts.length > 1) { ctx.lineWidth = on ? 2 : 1; ctx.beginPath(); ctx.moveTo(X(pts[0]), Y(pts[0])); ctx.lineTo(X(pts[1]), Y(pts[1])); ctx.stroke(); }
+        pts.forEach(function (c, j) {
+          var x = X(c), y = Y(c), s = c.label.length > 34 ? c.label.slice(0, 33) + '…' : c.label, right;
+          ctx.font = on ? '500 13px Montserrat, sans-serif' : '11px "JetBrains Mono", monospace';
+          right = x + 26 + (on ? ctx.measureText(s).width : 20) > w;
+          ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, on ? 8 : 4.5, 0, 6.2832); ctx.fill();
+          ctx.textAlign = right ? 'right' : 'left'; ctx.textBaseline = 'middle';
+          if (on) {
+            ctx.lineWidth = 1.5; ctx.globalAlpha = 0.4; ctx.beginPath(); ctx.arc(x, y, 15, 0, 6.2832); ctx.stroke();
+            if (k < 1) { again = true; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(x, y, 15 + 30 * (1 - Math.pow(1 - k, 3)), 0, 6.2832); ctx.stroke(); }
+            ctx.globalAlpha = 1; ctx.fillStyle = '#fafafa';
+            ctx.fillText(s, x + (right ? -24 : 24), y + (pts.length > 1 ? (Y(pts[j]) <= Y(pts[1 - j]) ? -16 : 16) : 0));   // two labels of a link: one above, one below
+          } else if (!active && j === 0) { ctx.fillStyle = 'rgba(250,250,250,.7)'; ctx.fillText('0' + (i + 1), x + (right ? -11 : 11), y); }
+        });
+      });
+      ctx.globalAlpha = 1;
+      if (again) requestAnimationFrame(draw);
+    }
+    function pick(a) { if (a !== active) { active = a; t0 = performance.now(); draw(); } }
+    ['pointerover', 'focusin'].forEach(function (ev) { lists.addEventListener(ev, function (e) { var a = e.target.closest && e.target.closest('.plist li a'); if (a) pick(a); }); });
+    ['pointerleave', 'focusout'].forEach(function (ev) { lists.addEventListener(ev, function () { pick(null); }); });
+    document.addEventListener('uc:tab', function () { active = null; draw(); });
+    window.addEventListener('resize', load);
+    return {load: load};
+  })();
   function get(f) { var p = fetch('data/' + f).then(function (r) { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); }); loader.track(p); return p; }
 
 
@@ -890,20 +950,21 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     var topicUrl = function (c) { return 'map/?topic=' + LEVEL + '-' + c + '&win=' + win; };
 
     list('l-grow', D.growing.map(function (t, i) {
-      return row(i, topicUrl(t.c), esc(t.label), fig(t.growth), '', fmt(t.prior) + ' → ' + fmt(t.recent) + ' papers, 6 months before → last 6 months');
+      return row(i, topicUrl(t.c), esc(t.label), fig(t.growth), '', fmt(t.prior) + ' → ' + fmt(t.recent) + ' papers, 6 months before → last 6 months', LEVEL + '-' + t.c);
     }));
     list('l-arr', D.arriving.map(function (o, i) {
       var more = o.n_arriving > 1 ? ' · ' + o.n_arriving + ' arriving here' : '';
       var arrUrl = o.a.c != null ? 'map/?topic=0-' + o.a.c + '&win=' + win : topicUrl(o.t.c);
       var arrTitle = o.a.label ? (o.short || short(o.a.label)) : o.t.label;
-      return row(i, arrUrl, esc(arrTitle), fig(o.a.is_new ? null : o.a.growth), 'in ' + esc(o.t.label) + more, fmt(o.a.recent) + ' papers in the last 6 months');
+      return row(i, arrUrl, esc(arrTitle), fig(o.a.is_new ? null : o.a.growth), 'in ' + esc(o.t.label) + more, fmt(o.a.recent) + ' papers in the last 6 months', o.a.c != null ? '0-' + o.a.c : LEVEL + '-' + o.t.c);
     }));
     var hLinks = document.getElementById('h-links');
     if (hLinks) hLinks.textContent = D.links.some(function (b) { return b.status === 'new'; }) ? 'New links' : 'Fastest-growing links';
     list('l-links', D.links.map(function (b, i) {
       return row(i, 'map/?link=' + LEVEL + '-' + b.c1 + '-' + b.c2 + '&win=' + win, esc(b.name1) + ' ↔ ' + esc(b.name2), fig(b.status === 'new' ? null : b.growth),
-        '', fmt(b.n_bridge_prior) + ' → ' + fmt(b.n_bridge) + ' bridge papers, 6 months before → last 6 months');
+        '', fmt(b.n_bridge_prior) + ' → ' + fmt(b.n_bridge) + ' bridge papers, 6 months before → last 6 months', LEVEL + '-' + b.c1 + ',' + LEVEL + '-' + b.c2);
     }));
+    pmap.load();
     document.getElementById('winnote').textContent = 'Window: ' + ym(w.from) + ' to ' + ym(w.to) + ' against the 6 months before, corrected for CS growth (×' + w.vol_ratio.toFixed(2) + '). ' + (m.windows && m.windows['28d'] ? 'Switch to 28 days, 3 or 12 months on the map.' : 'Switch to 3 or 12 months on the map.');
   }).catch(function () {
     ['l-grow', 'l-arr', 'l-links'].forEach(function (id) { list(id, ['<li class="empty">Could not load the data. <a href="map/">Open the map</a>.</li>']); });
@@ -1105,6 +1166,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
   var curTab = 0, picked = false;
   function setTab(n) {
     curTab = n;
+    setTimeout(function () { document.dispatchEvent(new Event('uc:tab')); }, 0);   // after the panels have switched: the hover map redraws
     tabs.forEach(function (b, i) { b.setAttribute('aria-selected', String(i === n)); document.getElementById(b.getAttribute('aria-controls')).hidden = i !== n; });
   }
   tabs.forEach(function (b, i) { b.addEventListener('click', function () { picked = true; setTab(i); }); });

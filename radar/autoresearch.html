@@ -115,7 +115,10 @@ body.past-hero .htop .brand span { opacity: 0; }
 .sec i { font-style: normal; opacity: .55; }
 .sec b { font-weight: 500; }
 
-/* Hero: full screen, statement bottom left, a drawn trail behind */
+/* Hero: full screen, statement bottom left. With motion on, a canvas shows the point ball, then the trail drawn on it; otherwise the still SVG trail. */
+.hcanvas { display: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.ball .hcanvas { display: block; }
+.ball .htrail { display: none; }
 .hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; isolation: isolate; background: var(--canvas); }
 .htrail { position: absolute; z-index: -1; right: 3vw; top: 46%; width: min(50vw, 84vh); height: auto; transform: translateY(-50%); }
 .htrail .tl { fill: none; stroke: var(--warm); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
@@ -295,6 +298,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 96px; }
 
 <main>
 <header class="hero" id="top">
+  <canvas id="ballCanvas" class="hcanvas" aria-hidden="true"></canvas>
   <svg class="htrail" viewBox="0 0 640 640" aria-hidden="true">
     <defs>
       <pattern id="pg" width="22" height="19" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.5" fill="#a8a8a8"/><circle cx="15" cy="13.5" r="1.5" fill="#a8a8a8"/></pattern>
@@ -694,6 +698,79 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
   window.addEventListener('scroll', onScroll, {passive: true});
   window.addEventListener('resize', onScroll);
   onScroll();
+})();
+</script>
+<script>
+/* Hero: the same ball of points as the front page. It forms, turns to face the visitor and grows, while the 18-step demo
+   trail is drawn on its surface, step by step. Not run with reduced motion or on narrow screens: the still SVG trail stays instead. */
+(function () {
+  var cv = document.getElementById('ballCanvas'), hero = document.getElementById('top');
+  if (!cv || !cv.getContext || !window.matchMedia || matchMedia('(prefers-reduced-motion: reduce), (max-width: 900px)').matches) return;   // phones keep the still trail above the text
+  document.documentElement.className += ' ball';
+  var ctx = cv.getContext('2d'), dpr = Math.min(window.devicePixelRatio || 1, 2), W = 0, H = 0, raf = 0, vis = true, t0 = -1, i;
+  var COL = ['74,130,201', '108,147,195', '150,170,196', '168,168,168', '229,177,131', '223,135,67', '232,104,44'];
+  var N = 2400, P = new Float32Array(N * 3), C = new Uint8Array(N), HR = new Float32Array(N);
+  for (i = 0; i < N; i++) {   // even spread on a sphere (golden-angle spiral); colour in patches, like topics
+    var y0 = 1 - 2 * (i + 0.5) / N, r0 = Math.sqrt(1 - y0 * y0), th = i * 2.399963, x0 = Math.cos(th) * r0, z0 = Math.sin(th) * r0;
+    P[i * 3] = x0; P[i * 3 + 1] = y0; P[i * 3 + 2] = z0; HR[i] = Math.random();
+    var v = Math.sin(x0 * 3.1 + 1) * Math.cos(y0 * 2.7) + Math.sin(z0 * 3.7 + x0 * 2);
+    C[i] = v > 1.0 ? 6 : v > 0.65 ? 5 : v > 0.35 ? 4 : v < -1.1 ? 0 : v < -0.7 ? 1 : v < -0.35 ? 2 : 3;
+  }
+  // The trail: the same nine stops as the still SVG (640 x 640 drawing), placed on the near side of the ball.
+  var NUM = [4, 6, 8, 10, 12, 14, 16, 18, 18], OFF = [[0, -17], [0, -17], [0, -17], [-13, -15], [0, -17], [13, -15], [-4, 24], [-13, 24], [0, -17]];
+  var T = [[452, 548], [330, 372], [152, 430], [300, 322], [510, 150], [430, 318], [398, 326], [258, 322], [352, 268]].map(function (p) {
+    var a = (p[0] - 320) / 320 * 0.78, b = (p[1] - 320) / 320 * 0.78; return [a, b, Math.sqrt(1 - a * a - b * b)];
+  });
+  function clamp(k) { return k < 0 ? 0 : k > 1 ? 1 : k; }
+  function ease(k) { return 1 - Math.pow(1 - clamp(k), 3); }
+  function draw(now) {
+    if (t0 < 0) t0 = now;
+    var s = (now - t0) / 1000, wide = W > 900, form = clamp(s / 1.8), zoom = ease((s - 1.2) / 4.2), g = clamp((s - 1.7) / 3.8), L = g * 8, j, k;
+    var cx = W * (wide ? 0.66 : 0.5), cy = H * (wide ? 0.46 : 0.27), R = Math.min(W, H) * (wide ? 0.25 : 0.22) * (1 + 1.3 * zoom);
+    var ry = -1.9 * (1 - ease(s / 4.2)) + 0.1 * Math.sin(s * 0.35), rx = 0.32 * (1 - zoom) + 0.06 * Math.sin(s * 0.27);
+    var cyR = Math.cos(ry), syR = Math.sin(ry), cxR = Math.cos(rx), sxR = Math.sin(rx);
+    function proj(x, y, z, d) {   // turn, then flatten; f: 0 at the back of the ball, 1 at the front
+      var x1 = (x * cyR + z * syR) * d, z1 = (z * cyR - x * syR) * d, y1 = y * d, y2 = y1 * cxR - z1 * sxR, f = clamp((y1 * sxR + z1 * cxR + 1.2) / 2.4), pr = R * (0.86 + 0.14 * f);
+      return [cx + x1 * pr, cy + y2 * pr, f];
+    }
+    ctx.clearRect(0, 0, W, H);
+    for (j = 0; j < N; j++) {
+      var e = clamp(form * 1.7 - HR[j] * 0.7);
+      if (e <= 0) continue;
+      e = 1 - Math.pow(1 - e, 3);
+      var x = P[j * 3], y = P[j * 3 + 1], z = P[j * 3 + 2];
+      var q = proj(x, y, z, 1 + 0.05 * (Math.sin(x * 2.3 + s * 0.9) * Math.sin(y * 2.9 - s * 0.7) + 0.5 * Math.sin(z * 4.1 + s * 1.3)) + (1 - e) * 1.6), sz = (1.1 + 2.1 * q[2]) * (1 + 0.5 * zoom);
+      ctx.fillStyle = 'rgba(' + COL[C[j]] + ',' + ((0.16 + 0.84 * q[2] * q[2]) * e * (1 - 0.45 * zoom)).toFixed(2) + ')';
+      ctx.fillRect(q[0] - sz / 2, q[1] - sz / 2, sz, sz);
+    }
+    if (g <= 0) return;
+    ctx.strokeStyle = 'rgb(223,135,67)'; ctx.lineWidth = 2.5; ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (i = 0; i < 8 && i < L; i++) for (k = 0; k <= 14; k++) {   // each leg follows the surface, as far as the trail has got
+      var u = Math.min(1, L - i) * k / 14, a = T[i], b = T[i + 1], vx = a[0] + (b[0] - a[0]) * u, vy = a[1] + (b[1] - a[1]) * u, vz = a[2] + (b[2] - a[2]) * u, n = Math.hypot(vx, vy, vz);
+      q = proj(vx / n, vy / n, vz / n, 1.01);
+      if (i === 0 && k === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+    }
+    ctx.stroke();
+    ctx.font = '500 13px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (i = 0; i < 9; i++) {
+      var on = i === 0 ? clamp(g * 30) : clamp((L - i) * 5 + (g >= 1 ? 1 : 0));
+      if (on <= 0) continue;
+      q = proj(T[i][0], T[i][1], T[i][2], 1.01);
+      ctx.beginPath(); ctx.arc(q[0], q[1], 7 * on, 0, 6.2832); ctx.fillStyle = 'rgb(223,135,67)'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#0c0c0c'; ctx.stroke();
+      ctx.fillStyle = 'rgba(250,250,250,' + on.toFixed(2) + ')'; ctx.fillText(NUM[i], q[0] + OFF[i][0], q[1] + OFF[i][1]);
+    }
+  }
+  function frame(t) { raf = 0; if (!vis) return; draw(t); raf = requestAnimationFrame(frame); }
+  function resize() { W = hero.clientWidth; H = hero.clientHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  resize();
+  window.addEventListener('resize', resize);
+  window.addEventListener('scroll', function () {   // no drawing while the hero is off screen
+    var now = hero.getBoundingClientRect().bottom > 0;
+    if (now && !vis && !raf) { vis = true; raf = requestAnimationFrame(frame); }
+    vis = now;
+  }, {passive: true});
+  raf = requestAnimationFrame(frame);
 })();
 </script>
 </body>
