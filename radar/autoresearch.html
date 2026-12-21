@@ -53,22 +53,21 @@ html { color-scheme: dark; scroll-behavior: smooth; scroll-padding-top: 72px; }
 body { margin: 0; background: var(--canvas); color: var(--ink); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
 /* Background: the same slow bands of light as the front page. Dark parts get light bands with a little colour, light sections get shadow bands. */
 body::before, .hero::before, section.light::before { content: ""; position: fixed; inset: -30%; z-index: -1; pointer-events: none; filter: blur(34px);
-  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .075) 38%, transparent 47%), linear-gradient(100deg, transparent 55%, rgba(110, 140, 255, .08) 63%, transparent 72%),
-    linear-gradient(125deg, transparent 8%, rgba(255, 150, 90, .06) 16%, transparent 26%), linear-gradient(95deg, transparent 74%, rgba(110, 255, 190, .04) 82%, transparent 90%); }
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .075) 38%, transparent 47%), linear-gradient(100deg, transparent 55%, rgba(110, 140, 255, .14) 63%, transparent 72%),
+    linear-gradient(125deg, transparent 8%, rgba(255, 150, 90, .11) 16%, transparent 26%), linear-gradient(95deg, transparent 74%, rgba(110, 255, 190, .08) 82%, transparent 90%); }
 .hero::before { position: absolute; z-index: -2; }
 section.light { position: relative; isolation: isolate; overflow: clip; }
 section.light::before { position: absolute; background: linear-gradient(115deg, transparent 28%, rgba(18, 18, 18, .085) 38%, transparent 49%), linear-gradient(100deg, transparent 56%, rgba(18, 18, 18, .06) 64%, transparent 73%), linear-gradient(125deg, transparent 6%, rgba(18, 18, 18, .05) 15%, transparent 26%); }
 @keyframes drift { from { transform: translate3d(-7%, -3%, 0) rotate(-5deg); } to { transform: translate3d(7%, 4%, 0) rotate(6deg); } }
 @media (prefers-reduced-motion: no-preference) { body::before, .hero::before, section.light::before { animation: drift 24s ease-in-out infinite alternate; } }
 /* Dark hero to light section, as on the front page: both stay stuck while triangles open the light surface over the hero. */
-#waveCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+#waveCanvas, #edgeCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
 /* ponytail: wide and tall screens only. On a phone the hero is taller than the screen, so pinning it would cut the buttons off. */
 @media (min-width: 900px) and (min-height: 760px) {
   .motion .bridge::after { content: ""; display: block; height: 120vh; }
   .motion .bridge > .hero, .motion .bridge > #see { position: sticky; top: 0; }
   .motion .bridge > .hero { height: 100svh; min-height: 0; z-index: 2; }
   .motion .bridge > #see { z-index: 1; margin-top: -100svh; }
-  .calls { position: sticky; top: 110px; }   /* the text stays beside the tall panel picture */
 }
 a { color: inherit; }
 a:hover { color: var(--accent); }
@@ -152,7 +151,7 @@ body.past-hero .htop .brand span { opacity: 0; }
 .door-btn:hover { transform: translateY(-1px); }
 .door-btn .db-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .door-btn .db-title { font: 600 16px/1.2 var(--sans); letter-spacing: -.01em; }
-.door-btn .db-sub { font: 400 13px/1.35 var(--sans); }
+.door-btn .db-sub { font: 400 14px/1.35 var(--sans); }
 .door-btn .db-arrow { font-size: 18px; flex: none; transition: transform .16s ease; }
 .door-btn:hover .db-arrow { transform: translateX(3px); }
 .door-btn.primary { background: var(--ink); border: 1px solid var(--ink); color: var(--canvas); }
@@ -169,14 +168,29 @@ body.past-hero .htop .brand span { opacity: 0; }
 .frame img { display: block; width: 100%; height: auto; }
 .mk { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; display: grid; place-items: center; background: #121212; color: #fafafa; font: 600 14px/1 var(--sans);
   box-shadow: 0 0 0 3px #fafafa, 0 6px 18px rgba(18, 18, 18, .35); }
-.cap { margin: 14px 0 0; font-size: 13px; color: var(--graphite); }
-.see { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 80px); align-items: start; margin-top: clamp(40px, 5vw, 72px); }
-.calls { list-style: none; margin: 0; padding: 0; display: grid; gap: 30px; }
-.calls li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 18px; }
-.calls .n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--canvas); font: 600 14px/1 var(--sans); }
-.calls h3 { font: 500 clamp(19px, 1.9vw, 24px)/1.25 var(--display); letter-spacing: -.02em; margin: 2px 0 8px; }
-.calls p { margin: 0 0 8px; color: var(--graphite); font-size: 15px; }
-.panel-shot { max-width: 376px; justify-self: end; }
+.cap { margin: 18px 0 0; font-size: 15px; color: var(--graphite); }
+/* Callouts: three dark cards. On wide screens they sit on the screenshot with an arrow each; on narrow screens they are a list under it and the numbers on the picture do the pointing. */
+.shot { position: relative; }
+.calls { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.calls li { position: relative; padding: 14px 16px 14px 52px; border-radius: 12px; background: #121212; color: #fafafa; box-shadow: 0 14px 36px rgba(18, 18, 18, .3); }
+.calls .n { position: absolute; left: 14px; top: 14px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--warm); color: #fff; font: 600 13px/1 var(--sans); }
+.calls h3 { font: 500 18px/1.25 var(--display); letter-spacing: -.02em; margin: 2px 0 4px; }
+.calls p { margin: 0; font-size: 14px; line-height: 1.45; color: rgba(250, 250, 250, .74); }
+.arrows { display: none; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.arrows path { fill: none; stroke: var(--warm); stroke-width: 4; stroke-linecap: round; }
+.arrows marker path { fill: var(--warm); stroke: none; }
+@media (min-width: 1100px) {
+  .mk { display: none; }
+  .arrows { display: block; }
+  .calls { display: block; margin: 0; }
+  .calls li { position: absolute; left: var(--x); top: var(--y); width: 17.6%; pointer-events: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .js .shot .calls li { opacity: 0; transform: scale(.7); transition: opacity .3s ease-out, transform .55s cubic-bezier(.34, 1.56, .64, 1); transition-delay: calc(.5s + var(--k) * .22s); }
+  .js .shot .arrows { opacity: 0; transition: opacity .5s ease-out 1.25s; }
+  .js .shot.in .calls li { opacity: 1; transform: none; }
+  .js .shot.in .arrows { opacity: 1; }
+}
 
 /* Cards */
 .card { border-radius: 22px; padding: clamp(22px, 3vw, 40px); margin-bottom: 28px; }
@@ -209,7 +223,7 @@ body.past-hero .htop .brand span { opacity: 0; }
 .way-more summary { cursor: pointer; font: 500 14px/1.4 var(--sans); margin-bottom: 10px; }
 .tpl-name { margin: 14px 0 6px; font: 500 12px/1.4 var(--mono); color: var(--graphite); }
 .js .tpl-name { display: none; }
-.copy-status { color: var(--graphite); font-size: 13px; min-height: 20px; margin-top: 6px; }
+.copy-status { color: var(--graphite); font-size: 14px; min-height: 20px; margin-top: 6px; }
 
 /* Column table */
 
@@ -257,7 +271,8 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 96px; }
   .htrail { position: static; display: block; flex: none; margin: 64px auto 0; width: min(80vw, 38vh); transform: none; }
   .shead { grid-template-columns: 1fr; gap: 18px; }
   h2.lines .l + .l { padding-left: 0; }
-  .see { grid-template-columns: 1fr; }
+  .fcols a, .way-act a:not(.btn) { display: inline-block; padding: 9px 0; }
+  .gtabs button { min-height: 44px; }
   .panel-shot { justify-self: start; }
   .hfoot { padding-bottom: 40px; }
   footer { padding-bottom: 48px; }
@@ -312,7 +327,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 96px; }
   <span class="sec fade" id="secLabel" style="--d:.9s" aria-hidden="true" hidden><i></i><b></b></span>
 </div>
 
-<canvas id="waveCanvas" aria-hidden="true"></canvas>
+<canvas id="waveCanvas" aria-hidden="true"></canvas><canvas id="edgeCanvas" aria-hidden="true"></canvas>
 <main>
 <div class="bridge">
 <header class="hero" id="top">
@@ -369,39 +384,28 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 96px; }
     <div class="shead">
       <div>
         <div class="kicker fade"><i>01</i>What you see</div>
-        <h2 class="lines"><span class="l"><span>One run,</span></span><span class="l"><span class="m">three views.</span></span></h2>
+        <h2 class="lines"><span class="l"><span>See your autoresearch</span></span><span class="l"><span class="m">runs across papers.</span></span></h2>
       </div>
       <p class="lead fade">This is a screenshot of the map page with a built-in demo run loaded. A run is the list of experiments one loop made, in order. Each experiment is a step.</p>
     </div>
-    <figure class="frame fade">
+    <div class="shot fade">
+    <figure class="frame">
       <a href="../map/?loop=nanogpt-val-bpb" aria-label="Open this demo run on the map">
         <img src="autoresearch-trace.webp" width="1680" height="1050" alt="The Undercurrent map with a demo run loaded. An orange line joins nine numbered dots on the map of papers. On the right, a panel titled nanoGPT val_bpb (demo, 18 steps) shows a small step chart falling from 1.0042 to 0.9618 and a list of steps marked keep, discard or crash.">
       </a>
-      <span class="mk" style="left:60%;top:36%" aria-hidden="true">1</span>
+      <svg class="arrows" viewBox="0 0 1680 1050" aria-hidden="true">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+        <path d="M330 702H442" marker-end="url(#ah)"/><path d="M1046 150 1256 240" marker-end="url(#ah)"/><path d="M1160 714H1252" marker-end="url(#ah)"/>
+      </svg>
+      <span class="mk" style="left:27.7%;top:66.9%" aria-hidden="true">1</span>
       <span class="mk" style="left:72.6%;top:25%" aria-hidden="true">2</span>
-      <span class="mk" style="left:72.6%;top:62%" aria-hidden="true">3</span>
+      <span class="mk" style="left:72.6%;top:68%" aria-hidden="true">3</span>
     </figure>
-    <div class="see">
-      <ol class="calls">
-        <li class="fade"><span class="n" aria-hidden="true">1</span><div>
-          <h3>The trail on the map</h3>
-          <p>Every paper a step cites becomes a dot, placed where that paper sits on the map. The number on the dot is the step that first cited it. An orange line joins the dots in step order.</p>
-          <p>A dot is orange when its step was kept and grey otherwise. A cited paper that is not on the map gets no dot.</p>
-        </div></li>
-        <li class="fade"><span class="n" aria-hidden="true">2</span><div>
-          <h3>The metric chart</h3>
-          <p>One mark per step. Orange dots are kept steps, grey dots are the other steps that produced a number, and a small cross is a crash.</p>
-          <p>The dashed line is the baseline: the first step with a number. The orange line is the best result so far. The labels show the baseline, the best value and whether lower or higher is better.</p>
-        </div></li>
-        <li class="fade"><span class="n" aria-hidden="true">3</span><div>
-          <h3>The step ledger</h3>
-          <p>Every step in order: step number, status, metric, memory in GB, commit and your description.</p>
-          <p>Each cited paper is a button. Click it to open that paper on the map. If the paper is not on the map, the button opens it on arXiv.</p>
-        </div></li>
-      </ol>
-      <figure class="frame panel-shot fade">
-        <img src="autoresearch-panel.webp" width="564" height="1350" loading="lazy" alt="The run panel at full size. Top: buttons Load another, Zoom to trail, Select papers and Close. Then the run title, the metric name val_bpb with lower is better, the chart, and a summary: 18 steps (10 keep, 6 discard, 2 crash), baseline 1.0042, best 0.9618, 9 of 9 arXiv IDs on map. Below: the step ledger, starting with step 1, keep, 1.0042, 44.2 GB, commit a100b1.">
-      </figure>
+    <ol class="calls">
+      <li style="--x:1.5%;--y:59.5%;--k:0"><span class="n" aria-hidden="true">1</span><h3>The trail</h3><p>Each paper a step cites is a dot on the map. The orange line joins the dots in step order.</p></li>
+      <li style="--x:44.5%;--y:6%;--k:1"><span class="n" aria-hidden="true">2</span><h3>The metric chart</h3><p>One mark per step: kept, discarded or crashed, against the baseline.</p></li>
+      <li style="--x:51.5%;--y:61%;--k:2"><span class="n" aria-hidden="true">3</span><h3>The step ledger</h3><p>Every step with its status, metric and commit. Click a cited paper to open it.</p></li>
+    </ol>
     </div>
     <p class="cap fade">Above the chart: <strong>Zoom to trail</strong> fits the trail on screen, <strong>Select papers</strong> turns the trail's papers into a selection, and <strong>Load another</strong> opens the Loop trace dialog again.</p>
   </div>
@@ -413,7 +417,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 96px; }
     <div class="shead">
       <div>
         <div class="kicker fade"><i>02</i>Get your run on the map</div>
-        <h2 class="lines"><span class="l"><span>Get your run</span></span><span class="l"><span class="m">on the map.</span></span></h2>
+        <h2 class="lines"><span class="l"><span>Try it out</span></span><span class="l"><span class="m">on the map.</span></span></h2>
       </div>
       <p class="lead fade">Three ways. Pick the one that fits where your loop is now.</p>
     </div>
@@ -684,8 +688,9 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     function resize() {
       W = window.innerWidth; H = window.innerHeight; last = -1;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ev.width = cv.width; ev.height = cv.height; elast = NaN;
       if (!ctx) return;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ex.setTransform(dpr, 0, 0, dpr, 0, 0);
       S = W > 900 ? 46 : 34; ox = W * (W > 900 ? 0.66 : 0.5); oy = H * (W > 900 ? 0.45 : 0.27);
       var h = S * 0.8660254, i, j, up, x, y, cx, cy;
       tris = []; maxD = 1;
@@ -722,13 +727,38 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
         ctx.fill();
       }
     }
+    // edge(by): the same triangles as a ragged edge above the top of a light section at screen height by (null clears it).
+    // The grid is fixed to the screen, so the triangles grow as the section scrolls up to them.
+    var ev = document.getElementById('edgeCanvas'), ex = ev.getContext && ev.getContext('2d'), elast = NaN;
+    function edge(by) {
+      if (!ex || by === elast) return; elast = by;
+      ex.clearRect(0, 0, W, H);
+      if (by === null) return;
+      var BAND = 110, JIT = 90, k, t, q, s, v, a;
+      for (k = 0; k < tris.length; k++) {
+        t = tris[k];
+        if (t.cy > by + S) continue;
+        q = (t.cy - by + BAND + t.h * JIT) / BAND;
+        if (q <= 0) continue;
+        if (q > 1) q = 1;
+        s = q >= 1 ? 1.04 : 0.2 + 0.8 * (1 - Math.pow(1 - q, 3)); a = t.p;
+        ex.beginPath();
+        ex.moveTo(t.cx + (a[0] - t.cx) * s, t.cy + (a[1] - t.cy) * s); ex.lineTo(t.cx + (a[2] - t.cx) * s, t.cy + (a[3] - t.cy) * s); ex.lineTo(t.cx + (a[4] - t.cx) * s, t.cy + (a[5] - t.cy) * s);
+        ex.closePath();
+        if (q < 0.55 && t.g > 0.8) { ex.strokeStyle = 'rgba(250,250,250,' + Math.min(1, q * 4).toFixed(2) + ')'; ex.stroke(); continue; }
+        if (q < 0.5 && t.g < 0.1) ex.fillStyle = 'rgb(' + COL[t.h < 0.5 ? 1 : 5] + ')';
+        else { v = GREY[Math.floor(t.g * 5) % 5]; v = Math.round(v + (250 - v) * q * q); ex.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; }
+        ex.fill();
+      }
+    }
     resize();
     window.addEventListener('resize', function () { resize(); onScroll(); });
-    return {draw: draw};
+    return {draw: draw, edge: edge};
   })();
 
   /* 5. Section label in the frame, once per frame while scrolling. */
   var secs = all('[data-section]').map(function (el) { var p = el.getAttribute('data-section').split('|'); return {el: el, n: p[0], t: p[1] || ''}; });
+  var lights = all('section.light');
   var secLabel = document.getElementById('secLabel'), secKey = null, ticking = false;
   function update() {
     ticking = false;
@@ -742,6 +772,9 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
       if (!navigator.webdriver || u > 0.74) underEls.forEach(function (el) { el.classList.toggle('in', u > (el.classList.contains('in') ? 0.6 : 0.74)); });
     } else { wave.draw(0, 1); underEls.forEach(function (el) { el.classList.add('in'); }); }
     document.body.classList.toggle('past-hero', pin ? u > 0.6 : y > vh * 0.6);
+    var by = null, top;
+    if (motion) for (k = 0; k < lights.length; k++) { if (pin && lights[k] === under) continue; top = lights[k].getBoundingClientRect().top; if (top > -60 && top < vh + 260) by = Math.round(top); }
+    wave.edge(by);
     for (k = 0; k < secs.length; k++) if (secs[k].el.getBoundingClientRect().top <= vh * 0.55) cur = secs[k];
     var key = cur ? cur.n + cur.t : '';
     if (key !== secKey) { secKey = key; secLabel.hidden = !key; secLabel.firstElementChild.textContent = cur ? cur.n : ''; secLabel.lastElementChild.textContent = cur ? cur.t : ''; }
