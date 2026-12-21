@@ -16,7 +16,7 @@ html,body{margin:0;height:100%;background:var(--color-bg);color:var(--color-text
 <script>/* F46: display settings before first paint (uc.settings; the main script keeps them live) */
 (function(){var r=document.documentElement,s={};try{s=JSON.parse(localStorage.getItem('uc.settings')||'{}')||{};}catch(e){}var b={s:13,m:14,l:16}[s.text]||14;r.style.setProperty('--tscale',String(b/14));r.style.fontSize=b+'px';r.dataset.text={s:1,m:1,l:1}[s.text]?s.text:'m';if(s.contrast==='on'||s.contrast==='off')r.dataset.contrast=s.contrast;if(s.motion==='on'||s.motion==='off')r.dataset.motion=s.motion;})();
 </script>
-<link id="fontsCss" rel="stylesheet" media="print" onload="this.dataset.loaded='1'" onerror="this.dataset.loaded='1'" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link id="fontsCss" rel="stylesheet" media="print" onload="this.dataset.loaded='1'" onerror="this.dataset.loaded='1'" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Inter:wght@400;500;600&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <script defer src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
 <style type="text/tailwindcss">
 @theme static {
@@ -59,14 +59,14 @@ html,body{margin:0;height:100%;background:var(--color-bg);color:var(--color-text
   --color-error: #fff1f0;
   --color-accent: #1c1c1c;
   --color-ash: #636363;
-  --font-sans: "Inter", system-ui, sans-serif; --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: "Montserrat", system-ui, sans-serif; --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 </style>
 <style>
 /* plain CSS (unlayered, so it wins over Tailwind's preflight layer); critical tokens also exist before the @theme block runs */
 html,body{height:100%;margin:0;overflow:hidden}
 /* F44 light surfaces, extended to the viewport edges. */
-body{background:var(--color-page);color:var(--color-text);font:14px/1.4 "Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:var(--color-page);color:var(--color-text);font:14px/1.4 "Montserrat",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 *{box-sizing:border-box}
 *{scrollbar-width:thin;scrollbar-color:var(--color-hair) transparent}
 .mono,td.n,.num{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px}
@@ -165,10 +165,10 @@ td.n,th.n{text-align:right} tr[tabindex]{cursor:pointer} tr.hl{background:var(--
 .sub2{font-size:12px;color:var(--color-muted)}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13px;margin:6px 0;align-items:baseline}.kv>span:nth-child(odd){color:var(--color-muted)}
 #inspBody .kv,#abBlock .kv{background:var(--color-well);border-radius:10px;padding:8px 10px}
-.kv .big{font:400 22px/1.15 "Inter",system-ui,sans-serif;color:var(--color-text);letter-spacing:-.01em}
+.kv .big{font:400 22px/1.15 "Montserrat",system-ui,sans-serif;color:var(--color-text);letter-spacing:-.01em}
 .kv .unit{font-size:12px;color:var(--color-muted)}
 /* Headline values retain the UI text colour. */
-#inspBody b.gr.num{font:400 20px/1.2 "Inter",system-ui,sans-serif;padding:1px 9px;margin:4px 6px 4px 0;vertical-align:-2px;background:transparent;color:var(--color-text);box-shadow:inset 0 0 0 100px transparent}
+#inspBody b.gr.num{font:400 20px/1.2 "Montserrat",system-ui,sans-serif;padding:1px 9px;margin:4px 6px 4px 0;vertical-align:-2px;background:transparent;color:var(--color-text);box-shadow:inset 0 0 0 100px transparent}
 .wellbox{background:var(--color-well);border-radius:10px;padding:6px 5px 4px;margin:6px 0;width:max-content;max-width:100%}
 .plist>div{padding:5px 0;border-bottom:1px solid var(--color-hair)}.plist small{color:var(--color-muted);display:block;font-size:12px}
 .vp{display:inline-block;border:1px solid var(--color-hair);border-radius:9px;padding:0 6px;margin-left:4px;font-size:11px;line-height:16px;color:var(--color-muted);white-space:nowrap}.sigl{margin:3px 0}
@@ -205,7 +205,7 @@ button.on:hover:not(:disabled),button[aria-pressed=true]:hover:not(:disabled),bu
 #tabbar button:hover,th button:hover,.dd>div button:hover,.plist>div:hover,#savedList>div:hover{background:var(--color-hover)}
 #levelBox button{padding:3px 7px}
 .winsum{background:var(--color-well);border-radius:10px;padding:8px 10px;margin:6px 0!important;color:var(--color-muted)}
-.hlnum{font:400 22px/1.15 "Inter",system-ui,sans-serif;letter-spacing:-.01em;background:transparent;color:var(--color-text);margin:0 2px;vertical-align:-2px}
+.hlnum{font:400 22px/1.15 "Montserrat",system-ui,sans-serif;letter-spacing:-.01em;background:transparent;color:var(--color-text);margin:0 2px;vertical-align:-2px}
 #legendBox #lightRow{background:transparent}
 #savedList{display:flex;flex-direction:column;gap:6px}
 #winSum,#layersBox>summary,#savedBox>summary{background:var(--color-btn)}
@@ -214,7 +214,7 @@ button.on:hover:not(:disabled),button[aria-pressed=true]:hover:not(:disabled),bu
 button.pri:not(:disabled),button[data-act=ideas]:not(:disabled),button[data-act=sendIdeas],button[data-act=save]{background:var(--color-orange-tint);color:var(--color-orange);border-color:var(--color-orange)!important}
 button.pri:hover:not(:disabled),button[data-act=ideas]:hover:not(:disabled),button[data-act=sendIdeas]:hover,button[data-act=save]:hover{background:var(--color-hover)}
 button[data-act=delConfirm]{background:transparent;color:var(--color-orange);border-color:var(--color-hair)!important}
-.chip,.pill{display:inline-block;border:1px solid var(--color-hair)!important;border-radius:10px!important;padding:1px 8px;font:12px/16px "Inter",system-ui,sans-serif!important;color:var(--color-text);background:var(--color-well);vertical-align:middle}
+.chip,.pill{display:inline-block;border:1px solid var(--color-hair)!important;border-radius:10px!important;padding:1px 8px;font:12px/16px "Montserrat",system-ui,sans-serif!important;color:var(--color-text);background:var(--color-well);vertical-align:middle}
 .chip:hover{background:var(--color-hover)}
 .chip::before,.pill::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--dot,var(--color-muted));margin-right:5px;vertical-align:1px}
 /* Status and selection pills. */
@@ -277,13 +277,13 @@ kbd{font:500 12px/1 "JetBrains Mono",ui-monospace,monospace;color:var(--color-mu
 #leftNote{flex:none;margin:6px 6px 8px;font-size:12px;line-height:1.4;color:var(--color-muted)}
 #leftNote:empty{display:none}
 .local-card{background:#fff;border:1px solid var(--color-hair);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:7px;color:var(--color-text)}
-.local-card .lc-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;font:600 12px/1.2 Inter,sans-serif}
+.local-card .lc-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;font:600 12px/1.2 Montserrat,sans-serif}
 .local-card .lc-x{border:0;background:transparent;color:var(--color-muted);cursor:pointer;padding:2px 5px;border-radius:6px;font-size:14px;line-height:1}
 .local-card .lc-x:hover{background:var(--color-hover);color:var(--color-text)}
 .local-card p{margin:0;font-size:12px;line-height:1.4;color:var(--color-muted)}
 .local-card code{font:11px/1.4 "JetBrains Mono",monospace;background:var(--color-well);padding:3px 5px;border-radius:5px;word-break:break-all;color:var(--color-text)}
 .local-card .lc-act{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.local-card .lc-act button,.local-card .lc-act a{font:500 12px/1 Inter,sans-serif;padding:6px 9px;border-radius:7px;border:1px solid var(--color-hair);background:var(--color-well);color:var(--color-text);text-decoration:none;cursor:pointer}
+.local-card .lc-act button,.local-card .lc-act a{font:500 12px/1 Montserrat,sans-serif;padding:6px 9px;border-radius:7px;border:1px solid var(--color-hair);background:var(--color-well);color:var(--color-text);text-decoration:none;cursor:pointer}
 .local-card .lc-act button:hover,.local-card .lc-act a:hover{background:var(--color-hover)}
 #docsLink{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 8px;border-radius:8px;color:var(--color-muted);text-decoration:none;font-size:12px;font-weight:500}
 #docsLink:hover{color:var(--color-text);background:var(--color-hover)}
@@ -383,7 +383,8 @@ body.side-over #scrim{display:block;position:fixed;inset:0;z-index:45;background
 #titleControls #qswitch button{font-size:12px!important;padding:3px 7px}
 #titleControls #tbar{padding-left:6px}
 #titleControls button.tb{font-size:12px!important;gap:4px;padding:0 5px}
-#crumb{gap:4px;font:400 12px/1 Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none}
+#titleControls{letter-spacing:-.02em;gap:6px}
+#crumb{gap:4px;font:400 12px/1 Montserrat,system-ui,sans-serif;letter-spacing:0;text-transform:none}
 #logoRow{padding-left:4px;gap:2px}
 #crumb #hname{font:400 20px/1 "Instrument Serif",serif;letter-spacing:0;text-transform:none;flex:none}
 #crumb{gap:8px;font-size:13px} #crumb .sep{opacity:1;color:var(--color-muted)}
@@ -493,7 +494,7 @@ tr.hl{background:var(--color-selected)}
 #tourCard{position:fixed;z-index:1002;width:320px;padding:14px 16px 12px;border-radius:14px;background:var(--color-surface);box-shadow:0 12px 40px rgba(0,0,0,.14);color:var(--color-text);transition:left .25s ease,top .25s ease}
 #tourCard:focus{outline:2px solid var(--color-text);outline-offset:2px}
 #tourCard .tstep{font:500 12px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:0;text-transform:none;color:var(--color-muted)}
-#tourCard h2{margin:8px 0 6px;font:500 17px/1.25 "Inter",system-ui,sans-serif;letter-spacing:-.01em;color:var(--color-text)}
+#tourCard h2{margin:8px 0 6px;font:500 17px/1.25 "Montserrat",system-ui,sans-serif;letter-spacing:-.01em;color:var(--color-text)}
 #tourCard p{margin:0;font-size:13px;line-height:1.45;color:var(--color-secondary)}
 #tourCard .trow{display:flex;align-items:center;gap:6px;margin-top:14px}
 #tourCard .tskip{margin-right:auto;border:0!important;background:transparent;padding:3px 0;color:var(--color-muted);text-transform:none!important;letter-spacing:0!important;text-decoration:underline;text-underline-offset:3px}
@@ -636,7 +637,7 @@ body.rail #side #setBtn{flex:none;width:34px;padding:0;justify-content:center}
 #settings{position:fixed;z-index:901;left:50%;top:50%;transform:translate(-50%,-50%);width:min(600px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;background:var(--color-surface);color:var(--color-text);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.14);padding:0 20px 18px}
 :is(#settings,.dlg):focus,:is(#settings,.dlg):focus-visible{outline:none!important}
 :is(#settings,.dlg) .sethead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -20px;padding:14px 14px 10px 20px;background:var(--color-surface);border-bottom:1px solid var(--color-hair)}
-:is(#settings,.dlg) .sethead h2{margin:0;font:500 17px/1.25 "Inter",system-ui,sans-serif;letter-spacing:-.01em;color:var(--color-text)}
+:is(#settings,.dlg) .sethead h2{margin:0;font:500 17px/1.25 "Montserrat",system-ui,sans-serif;letter-spacing:-.01em;color:var(--color-text)}
 :is(#settings,.dlg) h2.sech{margin:18px 0 8px;font-size:12px;font-weight:500;color:var(--color-muted)}
 :is(#settings,.dlg) .srow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px;padding:3px 0;border-bottom:1px solid var(--color-divider);font-size:14px}
 :is(#settings,.dlg) .srow>span:first-child{flex:1;min-width:0}
@@ -734,7 +735,7 @@ button.fchip:hover:not(:disabled),button.fsel:hover:not(:disabled){background:va
   #selBar{padding-right:48px}
   #drawerClose{top:7px;margin:7px 8px -37px auto}
 }
-#legendBox{box-sizing:border-box;width:min(360px,calc(100% - 56px));max-width:360px;padding:8px 10px;color:var(--color-text);font:12px/1.4 "Inter",system-ui,sans-serif;cursor:pointer}
+#legendBox{box-sizing:border-box;width:min(360px,calc(100% - 56px));max-width:360px;padding:8px 10px;color:var(--color-text);font:12px/1.4 "Montserrat",system-ui,sans-serif;cursor:pointer}
 #legendBox:hover{box-shadow:inset 0 0 0 1px var(--color-accent)}
 #legendHead{display:block;margin:0 0 6px;font:inherit;color:var(--color-text)}
 #legendBox .rows{display:block;min-height:0}
@@ -1554,8 +1555,8 @@ async function loadMapFonts() {
   });
   css.media = 'all';
   await loaded;
-  // computeLabels stays gated by overlaysReady until Inter has loaded; points never wait.
-  try { await Promise.all([document.fonts.load('400 14px Inter'), document.fonts.load('600 12px "JetBrains Mono"')]); } catch (e) {}
+  // computeLabels stays gated by overlaysReady until Montserrat has loaded; points never wait.
+  try { await Promise.all([document.fonts.load('400 14px Montserrat'), document.fonts.load('600 12px "JetBrains Mono"')]); } catch (e) {}
   overlaysReady = true; queueLabels();
 }
 // frame timer for F17.2 / F35.3: rAF deltas, max over the last 2 s
@@ -1679,7 +1680,7 @@ function render() {
     const mids = [];
     for (const e of edges) { const mid = [(e.src[0] + e.dst[0]) / 2, (e.src[1] + e.dst[1]) / 2]; if (e.rank) mids.push({...e, mid}); if (e.status === 'new') mids.push({...e, mid, rank: 0}); }
     layers.push(new deck.ScatterplotLayer({id: 'edgebadges', data: mids.filter(m => m.rank), getPosition: d => d.mid, radiusUnits: 'pixels', getRadius: 8, getFillColor: [255, 255, 255, 255], stroked: true, getLineColor: [230, 229, 225, 255], lineWidthUnits: 'pixels', getLineWidth: 1, pickable: true}));
-    layers.push(new deck.TextLayer({id: 'edgebadgetext', data: mids, getPosition: d => d.mid, getText: d => d.rank ? String(d.rank) : 'new', getPixelOffset: d => d.rank ? [0, 0] : [0, 14], getSize: 12, fontWeight: 400, fontFamily: 'Inter, sans-serif',
+    layers.push(new deck.TextLayer({id: 'edgebadgetext', data: mids, getPosition: d => d.mid, getText: d => d.rank ? String(d.rank) : 'new', getPixelOffset: d => d.rank ? [0, 0] : [0, 14], getSize: 12, fontWeight: 400, fontFamily: 'Montserrat, sans-serif',
       getColor: d => d.rank ? [28, 28, 28, 255] : hex2rgb(GT[6]), background: true, getBackgroundColor: d => d.rank ? [0, 0, 0, 0] : [243, 243, 241, 255], backgroundPadding: [3, 1], characterSet: 'auto'}));
   }
   if (S.phrases && S.links) {
