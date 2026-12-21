@@ -183,21 +183,8 @@ ol.wire-list li::before { content: counter(n); font: 500 12px/1.9 var(--mono); }
 .tpl-name { margin: 14px 0 6px; font: 500 12px/1.4 var(--mono); color: var(--graphite); }
 .js .tpl-name { display: none; }
 .copy-status { color: var(--graphite); font-size: 13px; min-height: 20px; margin-top: 6px; }
-.alinks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 12px; font-size: 14px; }
-.alinks a { text-underline-offset: 3px; }
 
 /* Column table */
-.cols { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.55; }
-.cols caption { text-align: left; padding-bottom: 12px; color: var(--graphite); font-size: 14px; }
-.cols th, .cols td { text-align: left; vertical-align: top; padding: 12px 16px 12px 0; border-top: 1px solid var(--line); }
-.cols thead th { border-top: 0; font: 500 11px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); }
-.cols tbody th { font-weight: 500; white-space: nowrap; }
-.cols td { color: var(--graphite); overflow-wrap: anywhere; }
-.cols td code { color: var(--ink); }
-.rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px clamp(24px, 4vw, 56px); margin-top: 28px; padding-top: 6px; border-top: 1px solid var(--line); }
-.rules h4 { font: 500 15px/1.4 var(--sans); margin: 20px 0 6px; }
-.rules p { margin: 0 0 10px; color: var(--graphite); font-size: 14px; line-height: 1.6; }
-.rules code { color: var(--ink); }
 
 /* Footer */
 footer { border-top: 1px solid var(--line); padding: 56px 0 96px; }
@@ -243,7 +230,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 96px; }
   .htrail { position: static; display: block; flex: none; margin: 64px auto 0; width: min(80vw, 38vh); transform: none; }
   .shead { grid-template-columns: 1fr; gap: 18px; }
   h2.lines .l + .l { padding-left: 0; }
-  .wire-panel, .see, .rules { grid-template-columns: 1fr; }
+  .wire-panel, .see { grid-template-columns: 1fr; }
   .panel-shot { justify-self: start; }
   .hfoot { padding-bottom: 40px; }
   footer { padding-bottom: 48px; }
@@ -253,10 +240,6 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 96px; }
   .fcols { grid-template-columns: 1fr; gap: 20px; }
   .card-head { flex-direction: column; align-items: flex-start; gap: 6px; }
   .mk { width: 22px; height: 22px; margin: -11px 0 0 -11px; font-size: 11px; box-shadow: 0 0 0 2px #fafafa; }
-  .cols thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .cols tr { display: block; padding: 12px 0; border-top: 1px solid var(--line); }
-  .cols tbody th, .cols td { display: block; padding: 0; border: 0; white-space: normal; }
-  .cols td + td { margin-top: 4px; }
 }
 @media (max-width: 480px) {
   .cmd { flex-direction: column; }
@@ -434,44 +417,6 @@ a100b8	0.9852	46.4	keep	RoPE base frequency tuning + context schedule [arXiv:240
         </div>
       </div>
     </div>
-
-    <div class="card light fade">
-      <div class="card-head"><h3>Columns the parser accepts</h3><span>From radar/loop_graph.js</span></div>
-      <table class="cols">
-        <caption>Column names are matched without regard to case. Spaces and hyphens count as underscores. Only the metric is needed for the chart; every other column is optional. Extra columns are ignored.</caption>
-        <thead><tr><th scope="col">Field</th><th scope="col">Accepted column names</th><th scope="col">Notes</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Metric</th><td><code>val_bpb</code>, <code>bpb</code>, <code>metric</code>, <code>metric_value</code>, <code>val_loss</code>, <code>loss</code>, <code>score</code>, <code>tflops</code>, <code>tflop_s</code>, <code>tok_s</code>, <code>tokens_per_sec</code>, <code>throughput</code>, <code>acc</code>, <code>accuracy</code>, <code>ms</code>, <code>latency_ms</code>, <code>err</code>, <code>error</code>, <code>ppl</code>, <code>perplexity</code>, <code>pass_at_1</code>, <code>speedup</code></td><td>The number the loop is trying to improve. If none of these names is present, the first other column that holds a number is used.</td></tr>
-          <tr><th scope="row">Status</th><td><code>status</code>, <code>outcome</code>, <code>result</code>, <code>decision</code>, <code>state</code></td><td>Read as keep, discard or crash. See the status words below.</td></tr>
-          <tr><th scope="row">Description</th><td><code>description</code>, <code>desc</code>, <code>notes</code>, <code>note</code>, <code>summary</code>, <code>change</code>, <code>hypothesis</code>, <code>message</code>, <code>msg</code></td><td>What the step changed. Paper citations are read from this text.</td></tr>
-          <tr><th scope="row">Papers</th><td><code>arxiv_ids</code>, <code>arxiv</code>, <code>papers</code>, <code>refs</code>, <code>citations</code>, <code>provenance</code>, <code>paper_ids</code></td><td>A separate place for arXiv IDs, if you do not want them in the description.</td></tr>
-          <tr><th scope="row">Commit</th><td><code>commit</code>, <code>sha</code>, <code>git_sha</code>, <code>hash</code>, <code>rev</code>, <code>revision</code>, <code>id</code></td><td>The ledger shows the first 8 characters.</td></tr>
-          <tr><th scope="row">Memory</th><td><code>memory_gb</code>, <code>mem_gb</code>, <code>vram_gb</code>, <code>peak_memory_gb</code>, <code>memory</code>, <code>vram</code></td><td>Shown in the ledger as GB.</td></tr>
-          <tr><th scope="row">Step</th><td><code>step</code>, <code>step_num</code>, <code>iter</code>, <code>iteration</code>, <code>idx</code>, <code>index</code>, <code>run</code></td><td>The step number. Without it, rows are numbered in file order from 1.</td></tr>
-        </tbody>
-      </table>
-      <div class="rules">
-        <div>
-          <h4>File shape</h4>
-          <p>If the first line contains a tab the file is read as TSV, otherwise as CSV. Text that starts with <code>[</code> or <code>{</code> is read as a JSON array of steps, as one JSON object per line (JSONL), or as one object with a <code>steps</code> array.</p>
-          <p>A TSV or CSV file with no header row is read as <code>commit</code>, <code>val_bpb</code>, <code>memory_gb</code>, <code>status</code>, <code>description</code>, in that order.</p>
-          <h4>Status words</h4>
-          <p><strong>keep:</strong> <code>keep</code>, <code>kept</code>, <code>baseline</code>, <code>pass</code>, <code>passed</code>, <code>accept</code>, <code>accepted</code>, <code>win</code>, <code>improved</code>, <code>best</code>, <code>ok</code>.</p>
-          <p><strong>discard:</strong> <code>discard</code>, <code>discarded</code>, <code>revert</code>, <code>reverted</code>, <code>reject</code>, <code>rejected</code>, <code>regressed</code>, <code>drop</code>, <code>dropped</code>, <code>worse</code>.</p>
-          <p><strong>crash:</strong> <code>crash</code>, <code>crashed</code>, <code>oom</code>, <code>error</code>, <code>err</code>, <code>fail</code>, <code>failed</code>, <code>timeout</code>, <code>nan</code>, <code>diverge</code>, <code>diverged</code>. A crash row with a metric of 0 is treated as having no metric.</p>
-          <p>An empty status on the first row counts as keep. Any other word is shown as <code>other</code>.</p>
-        </div>
-        <div>
-          <h4>How to cite a paper</h4>
-          <p>Write the arXiv ID in the description or in the papers column. The form the hooks below use is <code>[arXiv:2602.05006]</code>. The parser also reads <code>arXiv:2602.05006</code>, an <code>arxiv.org/abs/</code> or <code>arxiv.org/pdf/</code> link, a <code>10.48550/arXiv.</code> DOI, and a bare ID such as <code>2602.05006</code>. A version suffix such as <code>v2</code> is dropped. A step can cite more than one paper.</p>
-          <h4>Which way is better</h4>
-          <p>The direction is read from the metric's name.</p>
-          <p><strong>Lower is better</strong> when the name contains <code>bpb</code>, <code>loss</code>, <code>ms</code>, <code>latency</code>, <code>err</code>, <code>error</code>, <code>ppl</code>, <code>perplexity</code>, <code>wer</code>, <code>cer</code>, <code>rmse</code>, <code>mae</code>, <code>mse</code>, <code>nll</code>, <code>time</code>, <code>sec</code> or <code>cost</code>.</p>
-          <p><strong>Higher is better</strong> when it contains <code>acc</code>, <code>accuracy</code>, <code>tflop</code>, <code>tok_s</code>, <code>tok/s</code>, <code>throughput</code>, <code>score</code>, <code>f1</code>, <code>bleu</code>, <code>rouge</code>, <code>pass</code>, <code>auc</code>, <code>reward</code>, <code>speedup</code>, <code>gb_s</code>, <code>bw</code> or <code>band</code>.</p>
-          <p>The lower-is-better list is checked first, and a name that matches neither list is read as lower is better. So <code>tokens_per_sec</code> is read as lower is better, because it contains <code>sec</code>. Name that column <code>tok_s</code> or <code>throughput</code> instead.</p>
-        </div>
-      </div>
-    </div>
   </div>
 </section>
 
@@ -486,24 +431,7 @@ a100b8	0.9852	46.4	keep	RoPE base frequency tuning + context schedule [arXiv:240
     </div>
     <div class="card light fade">
       <div class="card-head"><h3>The program.md hook</h3><span>Remote MCP, no install</span></div>
-      <div class="wire-panel">
-        <div>
-          <p>MCP (Model Context Protocol) is how a coding agent calls outside tools. Undercurrent runs an MCP server at <code>https://undercurrent.sh/api/mcp/</code>, with no login or API key.</p>
-          <p>The tool the hook calls is <code>find_experiment_evidence</code>. It returns ranked papers for an experiment goal. Its arguments are:</p>
-          <ul class="wire-list">
-            <li><strong><code>goal</code></strong> (required): what the experiment is trying to do.</li>
-            <li><strong><code>bottleneck</code></strong>: what is holding it back.</li>
-            <li><strong><code>tried</code></strong>: ideas the loop has already tested.</li>
-            <li><strong><code>seed_ids</code></strong>: arXiv IDs to start from.</li>
-            <li><strong><code>require_code</code></strong>: true or false.</li>
-            <li><strong><code>limit</code></strong>: how many papers to return, 1 to 30. The default is 8.</li>
-          </ul>
-          <p>The same server has <code>novelty_check</code>, which searches arXiv for work that overlaps an idea, and <code>compare</code>, which sets two topics side by side.</p>
-          <div class="alinks">
-            <a class="btn btn-s" href="../docs/#autoresearch">Autoresearch docs →</a>
-            <a href="../docs/#tools">All tools</a>
-          </div>
-        </div>
+      <div>
         <div>
           <span class="code-lbl" style="margin-top:0">1. Connect your agent (Claude Code shown; <a href="../docs/#remote-mcp">Codex and Cursor are in the docs</a>)</span>
           <div class="cmd">
@@ -554,7 +482,7 @@ When roofline utilization plateaus across 4 kernel candidates:
               <button class="btn btn-p" type="button" data-copy="code-autokernel" data-said="autokernel hook copied">Copy</button></div>
           </div>
           <div class="copy-status" id="tplStatus" role="status" aria-live="polite"></div>
-          <p>These are the same three snippets the map shows under <strong>Loop trace</strong>.</p>
+          <p>More on the tools the hook calls: <a href="../docs/#autoresearch">autoresearch docs</a>.</p>
         </div>
       </div>
     </div>
