@@ -277,7 +277,9 @@ html:not(.motion) .tm-bar { display: none; }
 #wireLocal:not([hidden]) { display: block; }
 #wireCard:not(.tabbed) #wireLocal { margin-top: 48px; }
 .wire-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-.step { padding: clamp(18px, 2vw, 26px); border-radius: 16px; background: var(--paper); border: 1px solid var(--line); }
+/* The two step cards are the only cards: the tabs and the links sit on the dark page. */
+#wireCard { padding: 0; }
+.step { padding: clamp(22px, 2.6vw, 36px); border-radius: 22px; }
 .step h4 { display: flex; align-items: center; gap: 12px; margin: 0 0 6px; font: 500 clamp(17px, 1.5vw, 20px)/1.25 var(--display); letter-spacing: -.02em; }
 .step h4 i { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--canvas); font: 600 13px/1 var(--sans); }
 .step h4 code { font-family: var(--mono); font-size: .9em; }
@@ -524,7 +526,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
     </div>
     <div class="stack">
     <!-- Mode 1: Remote MCP -->
-    <div class="card light" id="wireCard">
+    <div class="card" id="wireCard">
       <div class="gtabs" id="wireTabs" role="tablist" aria-label="Where it runs" hidden>
         <button type="button" role="tab" id="tab-wireRemote" aria-controls="wireRemote" aria-selected="true">Zero-install remote MCP</button>
         <button type="button" role="tab" id="tab-wireLocal" aria-controls="wireLocal" aria-selected="false" tabindex="-1">Run locally</button>
@@ -532,7 +534,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
     <div id="wireRemote" role="tabpanel" aria-labelledby="tab-wireRemote">
       <div class="card-head"><h3>Zero-install remote MCP</h3><span>Five-second setup</span></div>
       <div class="wire-panel">
-      <div class="step">
+      <div class="step light">
         <h4><i>1</i><span>Connect your agent</span></h4>
         <p>No install, login or API key.</p>
         <div class="mcp-tabs" role="group" aria-label="Agent client">
@@ -546,7 +548,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
         </div>
         <div id="agentCopyStatus" class="copy-status" role="status" aria-live="polite"></div>
       </div>
-      <div class="step">
+      <div class="step light">
         <h4><i>2</i><span>Add the hook to <code>program.md</code></span></h4>
         <p>Your loop asks for papers when it stalls.</p>
         <div class="cmd">
@@ -567,7 +569,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
     <div id="wireLocal" role="tabpanel" aria-labelledby="tab-wireLocal">
       <div class="card-head"><h3>Run locally</h3><span>Full workbench + live map control</span></div>
       <div class="wire-panel">
-      <div class="step">
+      <div class="step light">
         <h4><i>1</i><span>Start the server</span></h4>
         <p>Full search and private run logs, all on your machine.</p>
         <div class="cmd">
@@ -578,7 +580,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
         </div>
         <div id="localRunStatus" class="copy-status" role="status" aria-live="polite"></div>
       </div>
-      <div class="step">
+      <div class="step light">
         <h4><i>2</i><span>Connect your agent</span></h4>
         <p>Your agent can then drive the live map.</p>
         <div class="cmd">
@@ -655,8 +657,8 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     </p>
   </div>
 </footer>
-<div class="automap" id="autoMap" role="status" hidden><span>Opening the map in <b id="autoMapN">10</b> s</span><button type="button" id="autoMapStay">Stay here</button></div>
-<a class="tomap" id="toMap" href="map/"><span class="tm-k">Keep scrolling</span><span class="tm-t">Open the map <span aria-hidden="true">→</span></span><i class="tm-bar" aria-hidden="true"><b id="toMapBar"></b></i></a>
+<div class="automap" id="autoMap" role="status" hidden><span>Opening Undercurrent in <b id="autoMapN">10</b> s</span><button type="button" id="autoMapStay">Stay here</button></div>
+<a class="tomap" id="toMap" href="map/"><span class="tm-k">Keep scrolling</span><span class="tm-t">Open Undercurrent&nbsp;<span aria-hidden="true">→</span></span><i class="tm-bar" aria-hidden="true"><b id="toMapBar"></b></i></a>
 
 <script>
 (function () {
