@@ -100,8 +100,7 @@ html.loading:not(.landed) .brand svg { visibility: hidden; }   /* the loader's m
 /* ---------- Light surfaces: the same variables, flipped ---------- */
 .light { --canvas: #fafafa; --paper: #ffffff; --side: #f0efec; --line: rgba(18, 18, 18, .14); --ink: #121212; --graphite: rgba(18, 18, 18, .62); --ash: rgba(18, 18, 18, .62);
   --hover: rgba(18, 18, 18, .06); --accent: #121212; --accent-tint: rgba(18, 18, 18, .08); --warm: #c4501b; background: var(--canvas); color: var(--ink); }
-.sheet { border-top: 0; padding-top: 0; border-radius: 0 0 28px 28px; }
-.sheet + section { border-top: 0; }
+.bridge + section { border-top: 0; }
 
 /* ---------- Top bar (narrow screens only; wide screens use the fixed frame) ---------- */
 nav.top { display: none; position: fixed; top: 0; left: 0; right: 0; z-index: 20; background: rgba(12, 12, 12, .78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); font: 500 13px/1 var(--sans); }
@@ -184,12 +183,16 @@ body.past-hero .hmenu.open .hnav { opacity: 1; visibility: visible; transform: n
 .hfoot { padding: 0 var(--pad) 88px; font: 500 11px/1.5 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); }
 
 /* ---------- Bridge: the hero stays pinned while the wave opens the light section under it ---------- */
-.under { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 110px 0 100px; }
-.under .shead { margin-bottom: 0; }
-.under .lead { font-size: clamp(18px, 1.7vw, 24px); line-height: 1.4; }
+.under { padding: clamp(120px, 19vh, 210px) 0 clamp(64px, 8vw, 110px); border-radius: 0 0 28px 28px; }
+.stmt { display: block; margin-bottom: clamp(36px, 6vh, 72px); }
+.stmt a { color: inherit; text-decoration: none; }
+.stmt .go { display: inline-block; margin-left: .25em; transition: transform var(--dur-fast) var(--ease-out); }
+.stmt a:hover .go, .stmt a:focus-visible .go { transform: translateX(.2em); }
 #waveCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
-.motion .bridge { height: calc(100svh + 170vh); }
-.motion .bridge > .hero, .motion .bridge > .under { position: sticky; top: 0; height: 100svh; min-height: 0; }
+/* The light block is taller than the screen. It stays stuck for the height of the spacer after it (the wave), then scrolls on. */
+.motion .bridge::after { content: ""; display: block; height: 120vh; }
+.motion .bridge > .hero, .motion .bridge > .under { position: sticky; top: 0; }
+.motion .bridge > .hero { height: 100svh; min-height: 0; }
 .motion .bridge > .hero { z-index: 2; }
 .motion .bridge > .under { z-index: 1; margin-top: -100svh; }
 .fillp { color: var(--ink); }
@@ -200,32 +203,35 @@ body.past-hero .hmenu.open .hnav { opacity: 1; visibility: visible; transform: n
 .frame:hover img { transform: scale(1.012); }
 .frame[hidden] { display: none; }
 
-/* ---------- Emerging areas: a large counter stays pinned on the left while the rows pass on the right ---------- */
+/* ---------- Emerging areas: three tabs over one short list; the large counter shows the row under the pointer ---------- */
+.try-l { margin: 0 0 14px; font: 500 12px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); }
+.try-b { display: flex; flex-wrap: wrap; gap: 10px; }
+.try-b .btn { padding: 15px 22px; font-size: 15px; }
 .pin { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.7fr); gap: clamp(32px, 6vw, 96px); align-items: start; }
-.pin-side { position: sticky; top: 24vh; }
 .pin-num { display: flex; align-items: flex-start; gap: 10px; font: 300 clamp(96px, 13vw, 190px)/.86 var(--display); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
 .pin-num sup { margin-top: 14px; font: 500 12px/1 var(--sans); letter-spacing: .1em; color: var(--graphite); }
 .pin-dashes { display: flex; gap: 6px; margin: 26px 0 18px; }
 .pin-dashes i { width: 24px; height: 2px; background: var(--line); transition: background var(--dur-fast); }
 .pin-dashes i.on { background: var(--ink); }
 .pin-title { font: 500 12px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); }
-.plist { margin-bottom: clamp(56px, 8vw, 110px); }
-.plist:last-child { margin-bottom: 0; }
-.plist .th { display: flex; align-items: center; gap: 10px; padding-bottom: 16px; border-bottom: 1px solid var(--ink); }
-.plist .th .ico { width: 18px; height: 18px; color: var(--graphite); }
-.plist .th .label { font: 500 12px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
-.plist .th .win { margin-left: auto; font: 500 11px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); white-space: nowrap; }
+.ptabs { display: flex; align-items: flex-end; gap: clamp(16px, 2.4vw, 34px); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.ptabs button { flex: none; margin-bottom: -1px; padding: 0 0 16px; border: 0; border-bottom: 1px solid transparent; background: none; cursor: pointer; font: 500 12px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); }
+.ptabs button:hover { color: var(--ink); }
+.ptabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.ptabs .win { margin-left: auto; padding-bottom: 16px; font: 500 11px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); white-space: nowrap; }
+.plist[hidden] { display: none; }
 .plist ol { list-style: none; margin: 0; padding: 0; }
-.plist li a { position: relative; display: block; padding: 26px 48px 26px 0; text-decoration: none; border-bottom: 1px solid var(--line); transition: opacity .45s var(--ease-out), padding-left .45s var(--ease-out); }
-.plist li a .arrow { position: absolute; right: 4px; top: 30px; font-size: 20px; color: var(--graphite); transition: transform var(--dur-fast) var(--ease-out); }
+.plist li a { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 24px; padding: 17px 44px 17px 0; text-decoration: none; border-bottom: 1px solid var(--line); transition: opacity var(--dur-fast), padding-left .45s var(--ease-out); }
+.plist li a .arrow { position: absolute; right: 4px; top: 19px; font-size: 18px; color: var(--graphite); transition: transform var(--dur-fast) var(--ease-out); }
 .plist li a:hover .arrow, .plist li a:focus-visible .arrow { transform: translateX(6px); color: var(--ink); }
-.plist .t { display: block; overflow-wrap: anywhere; font: 400 clamp(19px, 2.2vw, 31px)/1.2 var(--display); letter-spacing: -.02em; color: var(--ink); }
-.plist .s { display: block; font: 400 13px/1.5 var(--sans); color: var(--graphite); margin-top: 6px; overflow-wrap: anywhere; }
+.plist .t { overflow-wrap: anywhere; font: 400 clamp(17px, 1.65vw, 23px)/1.25 var(--display); letter-spacing: -.02em; color: var(--ink); }
+.plist .s { grid-column: 1 / -1; font: 400 13px/1.5 var(--sans); color: var(--graphite); margin-top: 3px; overflow-wrap: anywhere; }
+.plist .fig { margin-top: 0; }
 .fig { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font: 400 13px/1.3 var(--sans); color: var(--graphite); font-variant-numeric: tabular-nums; }
 .fig .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .new { display: inline-block; font: 600 11px/1 var(--sans); letter-spacing: .04em; text-transform: uppercase; padding: 4px 7px; border-radius: 999px; color: var(--accent); background: var(--accent-tint); }
 .foot-note { margin-top: 20px; font: 400 13px/1.6 var(--sans); color: var(--graphite); }
-.empty { color: var(--graphite); font: 400 13px/1.4 var(--sans); padding: 26px 0; }
+.empty { color: var(--graphite); font: 400 13px/1.4 var(--sans); padding: 17px 0; }
 
 .shifts { margin-top: clamp(40px, 6vw, 80px); padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .shifts[hidden] { display: none; }
@@ -302,9 +308,8 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
 }
 
 @media (min-width: 900px) {
-  .motion .plist li a { opacity: .3; }
-  .motion .plist li a.act, .motion .plist li a:hover, .motion .plist li a:focus-visible { opacity: 1; }
-  .motion .plist li a.act { padding-left: 18px; }
+  .plist ol:hover li a { opacity: .4; }
+  .plist ol:hover li a:hover { opacity: 1; padding-left: 14px; }
 }
 @media (min-width: 900px) and (min-height: 700px) {
   .motion .stack .card { position: sticky; top: 13vh; will-change: transform; }
@@ -329,7 +334,10 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
   .rail { height: 64px; }
   .sec { display: none; }
   .hfoot { padding-bottom: 74px; }
-  .under { padding: 90px 0 80px; }
+  .under { padding-top: 110px; }
+  .ptabs .win { display: none; }
+  .plist li a { grid-template-columns: 1fr; }
+  .plist .fig { margin-top: 5px; }
 }
 @media (max-width: 680px) {
   .cta-doors { grid-template-columns: 1fr; max-width: 400px; }
@@ -443,26 +451,15 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
   </div>
   <div class="hfoot fade" style="--d:.95s"><span id="pill">Updated daily from arXiv · Free · No signup</span></div>
 </header>
-<div class="under light">
+<div class="under light" id="preview">
   <div class="wrap">
-    <div class="shead">
-      <div>
-        <div class="kicker fade"><i>01</i>The map</div>
-        <h2 class="lines"><span class="l"><span>500k papers,</span></span><span class="l"><span class="m">one picture.</span></span></h2>
-      </div>
-      <p class="lead fillp">Computer-science arXiv papers drawn as points, grouped into topics, and coloured from blue (shrinking) to orange (growing).</p>
-    </div>
-  </div>
-</div>
-</div>
-
-<section id="preview" class="light sheet" data-section="01|The map">
-  <div class="wrap">
+    <h2 class="lines stmt"><a href="map/"><span class="l"><span>We pulled 500k papers</span></span><span class="l"><span class="m">and understood what's going on.<span class="go" aria-hidden="true">→</span></span></span></a></h2>
     <a class="frame reveal-img" href="map/" aria-label="Open the interactive map">
       <img id="previewImg" src="preview.png" width="1600" height="1000" alt="The undercurrent map: computer-science arXiv papers drawn as points and grouped into topics, coloured from blue (shrinking) to orange (growing)" onerror="this.parentNode.hidden=true">
     </a>
   </div>
-</section>
+</div>
+</div>
 
 <section id="now" data-section="02|Emerging areas">
   <div class="wrap">
@@ -471,28 +468,28 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
         <div class="kicker fade"><i>02</i>Emerging areas</div>
         <h2 class="lines"><span class="l"><span>What is breaking out</span></span><span class="l"><span class="m">right now.</span></span></h2>
       </div>
-      <p class="lead fillp">Computed directly from the paper graph. Click any topic, arriving sub-topic, or cross-field bridge to inspect it on the map.</p>
+      <div class="try fade">
+        <p class="try-l">Try it on these topics</p>
+        <div class="try-b"><a class="btn btn-p" href="map/">Open the web map →</a><a class="btn btn-s" href="#wireLocal">Run it locally ↓</a></div>
+      </div>
     </div>
     <div class="pin">
-      <aside class="pin-side" aria-hidden="true">
+      <aside class="pin-side fade" aria-hidden="true">
         <div class="pin-num"><span id="pinNum">01</span><sup>/05</sup></div>
-        <div class="pin-dashes" id="pinDashes"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="pin-dashes" id="pinDashes"><i class="on"></i><i></i><i></i><i></i><i></i></div>
         <div class="pin-title" id="pinTitle">Fastest-growing topics</div>
       </aside>
-      <div class="pin-lists">
-      <div class="plist fade">
-        <div class="th"><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg><span class="label">Fastest-growing topics</span><span class="win">6 months</span></div>
-        <ol id="l-grow"><li class="empty">Loading…</li></ol>
+      <div class="pin-lists fade">
+        <div class="ptabs" role="tablist" aria-label="Emerging areas">
+          <button type="button" role="tab" aria-selected="true" aria-controls="p-grow">Fastest-growing topics</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="p-arr">Arriving sub-topics</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="p-links" id="h-links">New links</button>
+          <span class="win">6 months</span>
+        </div>
+        <div class="plist" id="p-grow" role="tabpanel"><ol id="l-grow"><li class="empty">Loading…</li></ol></div>
+        <div class="plist" id="p-arr" role="tabpanel" hidden><ol id="l-arr"><li class="empty">Loading…</li></ol></div>
+        <div class="plist" id="p-links" role="tabpanel" hidden><ol id="l-links"><li class="empty">Loading…</li></ol></div>
       </div>
-      <div class="plist fade">
-        <div class="th"><svg class="ico" aria-hidden="true"><use href="#i-sprout"/></svg><span class="label">Arriving sub-topics</span><span class="win">6 months</span></div>
-        <ol id="l-arr"><li class="empty">Loading…</li></ol>
-      </div>
-      <div class="plist fade">
-        <div class="th"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg><span class="label" id="h-links">New links</span><span class="win">6 months</span></div>
-        <ol id="l-links"><li class="empty">Loading…</li></ol>
-      </div>
-    </div>
     </div>
     <div id="shiftsBlock" class="tile shifts fade" hidden>
       <span class="shifts-badge" id="shiftsLabel">Latest shifts</span>
@@ -961,7 +958,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
 
   // The frame and the hero come in from ready(); the pinned "under" block comes in from onScroll(); the rest reveals when scrolled into view.
   var revealEls = all('.fade, .lines, .reveal-img').filter(function (el) { return !el.closest('.hero, .htop, .rail, .under'); });
-  var underEls = all('.under .fade, .under .lines');
+  var underEls = all('.under .lines, .under .reveal-img');
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, {rootMargin: '0px 0px -8% 0px'});
     revealEls.forEach(function (el) { io.observe(el); });
@@ -1052,10 +1049,10 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
   // Everything that follows the scroll position, once per frame.
   var secs = all('[data-section]').map(function (el) { var p = el.getAttribute('data-section').split('|'); return {el: el, n: p[0], t: p[1] || ''}; });
   var secLabel = document.getElementById('secLabel'), secKey = null;
-  var pinNum = document.getElementById('pinNum'), pinTitle = document.getElementById('pinTitle'), pinDashes = all('#pinDashes i'), pinSup = document.querySelector('.pin-num sup'), actRow = null;
+  var pinNum = document.getElementById('pinNum'), pinTitle = document.getElementById('pinTitle'), pinDashes = all('#pinDashes i'), pinSup = document.querySelector('.pin-num sup');
   var cards = all('.stack .card'), hbody = document.querySelector('.hbody'), tourBtn = document.getElementById('tourBtn'), tourWords = document.getElementById('tourWords');
   var bridgeU = 0, ticking = false;
-  function bridgeRange() { return Math.max(1, bridge.offsetHeight - window.innerHeight); }
+  function bridgeRange() { return Math.max(1, bridge.offsetHeight - under.offsetHeight); }
   function update() {
     ticking = false;
     var y = window.scrollY, vh = window.innerHeight, pin = pinned(), k;
@@ -1081,20 +1078,6 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     if (!cur && (pin ? u > 0.7 : y > vh * 0.7)) cur = {n: '01', t: 'The map'};
     var key = cur ? cur.n + cur.t : '';
     if (key !== secKey) { secKey = key; secLabel.hidden = !key; secLabel.firstElementChild.textContent = cur ? cur.n : ''; secLabel.lastElementChild.textContent = cur ? cur.t : ''; }
-    // 4. pinned counter: the row nearest the reading line is the active one
-    var rows = document.querySelectorAll('.plist li a'), best = null, bd = 1e9;
-    for (k = 0; k < rows.length; k++) { var rr = rows[k].getBoundingClientRect(), dd = Math.abs(rr.top + rr.height / 2 - vh * 0.42); if (dd < bd) { bd = dd; best = rows[k]; } }
-    if (best !== actRow) {
-      if (actRow) actRow.classList.remove('act');
-      actRow = best;
-      if (best) {
-        best.classList.add('act');
-        var li = best.parentNode, idx = Array.prototype.indexOf.call(li.parentNode.children, li), total = li.parentNode.children.length;
-        pinNum.textContent = ('0' + (idx + 1)).slice(-2); pinSup.textContent = '/' + ('0' + total).slice(-2);
-        pinTitle.textContent = li.closest('.plist').querySelector('.label').textContent;
-        pinDashes.forEach(function (d, i) { d.classList.toggle('on', i <= idx); d.hidden = i >= total; });
-      }
-    }
     // 5. stacked cards: the card underneath tilts back as the next card slides over it
     if (cards.length > 1 && motion) {
       var stuck = getComputedStyle(cards[0]).position === 'sticky';
@@ -1106,6 +1089,21 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     // 6. tour button wording
     if (!tour.on) tourWords.textContent = y > 200 && y >= maxScroll() - 4 ? 'Take the tour again' : 'Take the tour';
   }
+  // Emerging areas: tabs switch the list; the counter shows the row under the pointer or the keyboard focus.
+  var tabs = all('.ptabs [role=tab]');
+  function setRow(a) {
+    var ol = document.querySelector('.plist:not([hidden]) ol'), idx = a ? Array.prototype.indexOf.call(ol.children, a.parentNode) : 0, total = ol.querySelectorAll('a').length || 5;
+    pinNum.textContent = ('0' + (idx + 1)).slice(-2); pinSup.textContent = '/' + ('0' + total).slice(-2);
+    pinDashes.forEach(function (d, i) { d.classList.toggle('on', i <= idx); d.hidden = i >= total; });
+  }
+  function setTab(n) {
+    tabs.forEach(function (b, i) { b.setAttribute('aria-selected', String(i === n)); document.getElementById(b.getAttribute('aria-controls')).hidden = i !== n; });
+    pinTitle.textContent = tabs[n].textContent; setRow(null);
+  }
+  tabs.forEach(function (b, i) { b.addEventListener('click', function () { setTab(i); }); });
+  ['pointerover', 'focusin'].forEach(function (ev) {
+    document.querySelector('.pin-lists').addEventListener(ev, function (e) { var a = e.target.closest && e.target.closest('.plist li a'); if (a) setRow(a); });
+  });
   function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
   function maxScroll() { return Math.max(0, document.documentElement.scrollHeight - window.innerHeight); }
   window.addEventListener('scroll', onScroll, {passive: true});
@@ -1119,12 +1117,14 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     var docTop = function (el) { return el.getBoundingClientRect().top + window.scrollY; };
     // Each stop: where to scroll to, seconds to get there (or px per second), seconds to hold, easing. Positions are read when the leg starts.
     function plan() {
-      var vh = window.innerHeight, frame = document.querySelector('#preview .frame'), lists = document.querySelector('.pin-lists'), wire = document.getElementById('wire'), stack = document.querySelector('.stack');
+      var vh = window.innerHeight, frame = document.querySelector('#preview .frame'), now = document.getElementById('now'), wire = document.getElementById('wire'), stack = document.querySelector('.stack');
       var stops = [];
-      if (pinned()) stops.push({y: bridgeRange, dur: 7, hold: 1.4, ease: steady});
+      if (pinned()) stops.push({y: bridgeRange, dur: 5.5, hold: 1.4, ease: steady});
       if (frame && !frame.hidden) stops.push({y: function () { return docTop(frame) - Math.max(90, (vh - frame.offsetHeight) / 2); }, dur: 3, hold: 1.8});
-      stops.push({y: function () { return docTop(document.getElementById('now')) + 40; }, dur: 3, hold: 1});
-      stops.push({y: function () { return docTop(lists) + lists.offsetHeight - vh * 0.6; }, speed: 150, hold: 0.6, ease: steady});
+      var nowY = function () { return docTop(now) + 60; };   // then show each of the three lists in turn
+      stops.push({y: nowY, dur: 3, hold: 2.2, run: function () { setTab(0); }});
+      stops.push({y: nowY, dur: 0.01, hold: 2.2, run: function () { setTab(1); }});
+      stops.push({y: nowY, dur: 0.01, hold: 2.2, run: function () { setTab(2); }});
       stops.push({y: function () { return docTop(wire) + 40; }, dur: 2.6, hold: 1});
       if (cards.length > 1 && getComputedStyle(cards[0]).position === 'sticky') {
         stops.push({y: function () { return docTop(stack) - vh * 0.13; }, dur: 2.4, hold: 2});
@@ -1139,9 +1139,10 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
         leg = legs.shift();
         if (!leg) return stop();
         y0 = window.scrollY; y1 = Math.min(maxScroll(), Math.max(0, leg.y()));
-        if (leg.back || y1 > y0 + 60) break;   // skip stops the visitor has already passed
+        if (leg.back || y1 > y0 + 60 || (leg.run && Math.abs(y1 - y0) < 60)) break;   // skip stops the visitor has already passed
       }
       dur = (leg.speed ? Math.abs(y1 - y0) / leg.speed : leg.dur) * 1000; t0 = now;
+      if (leg.run) leg.run();
     }
     function tick(now) {
       if (!tour.on) return;
