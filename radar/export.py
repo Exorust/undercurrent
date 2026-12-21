@@ -678,7 +678,7 @@ def export(out, n_ideas):
         w.put("docs/index.html", analytics(DOCS_HTML.read_text(), "../").encode())
     if AUTORESEARCH_HTML.exists():
         w.put("autoresearch/index.html", analytics(AUTORESEARCH_HTML.read_text(), "../").encode())
-        for f in sorted(AUTORESEARCH_HTML.parent.glob("autoresearch-*.webp")):
+        for f in sorted(AUTORESEARCH_HTML.parent.glob("autoresearch-*.*")):
             w.put(f"autoresearch/{f.name}", f.read_bytes())
     for f in ("favicon.svg", "favicon-32.png", "apple-touch-icon.png"):   # real files: data-URI icons do not reach bookmarks or history
         w.put(f, LANDING.with_name(f).read_bytes())
