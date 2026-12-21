@@ -218,15 +218,16 @@ body.past-hero .hmenu.open .hnav { opacity: 1; visibility: visible; transform: n
 .ptabs button { flex: none; margin-bottom: -1px; padding: 0 0 16px; border: 0; border-bottom: 1px solid transparent; background: none; cursor: pointer; font: 500 12px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); }
 .ptabs button:hover { color: var(--ink); }
 .ptabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
-.ptabs .win { margin-left: auto; padding-bottom: 16px; font: 500 11px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); white-space: nowrap; }
 .plist[hidden] { display: none; }
 .plist ol { list-style: none; margin: 0; padding: 0; }
-.plist li a { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 24px; padding: 17px 44px 17px 0; text-decoration: none; border-bottom: 1px solid var(--line); transition: opacity var(--dur-fast), padding-left .45s var(--ease-out); }
+.plist li a { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; column-gap: clamp(12px, 1.6vw, 22px); padding: 17px 44px 17px 0; text-decoration: none; border-bottom: 1px solid var(--line); transition: opacity var(--dur-fast), padding-left .45s var(--ease-out); }
 .plist li a .arrow { position: absolute; right: 4px; top: 19px; font-size: 18px; color: var(--graphite); transition: transform var(--dur-fast) var(--ease-out); }
 .plist li a:hover .arrow, .plist li a:focus-visible .arrow { transform: translateX(6px); color: var(--ink); }
 .plist .t { overflow-wrap: anywhere; font: 400 clamp(17px, 1.65vw, 23px)/1.25 var(--display); letter-spacing: -.02em; color: var(--ink); }
-.plist .s { grid-column: 1 / -1; font: 400 13px/1.5 var(--sans); color: var(--graphite); margin-top: 3px; overflow-wrap: anywhere; }
-.plist .fig { margin-top: 0; }
+.plist .rk { font: 400 12px/1 var(--mono); color: var(--graphite); }
+.plist .s { grid-column: 2 / -1; font: 400 13px/1.5 var(--sans); color: var(--graphite); margin-top: 3px; overflow-wrap: anywhere; }
+.plist .fig { margin-top: 0; font: 500 clamp(16px, 1.4vw, 20px)/1.25 var(--display); letter-spacing: -.01em; }
+.pcap { padding: 14px 44px 4px 0; text-align: right; font: 500 11px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); }
 .fig { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font: 400 13px/1.3 var(--sans); color: var(--graphite); font-variant-numeric: tabular-nums; }
 .fig .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .new { display: inline-block; font: 600 11px/1 var(--sans); letter-spacing: .04em; text-transform: uppercase; padding: 4px 7px; border-radius: 999px; color: var(--accent); background: var(--accent-tint); }
@@ -335,9 +336,6 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
   .sec { display: none; }
   .hfoot { padding-bottom: 74px; }
   .under { padding-top: 110px; }
-  .ptabs .win { display: none; }
-  .plist li a { grid-template-columns: 1fr; }
-  .plist .fig { margin-top: 5px; }
 }
 @media (max-width: 680px) {
   .cta-doors { grid-template-columns: 1fr; max-width: 400px; }
@@ -484,8 +482,8 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
           <button type="button" role="tab" aria-selected="true" aria-controls="p-grow">Fastest-growing topics</button>
           <button type="button" role="tab" aria-selected="false" aria-controls="p-arr">Arriving sub-topics</button>
           <button type="button" role="tab" aria-selected="false" aria-controls="p-links" id="h-links">New links</button>
-          <span class="win">6 months</span>
         </div>
+        <div class="pcap">Growth vs all CS · 6 months</div>
         <div class="plist" id="p-grow" role="tabpanel"><ol id="l-grow"><li class="empty">Loading…</li></ol></div>
         <div class="plist" id="p-arr" role="tabpanel" hidden><ol id="l-arr"><li class="empty">Loading…</li></ol></div>
         <div class="plist" id="p-links" role="tabpanel" hidden><ol id="l-links"><li class="empty">Loading…</li></ol></div>
@@ -845,9 +843,15 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     var t = label.split(', ');
     return t.filter(function (a) { return !t.some(function (b) { return b !== a && b.indexOf(a) >= 0; }); }).slice(0, 3).join(', ');
   }
-  function fig(g, n, unit) {
-    if (g == null) return '<span class="fig"><span class="new">new</span>' + fmt(n) + ' ' + unit + '</span>';
-    return '<span class="fig"><span class="dot" style="background:' + G[step(g)] + '" aria-hidden="true"></span>×' + g.toFixed(2) + ' · ' + fmt(n) + ' ' + unit + '</span>';
+  function fig(g) {
+    if (g == null) return '<span class="fig"><span class="new">new</span></span>';
+    var pct = Math.round((g - 1) * 100);
+    return '<span class="fig" style="color:' + G[step(g)] + '">' + (pct < 0 ? '−' : '+') + Math.abs(pct) + '%</span>';
+  }
+  // One row: rank, title, the one figure, an optional second line, and the raw counts as a tooltip.
+  function row(i, href, title, figure, sub, tip) {
+    return '<li><a href="' + href + '" title="' + esc(tip) + '"><span class="rk" aria-hidden="true">0' + (i + 1) + '</span><span class="t">' + title + '</span>' + figure +
+      (sub ? '<span class="s">' + sub + '</span>' : '') + '<span class="arrow" aria-hidden="true">→</span></a></li>';
   }
   function list(id, items) {
     document.getElementById(id).innerHTML = items.length ? items.join('') : '<li class="empty">Nothing in this window.</li>';
@@ -890,25 +894,20 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     var win = [3, 6, 12].indexOf(span) >= 0 ? span : 6;
     var topicUrl = function (c) { return 'map/?topic=' + LEVEL + '-' + c + '&win=' + win; };
 
-    list('l-grow', D.growing.map(function (t) {
-      return '<li><a href="' + topicUrl(t.c) + '"><span class="t">' + esc(t.label) + '</span>' + fig(t.growth, t.recent, 'papers') +
-        '<span class="s">' + fmt(t.prior) + ' in the 6 months before</span><span class="arrow" aria-hidden="true">→</span></a></li>';
+    list('l-grow', D.growing.map(function (t, i) {
+      return row(i, topicUrl(t.c), esc(t.label), fig(t.growth), '', fmt(t.prior) + ' → ' + fmt(t.recent) + ' papers, 6 months before → last 6 months');
     }));
-    list('l-arr', D.arriving.map(function (o) {
+    list('l-arr', D.arriving.map(function (o, i) {
       var more = o.n_arriving > 1 ? ' · ' + o.n_arriving + ' arriving here' : '';
       var arrUrl = o.a.c != null ? 'map/?topic=0-' + o.a.c + '&win=' + win : topicUrl(o.t.c);
       var arrTitle = o.a.label ? (o.short || short(o.a.label)) : o.t.label;
-      return '<li><a href="' + arrUrl + '"><span class="t">' + esc(arrTitle) + '</span>' + fig(o.a.is_new ? null : o.a.growth, o.a.recent, 'papers') +
-        '<span class="s">in ' + esc(o.t.label) + more + '</span><span class="arrow" aria-hidden="true">→</span></a></li>';
+      return row(i, arrUrl, esc(arrTitle), fig(o.a.is_new ? null : o.a.growth), 'in ' + esc(o.t.label) + more, fmt(o.a.recent) + ' papers in the last 6 months');
     }));
     var hLinks = document.getElementById('h-links');
     if (hLinks) hLinks.textContent = D.links.some(function (b) { return b.status === 'new'; }) ? 'New links' : 'Fastest-growing links';
-    list('l-links', D.links.map(function (b) {
-      var f = b.status === 'new'
-        ? '<span class="fig"><span class="new">new</span>' + fmt(b.n_bridge) + ' bridge papers</span>'
-        : fig(b.growth, b.n_bridge, 'bridge papers');
-      return '<li><a href="map/?link=' + LEVEL + '-' + b.c1 + '-' + b.c2 + '&win=' + win + '"><span class="t">' + esc(b.name1) + ' ↔ ' + esc(b.name2) + '</span>' + f +
-        '<span class="s">' + fmt(b.n_bridge_prior) + (b.n_bridge_prior === 1 ? ' bridge paper' : ' bridge papers') + ' in the 6 months before</span><span class="arrow" aria-hidden="true">→</span></a></li>';
+    list('l-links', D.links.map(function (b, i) {
+      return row(i, 'map/?link=' + LEVEL + '-' + b.c1 + '-' + b.c2 + '&win=' + win, esc(b.name1) + ' ↔ ' + esc(b.name2), fig(b.status === 'new' ? null : b.growth),
+        '', fmt(b.n_bridge_prior) + ' → ' + fmt(b.n_bridge) + ' bridge papers, 6 months before → last 6 months');
     }));
     document.getElementById('winnote').textContent = 'Window: ' + ym(w.from) + ' to ' + ym(w.to) + ' against the 6 months before, corrected for CS growth (×' + w.vol_ratio.toFixed(2) + '). ' + (m.windows && m.windows['28d'] ? 'Switch to 28 days, 3 or 12 months on the map.' : 'Switch to 3 or 12 months on the map.');
   }).catch(function () {
