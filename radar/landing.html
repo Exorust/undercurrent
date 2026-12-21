@@ -19,6 +19,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&display=swap">
+<script>(function(){var d=document.documentElement;d.className+=' js';try{var q=new URLSearchParams(location.search);
+if(q.get('intro')==='1'||!(q.get('skip_intro')==='1'||matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.webdriver||sessionStorage.getItem('uc.introSeen')==='1'))d.className+=' loading';}catch(e){}})();</script>
 <style>
 :root {
   --canvas: #0c0c0c;
@@ -74,89 +76,24 @@ h3 { font: 500 17px/1.3 var(--sans); margin: 0 0 8px; }
 .shead { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 32px; align-items: end; margin-bottom: clamp(32px, 4vw, 56px); }
 .ico { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
-
-/* ---------- Rippling Water Curtain + Parting Doors Intro ---------- */
-#introCurtain {
-  position: fixed; inset: 0; z-index: 200; overflow: hidden;
-  display: flex; align-items: center; justify-content: center;
-  cursor: pointer; user-select: none; -webkit-user-select: none;
-  background: transparent;
-}
-#introCurtain[hidden] { display: none; }
-.door-leaf {
-  position: absolute; top: 0; bottom: 0; width: 50.2%;
-  background: #151515;
-  transition: transform 1.15s cubic-bezier(.76, 0, .24, 1), box-shadow 1.15s ease;
-  will-change: transform;
-}
-.door-leaf.left { left: 0; border-right: 1px solid rgba(250, 250, 250, .08); }
-.door-leaf.right { right: 0; border-left: 1px solid rgba(250, 250, 250, .08); }
-#introCurtain.opening { pointer-events: none; }
-#introCurtain.opening .door-leaf.left { transform: translateX(-102%); box-shadow: 24px 0 60px rgba(0, 0, 0, .09); }
-#introCurtain.opening .door-leaf.right { transform: translateX(102%); box-shadow: -24px 0 60px rgba(0, 0, 0, .09); }
-
-#rippleCanvas {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  transition: opacity .5s ease;
-}
-#introCurtain.opening #rippleCanvas { opacity: 0; }
-
-.intro-center {
-  position: relative; z-index: 2; text-align: center; padding: 0 24px;
-  transition: opacity .45s ease, transform .55s cubic-bezier(.22, 1, .36, 1);
-}
-#introCurtain.opening .intro-center { opacity: 0; transform: scale(1.035); }
-
-.intro-mark {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 44px; height: 44px; margin-bottom: 18px;
-  opacity: 0; animation: intro-rise 1.1s cubic-bezier(.22, 1, .36, 1) .15s forwards;
-}
-.intro-word {
-  margin: 0;
-  font: 400 clamp(62px, 12vw, 152px)/0.96 var(--serif);
-  letter-spacing: -.04em;
-  color: var(--ink);
-  opacity: 0;
-  animation: intro-rise 1.25s cubic-bezier(.22, 1, .36, 1) .28s forwards;
-}
-.intro-sub {
-  margin: 18px 0 0;
-  font: 400 14px/1.5 var(--sans);
-  letter-spacing: .04em;
-  color: var(--graphite);
-  opacity: 0;
-  animation: intro-rise 1.1s ease .75s forwards;
-}
-@keyframes intro-rise {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.intro-footer {
-  position: absolute; left: 0; right: 0; bottom: 28px; z-index: 3;
-  display: flex; flex-direction: column; align-items: center; gap: 12px;
-  transition: opacity .35s ease;
-}
-#introCurtain.opening .intro-footer { opacity: 0; }
-.intro-skip {
-  appearance: none; border: 1px solid var(--line); background: rgba(20, 20, 20, .7);
-  color: var(--graphite); font: 500 13px/1 var(--sans);
-  min-height: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer;
-  display: inline-flex; align-items: center; gap: 8px;
-  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-}
-.intro-skip:hover { color: var(--ink); border-color: rgba(250, 250, 250, .4); background: #1c1c1c; }
-.intro-skip .sec { font-family: var(--mono); font-size: 12px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.intro-bar {
-  width: min(240px, 60vw); height: 2px; border-radius: 999px;
-  background: rgba(250, 250, 250, .1); overflow: hidden;
-}
-.intro-bar i {
-  display: block; height: 100%; width: 0%;
-  background: var(--water);
-  transition: width .12s linear;
-}
+/* ---------- Loader: mark draws in, counter rolls, cover breaks in a wave from the mark ---------- */
+#loader { display: none; position: fixed; inset: 0; z-index: 200; align-items: center; justify-content: center; background: var(--canvas); pointer-events: none; }
+html.loading #loader { display: flex; animation: ld-bail 0s linear 9s forwards; }   /* CSS-only exit if the script never runs */
+@keyframes ld-bail { to { visibility: hidden; } }
+#loader.leaving { background: transparent; }
+#ldCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#ldMark { position: relative; z-index: 1; width: 72px; height: 72px; will-change: transform; }
+#ldMark .w { stroke: rgb(80, 80, 80); stroke-dasharray: 1.05; stroke-dashoffset: 1.05; }
+.ld-count { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; margin: 0;
+  font: 500 12px/1.2 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap;
+  transition: opacity var(--dur-fast) var(--ease-out); }
+#loader.leaving .ld-count { opacity: 0; }
+.ld-val { display: inline-flex; color: var(--graphite); }
+.ld-d { display: inline-block; height: 1.2em; overflow: hidden; }
+.ld-t { display: block; position: relative; }
+.ld-t span { display: block; }
+.ld-t span + span { position: absolute; top: 100%; left: 0; }
+html.loading:not(.landed) .brand svg { visibility: hidden; }   /* the loader's mark lands here */
 
 /* ---------- Navigation (compact bar, slides in after the hero) ---------- */
 nav.top { position: fixed; top: 0; left: 0; right: 0; z-index: 20; background: rgba(12, 12, 12, .78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); font: 500 13px/1 var(--sans); }
@@ -363,23 +300,12 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
   <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12c0-4 3-7 8-7 0 4-3 7-8 7z"/><path d="M12 14c0-3-2.5-5.5-7-5.5 0 3 2.5 5.5 7 5.5z"/></symbol>
 </svg>
 
-<!-- Rippling Water Curtain + Parting Doors Intro -->
-<div id="introCurtain" role="dialog" aria-modal="true" aria-label="Undercurrent intro" hidden>
-  <div class="door-leaf left" aria-hidden="true"></div>
-  <div class="door-leaf right" aria-hidden="true"></div>
-  <canvas id="rippleCanvas" aria-hidden="true"></canvas>
-  <div class="intro-center">
-    <span class="intro-mark" aria-hidden="true">
-      <svg viewBox="0 0 32 32" width="40" height="40"><rect x="1" y="1" width="30" height="30" rx="9" fill="#151515" stroke="#3a3a3a"/>
-        <path d="M6 13c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke="#fafafa" stroke-width="1.8" stroke-linecap="round"/>
-        <path d="M6 20c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke="#fafafa" stroke-width="1.8" stroke-linecap="round"/></svg>
-    </span>
-    <p class="intro-word">Undercurrent</p>
-    <p class="intro-sub">500k AI/ML papers, mapped by momentum</p>
-  </div>
-  <div class="intro-footer">
-    <button type="button" id="introSkip" class="intro-skip">Enter</button>
-  </div>
+<div id="loader" role="progressbar" aria-label="Loading Undercurrent" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <canvas id="ldCanvas" aria-hidden="true"></canvas>
+  <svg id="ldMark" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="#151515" stroke="#3a3a3a"/>
+    <path class="w" pathLength="1" d="M6 13c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke-width="1.8" stroke-linecap="round"/>
+    <path class="w" pathLength="1" d="M6 20c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke-width="1.8" stroke-linecap="round"/></svg>
+  <p class="ld-count" aria-hidden="true"><span class="ld-val">000</span><span>Loading</span></p>
 </div>
 
 <nav class="top" aria-label="Main">
@@ -415,23 +341,23 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
       <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="#151515" stroke="#3a3a3a"/>
           <path d="M6 13c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke="#fafafa" stroke-width="1.8" stroke-linecap="round"/>
           <path d="M6 20c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke="#fafafa" stroke-width="1.8" stroke-linecap="round"/></svg>
-      <span>Undercurrent</span>
+      <span class="fade">Undercurrent</span>
     </a>
     <nav aria-label="Sections">
       <ul class="hnav">
-        <li><a href="map/">Map</a></li>
-        <li><a href="#now">Emerging areas</a></li>
-        <li><a href="#wire">Wire into local</a></li>
-        <li><a href="docs/">Docs</a></li>
-        <li><a href="https://github.com/Exorust/undercurrent" target="_blank" rel="noopener">GitHub</a></li>
-        <li><a href="https://x.com/charoori_ai" target="_blank" rel="noopener">Contact</a></li>
+        <li class="fade" style="--d:0.20s"><a href="map/">Map</a></li>
+        <li class="fade" style="--d:0.27s"><a href="#now">Emerging areas</a></li>
+        <li class="fade" style="--d:0.34s"><a href="#wire">Wire into local</a></li>
+        <li class="fade" style="--d:0.41s"><a href="docs/">Docs</a></li>
+        <li class="fade" style="--d:0.48s"><a href="https://github.com/Exorust/undercurrent" target="_blank" rel="noopener">GitHub</a></li>
+        <li class="fade" style="--d:0.55s"><a href="https://x.com/charoori_ai" target="_blank" rel="noopener">Contact</a></li>
       </ul>
     </nav>
   </div>
   <div class="hbody">
     <h1 class="lines"><span class="l"><span>Track emerging</span></span><span class="l"><span class="m">AI/ML research.</span></span></h1>
-    <p class="one fade" style="--d:.25s">500k papers mapped onto a visual graph</p>
-    <div class="cta-doors fade" style="--d:.38s">
+    <p class="one fade" style="--d:.4s">500k papers mapped onto a visual graph</p>
+    <div class="cta-doors fade" style="--d:.7s">
       <a class="door-btn primary" href="map/" data-magnetic>
         <span class="db-text">
           <span class="db-title">Map</span>
@@ -449,7 +375,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 48px; }
     </div>
     <p class="mnote">The interactive map downloads about 8 MB and works best on a laptop.</p>
   </div>
-  <div class="hfoot fade" style="--d:.6s">
+  <div class="hfoot fade" style="--d:.95s">
     <a class="scroll-cue" href="#preview"><i aria-hidden="true"></i>Scroll</a>
     <span id="pill">Updated daily from arXiv · Free · No signup</span>
   </div>
@@ -626,7 +552,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     </div>
     <p class="fline">
       <span>Last updated <span data-k="gen">20 December 2026</span> · data through <span data-k="last">November 2026</span></span>
-      <a href="?intro=1" id="replayIntro">Replay water intro</a>
+      <a href="?intro=1" id="replayIntro">Replay intro</a>
     </p>
   </div>
 </footer>
@@ -635,174 +561,161 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
 (function () {
   document.documentElement.classList.add('js');
 
-  /* ---------- 1. Water-Ripple Curtain + 10s Parting Doors ---------- */
-  (function initIntro() {
-    var curtain = document.getElementById('introCurtain');
-    var canvas = document.getElementById('rippleCanvas');
-    var skipBtn = document.getElementById('introSkip');
-    var cdEl = document.getElementById('introCountdown');
-    var barEl = document.getElementById('introBarFill');
-    if (!curtain || !canvas) return;
+  var root = document.documentElement;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var all = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
+  var COL = ['74,130,201', '108,147,195', '150,170,196', '168,168,168', '229,177,131', '223,135,67', '232,104,44'];   // map colours, blue (shrinking) to orange (growing)
+  var formStart = -1;   // when the hero point cloud starts to assemble
+  function ready() { formStart = performance.now(); all('.hero .lines, .hero .fade').forEach(function (el) { el.classList.add('in'); }); }
 
-    var params = new URLSearchParams(location.search);
-    var forceIntro = params.get('intro') === '1';
-    var skipParam = params.get('skip_intro') === '1';
-    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var seen = false;
-    try { seen = sessionStorage.getItem('uc.introSeen') === '1'; } catch (e) {}
-    var isBot = !!navigator.webdriver;
-
-    if (!forceIntro && (skipParam || reduced || seen || isBot)) return;
-
-    var DURATION_MS = 10000;
-    var startTs = performance.now();
-    var opened = false;
-    var rafId = 0;
-
-    curtain.hidden = false;
+  /* ---------- 1. Loader ----------
+     Same sequence as apekon.com's loading screen, rebuilt on a 2D canvas with Undercurrent's own shapes.
+     Loading: the mark draws itself and a three-digit counter rolls with real progress, over a field of dots.
+     Exit: the dark cover breaks cell by cell in a wave that spreads from the mark, the mark flies to the
+     header, and the hero comes in behind the wave. Shown once per browser session; ?intro=1 replays it. */
+  var loader = (function initLoader() {
+    var el = document.getElementById('loader');
+    if (!el || !root.classList.contains('loading')) {
+      if (el) el.remove();
+      requestAnimationFrame(function () { requestAnimationFrame(ready); });
+      return {track: function () {}};
+    }
+    var cv = document.getElementById('ldCanvas'), ctx = cv.getContext('2d'), mark = document.getElementById('ldMark');
+    var waves = all('#ldMark .w'), valEl = el.querySelector('.ld-val');
     document.body.classList.add('intro-lock');
 
-    var ctx = canvas.getContext('2d');
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var W = 0, H = 0;
-    function resize() {
-      W = window.innerWidth; H = window.innerHeight;
-      canvas.width = Math.round(W * dpr);
-      canvas.height = Math.round(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Counter: each digit is a mask one line high over a two-line track; the track slides up to the next digit.
+    var EASE = 'cubic-bezier(.22, 1, .36, 1)', ROLL = 600, STEP = 35;
+    var digits = Array.from('000').map(function (ch) {
+      var d = document.createElement('span'), t = document.createElement('span'), a = document.createElement('span'), b = document.createElement('span');
+      d.className = 'ld-d'; t.className = 'ld-t'; a.textContent = b.textContent = ch;
+      t.appendChild(a); t.appendChild(b); d.appendChild(t);
+      return {t: t, a: a, b: b, ch: ch, want: ch, anim: null};
+    });
+    valEl.textContent = '';
+    digits.forEach(function (o) { valEl.appendChild(o.t.parentNode); });
+    function roll(o, delay, fast) {
+      if (o.anim || o.want === o.ch) return;
+      var to = o.want; o.b.textContent = to;
+      if (!o.t.animate) { o.ch = to; o.a.textContent = to; return; }
+      o.anim = o.t.animate([{transform: 'translateY(0)'}, {transform: 'translateY(-100%)'}], {duration: ROLL / (fast ? 2 : 1), delay: delay, easing: EASE, fill: 'forwards'});
+      o.anim.onfinish = function () { o.ch = to; o.a.textContent = to; o.anim.cancel(); o.anim = null; roll(o, 0, true); };   // behind? roll again, twice as fast
     }
-    resize();
-    window.addEventListener('resize', resize);
-
-    var ripples = [];
-    function spawnRipple(x, y, maxR, speed, strength) {
-      ripples.push({
-        x: x, y: y, r: 6,
-        maxR: maxR || Math.hypot(W, H) * 0.52,
-        speed: speed || (0.85 + Math.random() * 0.45),
-        strength: strength || 1,
-        phase: Math.random() * Math.PI * 2,
-        rings: 3
+    function setCount(p) {
+      var s = String(Math.round(p)).padStart(3, '0'), n = 0;
+      digits.forEach(function (o, i) {
+        if (o.want === s[i]) return;
+        o.want = s[i];
+        if (o.anim) o.anim.playbackRate = 2; else roll(o, n++ * STEP, false);
       });
-      if (ripples.length > 26) ripples.shift();
     }
+    function settled() { return digits.every(function (o) { return !o.anim && o.ch === o.want; }); }
 
-    // Seed gentle center & current ripples immediately
-    spawnRipple(W * 0.5, H * 0.48, Math.hypot(W, H) * 0.58, 1.05, 1.0);
-    spawnRipple(W * 0.36, H * 0.54, Math.hypot(W, H) * 0.42, 0.85, 0.7);
-    spawnRipple(W * 0.64, H * 0.44, Math.hypot(W, H) * 0.42, 0.9, 0.7);
-
-    var lastAuto = startTs;
-    var lastPointer = 0;
-    curtain.addEventListener('pointermove', function (e) {
-      var now = performance.now();
-      if (now - lastPointer > 130) {
-        lastPointer = now;
-        spawnRipple(e.clientX, e.clientY, Math.min(W, H) * 0.38, 1.25, 0.75);
+    // Cells: a triangular lattice of dots. Each cell leaves when the wave front (SPEED px/s) reaches it, plus a little jitter.
+    var A = 30, RH = A * 0.8660254, SPEED = 910, FADE = 0.22, TAIL = 0.6, JIT = 0.12, BG = '#0c0c0c';
+    var W = 0, H = 0, cells = [], cx = 0, cy = 0, haloR = 0, maxLeave = 0;
+    function hash(a, b) { var t = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return t - Math.floor(t); }
+    function layout() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth; H = window.innerHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var r = mark.getBoundingClientRect();
+      cx = r.left + r.width / 2; cy = r.top + r.height / 2;
+      haloR = Math.min(H * 0.46, W * (W < 768 ? 0.58 : 0.42)) * 1.15;
+      cells = []; maxLeave = 0;
+      for (var j = 0; j * RH < H + RH; j++) for (var i = -1; i * A < W + A; i++) {
+        var x = i * A + (j % 2) * A / 2, y = j * RH, d = Math.hypot(x - cx, y - cy);
+        var v = Math.sin(x * 0.011 + 1) * Math.cos(y * 0.013) + Math.sin(x * 0.006 - y * 0.009);
+        var leave = d / SPEED + hash(i, j) * JIT;
+        cells.push({x: x, y: y, d: d, leave: leave, c: v > 1.1 ? 6 : v > 0.75 ? 5 : v > 0.4 ? 4 : v < -1.1 ? 0 : v < -0.75 ? 1 : v < -0.4 ? 2 : 3});
+        if (leave > maxLeave) maxLeave = leave;
       }
-    });
-
-    function drawFrame(now) {
-      if (opened) return;
-      var elapsed = now - startTs;
-      var pct = Math.min(1, elapsed / DURATION_MS);
-      if (barEl) barEl.style.width = (pct * 100).toFixed(1) + '%';
-      if (cdEl) cdEl.textContent = Math.max(0, Math.ceil((DURATION_MS - elapsed) / 1000)) + 's';
-
-      if (now - lastAuto > 850) {
-        lastAuto = now;
-        var angle = (elapsed * 0.0007) + Math.random() * 1.4;
-        var spread = Math.min(W, H) * 0.22;
-        spawnRipple(
-          W * 0.5 + Math.cos(angle) * spread * (0.4 + Math.random() * 0.8),
-          H * 0.5 + Math.sin(angle) * spread * (0.3 + Math.random() * 0.6),
-          Math.hypot(W, H) * (0.36 + Math.random() * 0.22),
-          0.78 + Math.random() * 0.42,
-          0.75 + Math.random() * 0.35
-        );
-      }
-
+    }
+    function drawLoading(p, now) {   // dots spread out from the mark as progress grows; slow rings of light travel through them
       ctx.clearRect(0, 0, W, H);
-
-      // Subtle drifting horizontal undercurrent wave lines
-      var t = elapsed * 0.0011;
-      ctx.lineWidth = 1;
-      for (var w = 0; w < 6; w++) {
-        var baseY = H * (0.22 + w * 0.115);
-        ctx.beginPath();
-        for (var x = 0; x <= W; x += 24) {
-          var y = baseY + Math.sin(x * 0.0045 + t + w * 1.1) * (10 + w * 1.5)
-                        + Math.cos(x * 0.009 - t * 0.7 + w) * 4;
-          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.strokeStyle = 'rgba(108, 147, 195, 0.10)';
-        ctx.stroke();
+      var reach = haloR * (0.3 + 0.7 * p / 100), s = now * 0.001;
+      for (var k = 0; k < cells.length; k++) {
+        var c = cells[k];
+        if (c.d > reach) continue;
+        var a = 0.8 * (1 - c.d / reach) * (0.5 + 0.5 * Math.sin(c.d * 0.04 - s * 3.2));
+        ctx.fillStyle = 'rgba(191,191,191,' + a.toFixed(3) + ')';
+        ctx.fillRect(c.x - 1, c.y - 1, 2, 2);
       }
-
-      // Concentric water ripples with subtle organic perturbation
-      for (var i = ripples.length - 1; i >= 0; i--) {
-        var rp = ripples[i];
-        rp.r += rp.speed * 1.65;
-        if (rp.r > rp.maxR) { ripples.splice(i, 1); continue; }
-        var life = 1 - (rp.r / rp.maxR);
-        var easeFade = life * life;
-        for (var k = 0; k < rp.rings; k++) {
-          var rk = rp.r - k * 22;
-          if (rk <= 4) continue;
-          var alpha = easeFade * (0.16 - k * 0.042) * rp.strength;
-          if (alpha <= 0.004) continue;
-          ctx.beginPath();
-          var segs = 64;
-          for (var s = 0; s <= segs; s++) {
-            var a = (s / segs) * Math.PI * 2;
-            var wobble = 1 + 0.018 * Math.sin(a * 4 + rp.phase + t * 1.4) + 0.01 * Math.cos(a * 7 - t);
-            var rx = rp.x + Math.cos(a) * rk * wobble;
-            var ry = rp.y + Math.sin(a) * rk * wobble * 0.92;
-            if (s === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+    }
+    function drawBreak(u) {   // u = seconds since the exit started
+      ctx.clearRect(0, 0, W, H);
+      for (var k = 0; k < cells.length; k++) {
+        var c = cells[k], st = (u - c.leave) / FADE;
+        if (st <= 0) {   // not reached yet: still covered, its loading dot still lit
+          ctx.fillStyle = BG; ctx.fillRect(c.x - A / 2 - 0.5, c.y - RH / 2 - 0.5, A + 1, RH + 1);
+          if (c.d < haloR) {
+            ctx.fillStyle = 'rgba(191,191,191,' + (0.8 * (1 - c.d / haloR) * (0.5 + 0.5 * Math.sin(c.d * 0.04 - (exitAt * 0.001 + u) * 3.2))).toFixed(3) + ')';
+            ctx.fillRect(c.x - 1, c.y - 1, 2, 2);
           }
-          ctx.closePath();
-          ctx.lineWidth = k === 0 ? 1.4 : 0.9;
-          ctx.strokeStyle = k === 0
-            ? 'rgba(108, 147, 195, ' + (alpha * 1.7).toFixed(4) + ')'
-            : 'rgba(250, 250, 250, ' + (alpha * 0.75).toFixed(4) + ')';
-          ctx.stroke();
+          continue;
+        }
+        if (st < 1) {   // the cell at the front: its cover fades and its dot swells in a map colour
+          var q = st < 0.2 ? 0 : (st - 0.2) / 0.8, cover = 1 - q * q * (3 - 2 * q), sn = Math.sin(st * Math.PI);
+          ctx.fillStyle = 'rgba(12,12,12,' + cover.toFixed(3) + ')';
+          ctx.fillRect(c.x - A / 2 - 0.5, c.y - RH / 2 - 0.5, A + 1, RH + 1);
+          ctx.fillStyle = 'rgba(' + COL[c.c] + ',' + sn.toFixed(3) + ')';
+          ctx.beginPath(); ctx.arc(c.x, c.y, 1 + 3.4 * sn, 0, 6.2832); ctx.fill();
+        } else {        // behind the front: the dot lingers, then goes
+          var tl = (st - 1) * FADE / TAIL;
+          if (tl < 1) { ctx.fillStyle = 'rgba(191,191,191,' + (0.34 * (1 - tl)).toFixed(3) + ')'; ctx.fillRect(c.x - 1, c.y - 1, 2, 2); }
         }
       }
-
-      if (elapsed >= DURATION_MS) {
-        openDoors();
-      } else {
-        rafId = requestAnimationFrame(drawFrame);
-      }
     }
 
-    function openDoors() {
-      if (opened) return;
-      opened = true;
-      cancelAnimationFrame(rafId);
-      try { sessionStorage.setItem('uc.introSeen', '1'); } catch (e) {}
-      curtain.classList.add('opening');
-      setTimeout(ready, 450);
+    // Progress: share of tracked work that has finished (fonts, page load, data files), never faster than MIN ms.
+    var tasks = 0, done = 0, target = 0, shown = 0, t0 = performance.now(), last = t0, MIN = 1100;
+    var full = 0, leaving = false, exitAt = 0, flown = false;
+    function track(p) { tasks++; var f = function () { done++; target = Math.max(target, 100 * done / tasks); }; p.then(f, f); }
+    setTimeout(function () { target = 100; }, 6000);   // never hold the page longer than this
+
+    function exit(now) {
+      leaving = true; exitAt = now;
+      el.classList.add('leaving');
       document.body.classList.remove('intro-lock');
-      setTimeout(function () {
-        curtain.hidden = true;
-        window.removeEventListener('resize', resize);
-      }, 1220);
+      try { sessionStorage.setItem('uc.introSeen', '1'); } catch (e) {}
+      setTimeout(ready, 350);
+      var ht = document.querySelector('.htop .brand svg');
+      var tgt = ht && ht.getBoundingClientRect().width ? ht : document.querySelector('nav.top .brand svg');
+      var landed = function () { flown = true; mark.style.visibility = 'hidden'; root.classList.add('landed'); };
+      if (!tgt || !mark.animate) { landed(); return; }
+      var a = mark.getBoundingClientRect(), b = tgt.getBoundingClientRect();
+      mark.animate([{transform: 'none'}, {transform: 'translate(' + (b.left + b.width / 2 - a.left - a.width / 2).toFixed(1) + 'px,' +
+        (b.top + b.height / 2 - a.top - a.height / 2).toFixed(1) + 'px) scale(' + (b.width / a.width).toFixed(4) + ')'}],
+        {duration: 900, easing: 'cubic-bezier(.76, 0, .24, 1)', fill: 'forwards'}).onfinish = landed;
     }
-
-    curtain.addEventListener('click', openDoors);
-    if (skipBtn) skipBtn.addEventListener('click', function (e) { e.stopPropagation(); openDoors(); });
-    window.addEventListener('keydown', function onKey(e) {
-      if (opened) { window.removeEventListener('keydown', onKey); return; }
-      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
-        e.preventDefault();
-        openDoors();
+    function frame(now) {
+      var dt = Math.max(0, now - last); last = now;
+      if (leaving) {
+        var u = (now - exitAt) / 1000;
+        drawBreak(u);
+        if (flown && u > maxLeave + FADE + TAIL) { el.remove(); root.classList.remove('loading', 'landed'); return; }
+      } else {
+        var goal = Math.min(target, 100 * Math.min(1, (now - t0) / MIN));
+        shown += (goal - shown) * (1 - Math.exp(-dt / 120));
+        if (goal - shown < 0.3) shown = goal;
+        var g = Math.round(80 + shown * 1.7);
+        waves.forEach(function (w) { w.style.stroke = 'rgb(' + g + ',' + g + ',' + g + ')'; w.style.strokeDashoffset = (1.05 * (1 - shown / 100)).toFixed(3); });
+        el.setAttribute('aria-valuenow', Math.round(shown));
+        setCount(shown);
+        drawLoading(shown, now);
+        if (shown >= 100 && settled()) { if (!full) full = now; if (now - full > 240) exit(now); }
       }
-    });
-
-    rafId = requestAnimationFrame(drawFrame);
+      requestAnimationFrame(frame);
+    }
+    layout();
+    window.addEventListener('resize', function () { if (!leaving) layout(); });
+    track(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve());
+    track(new Promise(function (res) { if (document.readyState === 'complete') res(); else window.addEventListener('load', res); }));
+    requestAnimationFrame(frame);
+    return {track: track};
   })();
-  if (!document.body.classList.contains('intro-lock')) requestAnimationFrame(function () { requestAnimationFrame(ready); });
+
 
   /* ---------- 2. Wire-in Mode Switcher & Copy Buttons ---------- */
   var wireBtns = document.querySelectorAll('[data-wire]');
@@ -873,7 +786,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
   function list(id, items) {
     document.getElementById(id).innerHTML = items.length ? items.join('') : '<li class="empty">Nothing in this window.</li>';
   }
-  function get(f) { return fetch('data/' + f).then(function (r) { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); }); }
+  function get(f) { var p = fetch('data/' + f).then(function (r) { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); }); loader.track(p); return p; }
 
   function pill(last, gen, nPoints) {
     var countPart = nPoints ? '<span>' + fmt(nPoints) + ' papers</span> · ' : '';
@@ -971,11 +884,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
   }).catch(function () {});
 
   /* ---------- 4. Motion (patterns after apekon.com, written from scratch: no library) ---------- */
-  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var all = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
-
-  // Hero text waits for the intro doors; everything else reveals when scrolled into view.
-  function ready() { all('.hero .lines, .hero .fade').forEach(function (el) { el.classList.add('in'); }); }
+  // The hero comes in from ready(); everything below it reveals when scrolled into view.
   var revealEls = all('.fade, .lines, .reveal-img').filter(function (el) { return !el.closest('.hero'); });
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, {rootMargin: '0px 0px -8% 0px'});
@@ -1016,12 +925,11 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     if (!cv || !cv.getContext) return;
     var ctx = cv.getContext('2d'), dpr = Math.min(window.devicePixelRatio || 1, 2);
     var W = 0, H = 0, visible = true, raf = 0, mx = 0, my = 0, tx = 0, ty = 0, i;
-    var COL = ['74,130,201', '108,147,195', '150,170,196', '168,168,168', '229,177,131', '223,135,67', '232,104,44'];
-    var N = 2600, P = new Float32Array(N * 3), C = new Uint8Array(N);
+    var N = 2600, P = new Float32Array(N * 3), C = new Uint8Array(N), HR = new Float32Array(N);
     for (i = 0; i < N; i++) {   // even spread on a sphere (golden-angle spiral); colour in patches, like topics
       var y0 = 1 - 2 * (i + 0.5) / N, r0 = Math.sqrt(1 - y0 * y0), th = i * 2.399963;
       var x0 = Math.cos(th) * r0, z0 = Math.sin(th) * r0;
-      P[i * 3] = x0; P[i * 3 + 1] = y0; P[i * 3 + 2] = z0;
+      P[i * 3] = x0; P[i * 3 + 1] = y0; P[i * 3 + 2] = z0; HR[i] = Math.random();
       var v = Math.sin(x0 * 3.1 + 1) * Math.cos(y0 * 2.7) + Math.sin(z0 * 3.7 + x0 * 2);
       C[i] = v > 1.0 ? 6 : v > 0.65 ? 5 : v > 0.35 ? 4 : v < -1.1 ? 0 : v < -0.7 ? 1 : v < -0.35 ? 2 : 3;
     }
@@ -1030,11 +938,13 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
 
     function draw(s) {
       var wide = W > 900, sc = Math.min(1, window.scrollY / Math.max(1, H)), k, j;
+      // form: 0 = nothing yet, 1 = cloud assembled. Points fall in from outside, each with its own delay.
+      var form = reduced ? 1 : formStart < 0 ? 0 : Math.min(1, (performance.now() - formStart) / 2400), sa = Math.min(1, form * 2.5);
       mx += (tx - mx) * 0.05; my += (ty - my) * 0.05;
       ctx.clearRect(0, 0, W, H);
       for (k = 0; k < S.length; k++) {   // drifting specks
         var p = S[k];
-        ctx.fillStyle = 'rgba(250,250,250,' + (0.15 + 0.55 * p.z).toFixed(2) + ')';
+        ctx.fillStyle = 'rgba(250,250,250,' + ((0.15 + 0.55 * p.z) * sa).toFixed(2) + ')';
         ctx.fillRect(((p.x + s * p.v) % 1) * W + mx * 14 * p.z, ((p.y + s * p.v * 0.35) % 1) * H + my * 14 * p.z, 1 + p.z * 1.6, 1 + p.z * 0.9);
       }
       var cx = W * (wide ? 0.66 : 0.5), cy = H * (wide ? 0.45 : 0.27) - sc * H * 0.1;
@@ -1044,18 +954,21 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
       for (k = 0; k < 3; k++) {   // slow water rings behind the cloud
         var ph = (s * 0.07 + k / 3) % 1, rr = R * (1.1 + ph * 2.1);
         ctx.beginPath(); ctx.ellipse(cx, cy, rr, rr * 0.94, 0, 0, 6.2832);
-        ctx.strokeStyle = 'rgba(108,147,195,' + ((1 - ph) * (1 - ph) * 0.16).toFixed(3) + ')'; ctx.stroke();
+        ctx.strokeStyle = 'rgba(108,147,195,' + ((1 - ph) * (1 - ph) * 0.16 * form).toFixed(3) + ')'; ctx.stroke();
       }
       var ry = s * 0.16 + mx * 0.7, rx = 0.32 + my * 0.45;
       var cyR = Math.cos(ry), syR = Math.sin(ry), cxR = Math.cos(rx), sxR = Math.sin(rx);
       var amp = 0.07 + 0.09 * Math.pow(Math.sin(s * 0.21), 2);
       for (j = 0; j < N; j++) {
+        var e = Math.max(0, Math.min(1, form * 1.7 - HR[j] * 0.7));
+        if (e <= 0) continue;
+        e = 1 - Math.pow(1 - e, 3);
         var x = P[j * 3], y = P[j * 3 + 1], z = P[j * 3 + 2];
-        var d = 1 + amp * (Math.sin(x * 2.3 + s * 0.9) * Math.sin(y * 2.9 - s * 0.7) + 0.5 * Math.sin(z * 4.1 + s * 1.3));
+        var d = 1 + amp * (Math.sin(x * 2.3 + s * 0.9) * Math.sin(y * 2.9 - s * 0.7) + 0.5 * Math.sin(z * 4.1 + s * 1.3)) + (1 - e) * 1.6;
         var x1 = (x * cyR + z * syR) * d, z1 = (z * cyR - x * syR) * d, y1 = y * d;
         var y2 = y1 * cxR - z1 * sxR, z2 = y1 * sxR + z1 * cxR;
         var f = Math.max(0, Math.min(1, (z2 + 1.2) / 2.4)), sz = 1.1 + 2.1 * f, pr = R * (0.86 + 0.14 * f);
-        ctx.fillStyle = 'rgba(' + COL[C[j]] + ',' + (0.16 + 0.84 * f * f).toFixed(2) + ')';
+        ctx.fillStyle = 'rgba(' + COL[C[j]] + ',' + ((0.16 + 0.84 * f * f) * e).toFixed(2) + ')';
         ctx.fillRect(cx + x1 * pr - sz / 2, cy + y2 * pr - sz / 2, sz, sz);
       }
       ctx.globalAlpha = 1;
