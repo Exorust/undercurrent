@@ -242,9 +242,9 @@ html:not(.motion) .tm-bar { display: none; }
 .plist .t { overflow-wrap: anywhere; font: 400 clamp(18px, 1.9vw, 27px)/1.25 var(--display); letter-spacing: -.02em; color: var(--ink); transition: font-size .35s var(--ease-out); }
 .plist li a:focus-visible .t { font-size: clamp(24px, 2.8vw, 40px); }
 @media (hover: hover) {
-  .plist ol:hover a:not(:hover) { opacity: .4; }
-  .plist li a:hover { padding-top: 26px; padding-bottom: 26px; }
-  .plist li a:hover .t { font-size: clamp(24px, 2.8vw, 40px); }
+  .plist ol:hover a:not(:hover), .plist ol.auto-on a:not(.auto) { opacity: .4; }
+  .plist li a:hover, .plist li a.auto { padding-top: 26px; padding-bottom: 26px; }
+  .plist li a:hover .t, .plist li a.auto .t { font-size: clamp(24px, 2.8vw, 40px); }
 }
 .plist .rk { font: 400 12px/1 var(--mono); color: var(--graphite); }
 .plist .s { grid-column: 2 / -1; font: 400 13px/1.5 var(--sans); color: var(--graphite); margin-top: 3px; overflow-wrap: anywhere; }
@@ -889,7 +889,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     var cv = document.getElementById('pmap'), ctx = cv && cv.getContext && cv.getContext('2d'), lists = document.querySelector('.pin-lists');
     var pos = {}, par = {}, n = 0, px, py, pc, step = {}, bb = [0, 0, 1, 1], layer = document.createElement('canvas'), lw = 0, active = null, t0 = 0, asked = false;
     var CUTS = [0.5, 0.71, 0.9, 1.11, 1.41, 2.0], INK = '#121212';
-    if (!ctx) return {load: function () {}};
+    if (!ctx) return {load: function () {}, pick: function () {}};
     function file(f, bin) { return fetch('data/' + f).then(function (r) { if (!r.ok) throw new Error(r.status); return bin ? r.arrayBuffer() : r.json(); }); }
     function load() {
       if (asked || cv.offsetParent === null) return draw();   // hidden on phones: never fetch
@@ -950,7 +950,7 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     ['pointerleave', 'focusout'].forEach(function (ev) { lists.addEventListener(ev, function () { pick(null); }); });
     document.addEventListener('uc:tab', function () { active = null; draw(); });
     window.addEventListener('resize', load);
-    return {load: load};
+    return {load: load, pick: pick};
   })();
   function get(f) { var p = fetch('data/' + f).then(function (r) { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); }); loader.track(p); return p; }
 
@@ -1176,19 +1176,27 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
   }
   // Emerging areas: tabs switch the list.
   var tabs = all('.ptabs [role=tab]');
-  var curTab = 0, picked = false;
+  var curTab = 0, picked = false, autoRow = -1, autoA = null, pinLists = document.querySelector('.pin-lists');
+  function clearAuto() { if (autoA) { autoA.classList.remove('auto'); autoA.closest('ol').classList.remove('auto-on'); autoA = null; } }
   function setTab(n) {
-    curTab = n;
-    setTimeout(function () { document.dispatchEvent(new Event('uc:tab')); }, 0);   // after the panels have switched: the hover map redraws
+    curTab = n; autoRow = -1; clearAuto();
     tabs.forEach(function (b, i) { b.setAttribute('aria-selected', String(i === n)); document.getElementById(b.getAttribute('aria-controls')).hidden = i !== n; });
+    document.dispatchEvent(new Event('uc:tab'));   // the panels have switched: the hover map redraws
   }
   tabs.forEach(function (b, i) { b.addEventListener('click', function () { picked = true; setTab(i); }); });
-  // The tabs change by themselves every 10 s while the list is on screen. They wait while the pointer or the focus is in the list, and stop for good after the visitor picks a tab.
-  if (motion) setInterval(function () {
-    var lists = document.querySelector('.pin-lists'), r = lists.getBoundingClientRect();
-    if (picked || tour.on || document.hidden || r.bottom < 0 || r.top > window.innerHeight || lists.matches(':hover') || lists.contains(document.activeElement)) return;
-    setTab((curTab + 1) % tabs.length);
-  }, 10000);
+  // The list walks through itself: 3 s after load the first row is marked (large, and shown on the hover map), then the next row every 2 s,
+  // then the next tab. It waits while the pointer or the focus is in the list, and stays in one tab after the visitor picks a tab.
+  function autoStep() {
+    var r = pinLists.getBoundingClientRect(), busy = pinLists.matches(':hover') || pinLists.contains(document.activeElement);
+    if (busy) clearAuto();
+    if (busy || tour.on || document.hidden || r.bottom < 0 || r.top > window.innerHeight) return;
+    var rows = all('.plist:not([hidden]) li a'), n = autoRow + 1;
+    if (!rows.length) return;
+    if (n >= rows.length) { n = 0; if (!picked) { setTab((curTab + 1) % tabs.length); rows = all('.plist:not([hidden]) li a'); if (!rows.length) return; } }
+    clearAuto(); autoRow = n; autoA = rows[n]; autoA.classList.add('auto'); autoA.closest('ol').classList.add('auto-on'); pmap.pick(autoA);
+  }
+  pinLists.addEventListener('pointerover', clearAuto);
+  if (motion) setTimeout(function () { autoStep(); setInterval(autoStep, 2000); }, 3000);
   function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
   // Past the bottom: more scrolling fills the bar and plays the triangle opening, then the map opens.
   // Wheel events in the first 0.7 s after arriving do not count, so the tail of a fast scroll cannot open it by accident.
