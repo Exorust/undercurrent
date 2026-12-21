@@ -165,19 +165,6 @@ body.past-hero .htop .brand span { opacity: 0; }
 .card-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-bottom: 18px; margin-bottom: 26px; border-bottom: 1px solid var(--line); }
 .card-head h3 { font: 400 clamp(24px, 3vw, 42px)/1.1 var(--display); letter-spacing: -.03em; margin: 0; }
 .card-head span { font: 500 11px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); white-space: nowrap; }
-.wire-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
-.wire-panel > div { min-width: 0; }
-.wire-panel p { margin: 0 0 14px; color: var(--graphite); font-size: 15px; }
-.wire-panel h4 { font: 500 15px/1.4 var(--sans); margin: 22px 0 8px; }
-.wire-list { margin: 0 0 18px; padding: 0; display: grid; gap: 10px; font-size: 14px; line-height: 1.55; color: var(--graphite); list-style: none; }
-ol.wire-list { counter-reset: n; }
-.wire-list li { position: relative; padding-left: 14px; overflow-wrap: anywhere; }
-.wire-list li::before { content: "·"; position: absolute; left: 0; top: 0; color: var(--ink); font-weight: 700; }
-ol.wire-list li { padding-left: 24px; counter-increment: n; }
-ol.wire-list li::before { content: counter(n); font: 500 12px/1.9 var(--mono); }
-.wire-list strong, .wire-panel p strong { color: var(--ink); font-weight: 500; }
-.note { padding: 12px 14px; font-size: 14px; line-height: 1.55; color: var(--graphite); }
-.note strong { color: var(--ink); font-weight: 500; }
 
 .mcp-tabs { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 10px; background: var(--side); border: 1px solid var(--line); margin-bottom: 10px; }
 .mcp-tabs[hidden] { display: none; }
@@ -189,6 +176,18 @@ ol.wire-list li::before { content: counter(n); font: 500 12px/1.9 var(--mono); }
 .cmd.rows pre { white-space: pre; overflow-x: auto; tab-size: 10; -moz-tab-size: 10; }
 .cmd button { flex: none; padding: 0 16px; min-height: 44px; }
 .code-lbl { display: block; margin: 16px 0 6px; font: 500 12px/1.4 var(--sans); color: var(--graphite); }
+.gtabs { display: flex; gap: clamp(16px, 2.6vw, 36px); margin-bottom: 28px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.gtabs[hidden] { display: none; }
+.gtabs button { flex: none; margin-bottom: -1px; padding: 0 0 16px; border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer; font: 400 clamp(18px, 2vw, 28px)/1.2 var(--display); letter-spacing: -.02em; color: var(--graphite); }
+.gtabs button:hover { color: var(--ink); }
+.gtabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.way-name { margin: 28px 0 8px; font: 500 18px/1.3 var(--sans); }
+.js .way-name { display: none; }
+.way-say { max-width: 760px; margin: 0 0 20px; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.5; }
+.way-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 20px; font-size: 14px; }
+.way-act a:not(.btn) { text-underline-offset: 3px; }
+.way-more { margin-top: 22px; }
+.way-more summary { cursor: pointer; font: 500 14px/1.4 var(--sans); margin-bottom: 10px; }
 .tpl-name { margin: 14px 0 6px; font: 500 12px/1.4 var(--mono); color: var(--graphite); }
 .js .tpl-name { display: none; }
 .copy-status { color: var(--graphite); font-size: 13px; min-height: 20px; margin-top: 6px; }
@@ -239,7 +238,6 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 96px; }
   .htrail { position: static; display: block; flex: none; margin: 64px auto 0; width: min(80vw, 38vh); transform: none; }
   .shead { grid-template-columns: 1fr; gap: 18px; }
   h2.lines .l + .l { padding-left: 0; }
-  .wire-panel, .see { grid-template-columns: 1fr; }
   .panel-shot { justify-self: start; }
   .hfoot { padding-bottom: 40px; }
   footer { padding-bottom: 48px; }
@@ -284,9 +282,7 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 96px; }
         <li class="fade" style="--d:0.20s"><a href="../">Home</a></li>
         <li class="fade" style="--d:0.27s"><a href="../map/">Map</a></li>
         <li class="fade" style="--d:0.34s"><a href="#see">What you see</a></li>
-        <li class="fade" style="--d:0.41s"><a href="#log">Replay a log</a></li>
-        <li class="fade" style="--d:0.48s"><a href="#hook">Wire it in</a></li>
-        <li class="fade" style="--d:0.55s"><a href="#live">Watch it live</a></li>
+        <li class="fade" style="--d:0.41s"><a href="#start">Your run on the map</a></li>
         <li class="fade" style="--d:0.62s"><a href="../docs/">Docs</a></li>
       </ul>
     </nav>
@@ -389,30 +385,28 @@ footer { border-top: 1px solid var(--line); padding: 56px 0 96px; }
   </div>
 </section>
 
-<section id="log" data-section="02|Replay a log">
+<section id="start" data-section="02|Get your run on the map">
   <div class="wrap">
     <div class="shead">
       <div>
-        <div class="kicker fade"><i>02</i>Replay a log</div>
-        <h2 class="lines"><span class="l"><span>Drop in the log</span></span><span class="l"><span class="m">you already have.</span></span></h2>
+        <div class="kicker fade"><i>02</i>Get your run on the map</div>
+        <h2 class="lines"><span class="l"><span>Get your run</span></span><span class="l"><span class="m">on the map.</span></span></h2>
       </div>
-      <p class="lead fade">If your loop writes one row per experiment to a file such as <code>results.tsv</code>, the map can read it as it is. No account, no setup.</p>
+      <p class="lead fade">Three ways. Pick the one that fits where your loop is now.</p>
     </div>
-
     <div class="card light fade">
-      <div class="card-head"><h3>Load a log</h3><span>TSV, CSV, JSON or JSONL</span></div>
-      <div class="wire-panel">
-        <div>
-          <ol class="wire-list">
-            <li>Open the <a href="../map/">map</a> and click <strong>Loop trace</strong> in the sidebar.</li>
-            <li>Choose a file, drop it on the box, or paste the text. The file picker accepts <code>.tsv</code>, <code>.csv</code>, <code>.jsonl</code>, <code>.json</code> and <code>.txt</code>.</li>
-            <li>Give the run a title if you want one, then click <strong>Visualize trace</strong>.</li>
-          </ol>
-          <p class="note well"><strong>Your log is not uploaded.</strong> JavaScript in your browser parses it. To place the cited papers, the page downloads public lookup files from Undercurrent, one per arXiv year and month.</p>
-          <p>The trail needs citations. A log with no arXiv IDs still gets the chart and the ledger, but no trail.</p>
-        </div>
-        <div>
-          <span class="code-lbl" style="margin-top:0">A five-row example, tab-separated. Paste it into Loop trace to try it.</span>
+      <div class="gtabs" id="wayTabs" role="tablist" aria-label="Ways to get a run on the map" hidden>
+        <button type="button" role="tab" id="tab-log" aria-controls="log" aria-selected="true">I have a log</button>
+        <button type="button" role="tab" id="tab-hook" aria-controls="hook" aria-selected="false" tabindex="-1">My loop is running</button>
+        <button type="button" role="tab" id="tab-live" aria-controls="live" aria-selected="false" tabindex="-1">Watch it live</button>
+      </div>
+
+      <div class="way" id="log" role="tabpanel" aria-labelledby="tab-log">
+        <h3 class="way-name">I have a log</h3>
+        <p class="way-say">Open the map, click <strong>Loop trace</strong>, and drop in your <code>results.tsv</code>. It is read in your browser and is not uploaded.</p>
+        <div class="way-act"><a class="btn btn-p" href="../map/">Open the map →</a><a href="../docs/#autoresearch">Details in the docs</a></div>
+        <details class="way-more">
+          <summary>See an example log</summary>
           <div class="cmd rows">
             <pre class="well" tabindex="0" aria-label="Example results.tsv"><code id="exTsv">commit	val_bpb	memory_gb	status	description
 a100b1	1.0042	44.2	keep	baseline 124M GPT-2 5-min run with AdamW + cosine decay
@@ -423,35 +417,13 @@ a100b8	0.9852	46.4	keep	RoPE base frequency tuning + context schedule [arXiv:240
             <button class="btn btn-p" type="button" data-copy="exTsv" data-said="Example log copied">Copy</button>
           </div>
           <div class="copy-status" role="status" aria-live="polite"></div>
-          <p>The parser reads this as 5 steps: 3 keep, 1 discard, 1 crash. Baseline 1.0042, best 0.9852, lower is better, two cited papers.</p>
-        </div>
+        </details>
       </div>
-    </div>
-  </div>
-</section>
 
-<section id="hook" data-section="03|Give the loop evidence">
-  <div class="wrap">
-    <div class="shead">
-      <div>
-        <div class="kicker fade"><i>03</i>Give the loop evidence</div>
-        <h2 class="lines"><span class="l"><span>Tell the loop when</span></span><span class="l"><span class="m">to read papers.</span></span></h2>
-      </div>
-      <p class="lead fade">The trail only shows papers your loop cites. This hook tells the loop when to look for papers, and to write down the ones it borrows from.</p>
-    </div>
-    <div class="card light fade">
-      <div class="card-head"><h3>The program.md hook</h3><span>Remote MCP, no install</span></div>
-      <div>
-        <div>
-          <span class="code-lbl" style="margin-top:0">1. Connect your agent (Claude Code shown; <a href="../docs/#remote-mcp">Codex and Cursor are in the docs</a>)</span>
-          <div class="cmd">
-            <pre class="well"><code id="mcpCmd">claude mcp add --transport http undercurrent https://undercurrent.sh/api/mcp/</code></pre>
-            <button class="btn btn-s" type="button" data-copy="mcpCmd" data-said="MCP setup copied">Copy</button>
-          </div>
-          <div class="copy-status" role="status" aria-live="polite"></div>
-
-          <span class="code-lbl" id="tplLbl">2. Paste the hook for your framework into <code>program.md</code>, the loop's instruction file</span>
-          <div class="mcp-tabs" id="tplTabs" role="tablist" aria-labelledby="tplLbl" hidden>
+      <div class="way" id="hook" role="tabpanel" aria-labelledby="tab-hook">
+        <h3 class="way-name">My loop is running</h3>
+        <p class="way-say">Paste this into <code>program.md</code>, the loop's instruction file. The loop then looks for papers and cites the ones it uses, so the trail can show them.</p>
+          <div class="mcp-tabs" id="tplTabs" role="tablist" aria-label="Framework" hidden>
             <button type="button" role="tab" id="tab-karpathy" aria-controls="tpl-karpathy" aria-selected="true">karpathy/autoresearch</button>
             <button type="button" role="tab" id="tab-pi" aria-controls="tpl-pi" aria-selected="false" tabindex="-1">pi-autoresearch</button>
             <button type="button" role="tab" id="tab-autokernel" aria-controls="tpl-autokernel" aria-selected="false" tabindex="-1">autokernel</button>
@@ -492,42 +464,19 @@ When roofline utilization plateaus across 4 kernel candidates:
               <button class="btn btn-p" type="button" data-copy="code-autokernel" data-said="autokernel hook copied">Copy</button></div>
           </div>
           <div class="copy-status" id="tplStatus" role="status" aria-live="polite"></div>
-          <p>More on the tools the hook calls: <a href="../docs/#autoresearch">autoresearch docs</a>.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="live" data-section="04|Watch it live, locally">
-  <div class="wrap">
-    <div class="shead">
-      <div>
-        <div class="kicker fade"><i>04</i>Watch it live, locally</div>
-        <h2 class="lines"><span class="l"><span>Watch the run</span></span><span class="l"><span class="m">while it happens.</span></span></h2>
-      </div>
-      <p class="lead fade">On undercurrent.sh a trace is a replay of a log you load. To see steps arrive as the loop runs, run Undercurrent on your own machine.</p>
-    </div>
-    <div class="card light fade">
-      <div class="card-head"><h3>Three tool calls</h3><span>Local server on localhost:8765</span></div>
-      <div class="wire-panel">
-        <div>
-          <p>The local server adds tools that the remote server does not have. Your agent calls them in this order:</p>
-          <ol class="wire-list">
-            <li><strong><code>start_run(name, goal, metric, direction)</code></strong> starts a run. It returns an <code>experiment_id</code> and a <code>trace_url</code> of the form <code>http://localhost:8765/?run=&lt;experiment_id&gt;</code>. <code>direction</code> is optional: <code>min</code>, <code>max</code>, <code>lower</code> or <code>higher</code>.</li>
-            <li><strong><code>open_trace(experiment_id)</code></strong> opens the trace in the local map tab you have open.</li>
-            <li><strong><code>log_step(experiment_id, step, status, description, metric, arxiv_ids)</code></strong> records one step, after each experiment. Calling it again with the same step number updates that step. <code>metric</code> and <code>arxiv_ids</code> are optional, and so are <code>files_touched</code> and <code>finish</code>.</li>
-          </ol>
-          <p>While the run is active, the trace reloads every 5 seconds. Runs are stored in <code>data/workbench.duckdb</code> on your machine.</p>
-          <p class="note well"><code>?run=</code> links work on the local server only. The local server also needs a paper database built on your machine. The docs list what it needs.</p>
-          <div class="alinks">
-            <a class="btn btn-p" href="../docs/#local-setup">Local setup in the docs →</a>
-            <a href="../docs/#local-agent">Live run tracking</a>
-            <a href="https://github.com/Exorust/undercurrent" target="_blank" rel="noopener">GitHub repo</a>
+        <span class="code-lbl">The hook calls Undercurrent's tools. Connect your agent once (Claude Code shown):</span>
+          <div class="cmd">
+            <pre class="well"><code id="mcpCmd">claude mcp add --transport http undercurrent https://undercurrent.sh/api/mcp/</code></pre>
+            <button class="btn btn-s" type="button" data-copy="mcpCmd" data-said="MCP setup copied">Copy</button>
           </div>
-        </div>
-        <div>
-          <span class="code-lbl" style="margin-top:0">1. Clone and start the local server</span>
+          <div class="copy-status" role="status" aria-live="polite"></div>
+        <div class="way-act"><a href="../docs/#autoresearch">Details in the docs</a></div>
+      </div>
+
+      <div class="way" id="live" role="tabpanel" aria-labelledby="tab-live">
+        <h3 class="way-name">Watch it live</h3>
+        <p class="way-say">Run Undercurrent on your own machine. The trace then updates every 5 seconds while the loop runs.</p>
+        <span class="code-lbl">1. Clone and start the local server</span>
           <div class="cmd">
             <pre class="well"><code id="localRunCmd">git clone https://github.com/Exorust/undercurrent.git &amp;&amp; cd undercurrent
 python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
@@ -535,24 +484,23 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
             <button class="btn btn-s" type="button" data-copy="localRunCmd" data-said="Local run commands copied">Copy</button>
           </div>
           <div class="copy-status" role="status" aria-live="polite"></div>
-
-          <span class="code-lbl">2. Connect your coding agent to the local server (Claude Code shown)</span>
+        <span class="code-lbl">2. Connect your coding agent to it (Claude Code shown)</span>
           <div class="cmd">
             <pre class="well"><code id="localMcpCmd">claude mcp add --transport http undercurrent-local http://localhost:8765/mcp</code></pre>
             <button class="btn btn-p" type="button" data-copy="localMcpCmd" data-said="Local MCP command copied">Copy</button>
           </div>
           <div class="copy-status" role="status" aria-live="polite"></div>
-        </div>
+        <div class="way-act"><a href="../docs/#local-agent">Details in the docs</a></div>
       </div>
     </div>
   </div>
 </section>
 
-<section class="light" id="try" data-section="05|Try it">
+<section class="light" id="try" data-section="03|Try it">
   <div class="wrap">
     <div class="shead">
       <div>
-        <div class="kicker fade"><i>05</i>Try it</div>
+        <div class="kicker fade"><i>03</i>Try it</div>
         <h2 class="lines"><span class="l"><span>Open a demo run</span></span><span class="l"><span class="m">on the map.</span></span></h2>
       </div>
       <p class="lead fade">Two sample logs ship with the map. Each link opens the map with the run already loaded. The map downloads about 8 MB and works best on a laptop.</p>
@@ -600,9 +548,9 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
         <span class="label">On this page</span>
         <ul>
           <li><a href="#see">What you see</a></li>
-          <li><a href="#log">Replay a log</a></li>
-          <li><a href="#hook">Give the loop evidence</a></li>
-          <li><a href="#live">Watch it live, locally</a></li>
+          <li><a href="#log">I have a log</a></li>
+          <li><a href="#hook">My loop is running</a></li>
+          <li><a href="#live">Watch it live</a></li>
         </ul>
       </div>
       <div>
@@ -648,23 +596,33 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
     });
   });
 
-  /* 3. Hook tabs: without JavaScript all three snippets are shown, one under the other. */
-  var tabs = all('#tplTabs [role=tab]');
-  function setTab(n, focus) {
+  /* 3. Tabs: the three ways, and the three framework hooks. Without JavaScript every panel is shown, one under the other. */
+  function tabset(id) {
+    var list = document.getElementById(id), tabs = all('#' + id + ' [role=tab]');
+    function set(n, focus) {
+      tabs.forEach(function (b, i) {
+        b.setAttribute('aria-selected', String(i === n)); b.tabIndex = i === n ? 0 : -1;
+        document.getElementById(b.getAttribute('aria-controls')).hidden = i !== n;
+      });
+      all('.copy-status').forEach(function (s) { s.textContent = ''; });
+      list.scrollLeft = tabs[n].offsetLeft - list.offsetLeft - 20;   // narrow screens: bring the chosen tab into the row
+      if (focus) tabs[n].focus();
+    }
     tabs.forEach(function (b, i) {
-      b.setAttribute('aria-selected', String(i === n)); b.tabIndex = i === n ? 0 : -1;
-      document.getElementById(b.getAttribute('aria-controls')).hidden = i !== n;
+      b.addEventListener('click', function () { set(i); });
+      b.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); set((i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length, true); }
+      });
     });
-    document.getElementById('tplStatus').textContent = '';
-    if (focus) tabs[n].focus();
+    list.hidden = false; set(0);
+    return set;
   }
-  tabs.forEach(function (b, i) {
-    b.addEventListener('click', function () { setTab(i); });
-    b.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); setTab((i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length, true); }
-    });
-  });
-  document.getElementById('tplTabs').hidden = false; setTab(0);
+  tabset('tplTabs');
+  var setWay = tabset('wayTabs'), WAYS = ['#log', '#hook', '#live'];
+  // A link to one way (#log, #hook, #live) opens its tab and scrolls to the card.
+  function openWay(hash) { var n = WAYS.indexOf(hash); if (n < 0) return false; setWay(n); document.getElementById('start').scrollIntoView(); return true; }
+  all('a[href^="#"]').forEach(function (a) { a.addEventListener('click', function (e) { if (openWay(a.getAttribute('href'))) e.preventDefault(); }); });
+  openWay(location.hash);
 
   /* 4. Menu: after the hero the links fold into a "Menu" button. Letters of a menu link roll on hover. */
   all('.hnav a').forEach(function (a) {
