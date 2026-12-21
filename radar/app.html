@@ -1111,10 +1111,11 @@ const stepOf = g => { let s = 0; while (s < 6 && g >= CUTS[s]) s++; return s; };
 const params = new URLSearchParams(location.search);
 const normArxivId = raw => String(raw || '').trim().replace(/^arXiv:/i, '').replace(/v\d+$/i, '');
 const idMapPrefix = id => /^\d{4}/.test(id) ? id.slice(0, 4) : 'other';
-// deep links from the front page and stable share links: ?topic_anchor=, ?link_anchors=, ?paper=, ?topic=<level>-<c>, ?link=<level>-<c1>-<c2>
+// deep links from the front page and stable share links: ?topic_anchor=, ?link_anchors=, ?paper=, ?topic=<level>-<c>, ?link=<level>-<c1>-<c2>, ?loop=<demo run id>
 const DEEP = (() => {
   const lvP = params.has('level') && [0, 1, 2].includes(+params.get('level')) ? +params.get('level') : 1;
   const rn = (params.get('run') || '').trim(); if (rn) return {kind: 'run', id: rn};
+  const lp = (params.get('loop') || '').trim(); if (lp) return {kind: 'loop', id: lp};   // built-in demo run, by sample id (see the /autoresearch/ page)
   const ta = normArxivId(params.get('topic_anchor')); if (ta) return {kind: 'topic_anchor', anchor: ta, level: lvP};
   const la = (params.get('link_anchors') || '').trim();
   if (la) { const parts = la.split(',').map(normArxivId).filter(Boolean); if (parts.length >= 2) return {kind: 'link_anchors', a1: parts[0], a2: parts[1], level: lvP}; }
@@ -3454,6 +3455,11 @@ async function applyDeepLink() {  // returns true when a valid deep link was app
     }
     await openLocalRun(d.id);
     return true;
+  }
+  if (d.kind === 'loop') {
+    await loadLoopSample(d.id);
+    if (!S.run) toast('That demo run was not found; open Loop trace to pick one.');
+    return !!S.run;
   }
   if (d.kind === 'paper') {
     const res = await resolveArxivId(d.id).catch(() => null);

@@ -53,6 +53,7 @@ def shard_of(row): return row // SHARD, row % SHARD
 
 LANDING = pathlib.Path(__file__).with_name("landing.html")
 DOCS_HTML = pathlib.Path(__file__).with_name("docs.html")
+AUTORESEARCH_HTML = pathlib.Path(__file__).with_name("autoresearch.html")   # served at /autoresearch/; its images are radar/autoresearch-*.webp
 
 
 def static_app(html):
@@ -448,6 +449,7 @@ Arriving growth null means new and sorts first; deep links pin the window to 3, 
   <url><loc>https://undercurrent.sh/</loc><lastmod>{lastmod}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>
   <url><loc>https://undercurrent.sh/map/</loc><lastmod>{lastmod}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
   <url><loc>https://undercurrent.sh/docs/</loc><lastmod>{lastmod}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://undercurrent.sh/autoresearch/</loc><lastmod>{lastmod}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://undercurrent.sh/llms.txt</loc><lastmod>{lastmod}</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
 </urlset>
 """)
@@ -674,6 +676,10 @@ def export(out, n_ideas):
     w.put("index.html", analytics(LANDING.read_text()).encode())
     if DOCS_HTML.exists():
         w.put("docs/index.html", analytics(DOCS_HTML.read_text(), "../").encode())
+    if AUTORESEARCH_HTML.exists():
+        w.put("autoresearch/index.html", analytics(AUTORESEARCH_HTML.read_text(), "../").encode())
+        for f in sorted(AUTORESEARCH_HTML.parent.glob("autoresearch-*.webp")):
+            w.put(f"autoresearch/{f.name}", f.read_bytes())
     for f in ("favicon.svg", "favicon-32.png", "apple-touch-icon.png"):   # real files: data-URI icons do not reach bookmarks or history
         w.put(f, LANDING.with_name(f).read_bytes())
     w.put("map/index.html", analytics(static_app(html), "../"))
@@ -877,6 +883,12 @@ def selftest():
     assert "</head>" in lp and "</head>" in pathlib.Path(__file__).with_name("app.html").read_text()
     assert LANDING.exists() and 'href="map/"' in lp and "fetch('data/'" in lp and re.search(r'<meta property="og:image" content="[^"]*preview\.png"', lp)
     assert not any(s in lp for s in ('href="/', 'src="/', "'/data", '"/data')), "landing.html must use relative URLs only"
+    ar = AUTORESEARCH_HTML.read_text()
+    assert "</head>" in ar and 'href="../map/?loop=' in ar and 'href="autoresearch/"' in lp, "autoresearch.html must link the demo runs and be linked from the front page"
+    assert not any(s in ar for s in ('href="/', 'src="/', "'/data", '"/data')), "autoresearch.html must use relative URLs only"
+    ar_imgs = re.findall(r'<img src="([^"]+)"', ar)
+    assert ar_imgs and all(AUTORESEARCH_HTML.with_name(i).exists() and i.startswith("autoresearch-") for i in ar_imgs), "autoresearch.html images must be radar/autoresearch-*.webp files"
+    assert all(f"?loop={sid}" in ar for sid in re.findall(r"id: '([a-z0-9-]+)',\n\s+label: '[^']*demo", LOOP_GRAPH_JS.read_text())), "autoresearch.html must link every built-in demo run"
     assert flag_bytes(6, {0: "accepted", 1: "workshop", 2: "submitted", 3: "other"}, {0: True, 4: True}, {5: True}) == bytes([9, 2, 4, 0, 8, 16])
     assert citpct_bytes(4, {0: 0, 1: 100, 2: None}) == bytes([0, 100, 255, 255])
     assert venue_index(["b", "a", "b", None, "c", "a", "b"]) == (["b", "a", "c"], {"b": 0, "a": 1, "c": 2})
@@ -913,6 +925,7 @@ def selftest():
     llms = (out / "llms.txt").read_text()
     assert "https://undercurrent.sh/api/mcp/" in llms and "charoori.com" not in llms and "ideas.json" in llms
     assert (out / "api/mcp.js").is_file() and (out / "llms.txt").is_file()
+    assert "/autoresearch/</loc>" in (out / "sitemap.xml").read_text()
     assert (out / "package.json").is_file() and not (out / "node_modules").exists()
     assert (out / "new.txt").read_text() == "new" and not (out / "old.txt").exists() and not tmp.exists() and not (d / "site.old").exists()
     tmp.mkdir(); (tmp / "x").write_text("x"); shutil.rmtree(out); swap(tmp, out)   # first export: no old site

@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autoresearch loops on the map - Undercurrent</title>
+<meta name="description" content="See an autoresearch run on the Undercurrent map: the papers it cited, the metric step by step, and a ledger of kept, discarded and crashed experiments. Log format, program.md hook and local live tracing.">
+<link rel="canonical" href="https://undercurrent.sh/autoresearch/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Autoresearch loops on the map - Undercurrent">
+<meta property="og:description" content="Replay results.tsv on a map of arXiv papers: the trail of cited papers, the metric chart and the step ledger.">
+<meta property="og:url" content="https://undercurrent.sh/autoresearch/">
+<meta property="og:image" content="https://undercurrent.sh/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="icon" href="../favicon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&display=swap">
+<script>document.documentElement.className += ' js';</script>
+<style>
+/* Variables, type scale and components are copied from landing.html so both pages read as one site. */
+:root {
+  --canvas: #0c0c0c;
+  --paper: #131313;
+  --side: #181818;
+  --line: rgba(250, 250, 250, .13);
+  --ink: #fafafa;
+  --graphite: rgba(250, 250, 250, .62);
+  --hover: rgba(250, 250, 250, .07);
+  --accent: #fafafa;
+  --warm: #df8743;
+  --r: 14px;
+  --pad: clamp(20px, 2.8vw, 40px);
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --dur-fast: .3s;
+  --dur-med: .6s;
+  --dur-slow: 1s;
+  --serif: "Instrument Serif", Georgia, serif;
+  --sans: Montserrat, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: Montserrat, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { color-scheme: dark; scroll-behavior: smooth; scroll-padding-top: 72px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+::selection { background: var(--ink); color: var(--canvas); }
+body { margin: 0; background: var(--canvas); color: var(--ink); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+a { color: inherit; }
+a:hover { color: var(--accent); }
+a:focus-visible, button:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1360px; margin: 0 auto; padding: 0 var(--pad); }
+.label { font: 500 12px/1.4 var(--sans); letter-spacing: .04em; color: var(--graphite); }
+.tile { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); }
+.well { background: var(--side); border: 1px solid var(--line); border-radius: 10px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; border-radius: 10px; font: 500 14px/1 var(--sans);
+  text-decoration: none; letter-spacing: .01em; white-space: nowrap; cursor: pointer; transition: background .15s, border-color .15s, transform .15s; }
+.btn-p { background: var(--ink); border: 1px solid var(--ink); color: var(--canvas); }
+.btn-p:hover { opacity: .86; color: var(--canvas); }
+.btn-s { background: transparent; border: 1px solid var(--line); color: var(--ink); }
+.btn-s:hover { background: var(--hover); color: var(--ink); border-color: var(--graphite); }
+section { padding: clamp(80px, 11vw, 160px) 0; border-top: 1px solid var(--line); }
+h2 { font: 300 clamp(32px, 4.7vw, 72px)/1.07 var(--display); letter-spacing: -.035em; margin: 0; }
+h2.lines .l + .l { padding-left: clamp(0px, 7vw, 120px); }
+h2 .m, h1 .m { color: var(--graphite); }
+.kicker { display: flex; align-items: baseline; gap: 14px; margin-bottom: 26px; font: 500 12px/1.4 var(--sans); letter-spacing: .14em; color: var(--graphite); text-transform: uppercase; }
+.kicker i { font: 400 12px/1.4 var(--mono); letter-spacing: 0; color: var(--ink); font-style: normal; }
+.lead { color: var(--graphite); max-width: 560px; font-size: clamp(16px, 1.35vw, 18px); margin: 0; }
+.shead { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 32px; align-items: end; margin-bottom: clamp(32px, 4vw, 56px); }
+code { font-family: var(--mono); font-size: .88em; }
+
+.light { --canvas: #fafafa; --paper: #ffffff; --side: #f0efec; --line: rgba(18, 18, 18, .14); --ink: #121212; --graphite: rgba(18, 18, 18, .66);
+  --hover: rgba(18, 18, 18, .06); --accent: #121212; --warm: #c4501b; background: var(--canvas); color: var(--ink); }
+
+/* Top bar (narrow screens only; wide screens use the fixed frame) */
+nav.top { display: none; position: fixed; top: 0; left: 0; right: 0; z-index: 20; background: rgba(12, 12, 12, .78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); font: 500 13px/1 var(--sans); }
+nav.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 56px; }
+nav.top a { text-decoration: none; }
+.brand { display: flex; align-items: center; gap: 9px; color: var(--ink); text-decoration: none; }
+.brand span { font: 400 23px/1 var(--serif); letter-spacing: -.02em; }
+.brand svg { width: 22px; height: 22px; }
+nav.top .btn { padding: 9px 15px; font: 500 13px/1 var(--sans); color: var(--canvas); }
+
+/* Fixed frame: logo and menu on top, section label below. "difference" blending keeps it readable over light and dark. */
+.htop, .rail { position: fixed; left: 0; right: 0; z-index: 30; pointer-events: none; color: #fafafa; }
+.htop { position: absolute; }   /* without JavaScript the menu cannot fold, so it scrolls away with the hero */
+.js .htop { position: fixed; }
+[data-copy] { display: none; }
+.js [data-copy] { display: inline-flex; }
+.htop { mix-blend-mode: difference; top: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: var(--pad); }
+body.past-hero .htop .brand span { opacity: 0; }
+.htop a, .htop button { pointer-events: auto; }
+.htop .brand { color: inherit; gap: 10px; }
+.htop .brand span { font-size: 30px; }
+.htop .brand svg { width: 26px; height: 26px; }
+.hmenu { position: relative; display: flex; flex-direction: column; align-items: flex-end; }
+.hmenu.open { pointer-events: auto; }
+.menu-btn { position: absolute; top: 0; right: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; font: 500 12px/1.25 var(--sans); letter-spacing: .16em; text-transform: uppercase;
+  opacity: 0; visibility: hidden; transition: opacity var(--dur-fast), visibility 0s var(--dur-fast); }
+.hnav { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 14px; font: 500 12px/1.25 var(--sans); letter-spacing: .16em; text-transform: uppercase;
+  transition: opacity var(--dur-fast), transform var(--dur-fast) var(--ease-out), visibility 0s; }
+.hnav a { text-decoration: none; color: inherit; }
+.js body.past-hero .menu-btn { opacity: 1; visibility: visible; transition: opacity var(--dur-fast), visibility 0s; }
+.js body.past-hero .hnav { margin-top: 30px; opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity var(--dur-fast), transform var(--dur-fast), visibility 0s var(--dur-fast), margin-top 0s var(--dur-fast); }
+.js body.past-hero .hmenu.open .hnav { opacity: 1; visibility: visible; transform: none; transition: opacity var(--dur-fast), transform var(--dur-fast) var(--ease-out), visibility 0s; }
+.rail { bottom: 0; height: 74px; padding: 0 var(--pad); display: flex; align-items: center; font: 500 11px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
+.sec { height: 38px; padding: 0 16px; border: 1px solid rgba(250, 250, 250, .2); border-radius: 999px; background: rgba(12, 12, 12, .8); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; }
+.sec[hidden] { display: none; }
+.sec i { font-style: normal; opacity: .55; }
+.sec b { font-weight: 500; }
+
+/* Hero: full screen, statement bottom left, a drawn trail behind */
+.hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; isolation: isolate; background: var(--canvas); }
+.htrail { position: absolute; z-index: -1; right: 3vw; top: 46%; width: min(50vw, 84vh); height: auto; transform: translateY(-50%); }
+.htrail .tl { fill: none; stroke: var(--warm); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.htrail .nd circle { fill: var(--warm); stroke: var(--canvas); stroke-width: 2.5; }
+.htrail .nd text { font: 500 13px var(--mono); fill: var(--ink); text-anchor: middle; }
+.hbody { padding: 0 var(--pad) 20px; max-width: 980px; }
+.hero h1 { font: 300 clamp(38px, 5.4vw, 84px)/1.05 var(--display); letter-spacing: -.04em; margin: 0 0 24px; }
+.hero p.one { font-size: clamp(16px, 1.4vw, 19px); line-height: 1.5; color: var(--graphite); max-width: 600px; margin: 0 0 32px; }
+.cta-doors { display: grid; grid-template-columns: repeat(2, minmax(0, 330px)); gap: 12px; }
+.door-btn { display: flex; align-items: center; justify-content: space-between; gap: 16px; text-align: left; text-decoration: none; padding: 18px 22px; min-height: 74px; border-radius: 14px;
+  transition: transform .16s ease, background .16s ease, border-color .16s ease; }
+.door-btn:hover { transform: translateY(-1px); }
+.door-btn .db-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.door-btn .db-title { font: 600 16px/1.2 var(--sans); letter-spacing: -.01em; }
+.door-btn .db-sub { font: 400 13px/1.35 var(--sans); }
+.door-btn .db-arrow { font-size: 18px; flex: none; transition: transform .16s ease; }
+.door-btn:hover .db-arrow { transform: translateX(3px); }
+.door-btn.primary { background: var(--ink); border: 1px solid var(--ink); color: var(--canvas); }
+.door-btn.primary:hover { color: var(--canvas); opacity: .9; }
+.door-btn.primary .db-sub { opacity: .7; }
+.door-btn.secondary { background: var(--hover); border: 1px solid var(--line); color: var(--ink); }
+.door-btn.secondary:hover { border-color: var(--ink); color: var(--ink); }
+.door-btn.secondary .db-sub { color: var(--graphite); }
+.hero .door-btn.secondary { background: rgba(12, 12, 12, .4); border-color: rgba(250, 250, 250, .28); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.hfoot { padding: 0 var(--pad) 88px; font: 500 11px/1.5 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); }
+
+/* Screenshots */
+.frame { position: relative; display: block; margin: 0; overflow: hidden; border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(18, 18, 18, .12); }
+.frame img { display: block; width: 100%; height: auto; }
+.mk { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; display: grid; place-items: center; background: #121212; color: #fafafa; font: 600 14px/1 var(--sans);
+  box-shadow: 0 0 0 3px #fafafa, 0 6px 18px rgba(18, 18, 18, .35); }
+.cap { margin: 14px 0 0; font-size: 13px; color: var(--graphite); }
+.see { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 80px); align-items: start; margin-top: clamp(40px, 5vw, 72px); }
+.calls { list-style: none; margin: 0; padding: 0; display: grid; gap: 30px; }
+.calls li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 18px; }
+.calls .n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--canvas); font: 600 14px/1 var(--sans); }
+.calls h3 { font: 500 clamp(19px, 1.9vw, 24px)/1.25 var(--display); letter-spacing: -.02em; margin: 2px 0 8px; }
+.calls p { margin: 0 0 8px; color: var(--graphite); font-size: 15px; }
+.panel-shot { max-width: 376px; justify-self: end; }
+
+/* Cards */
+.card { border-radius: 22px; padding: clamp(22px, 3vw, 40px); margin-bottom: 28px; }
+.card:last-child { margin-bottom: 0; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-bottom: 18px; margin-bottom: 26px; border-bottom: 1px solid var(--line); }
+.card-head h3 { font: 400 clamp(24px, 3vw, 42px)/1.1 var(--display); letter-spacing: -.03em; margin: 0; }
+.card-head span { font: 500 11px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); white-space: nowrap; }
+.wire-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
+.wire-panel > div { min-width: 0; }
+.wire-panel p { margin: 0 0 14px; color: var(--graphite); font-size: 15px; }
+.wire-panel h4 { font: 500 15px/1.4 var(--sans); margin: 22px 0 8px; }
+.wire-list { margin: 0 0 18px; padding: 0; display: grid; gap: 10px; font-size: 14px; line-height: 1.55; color: var(--graphite); list-style: none; }
+ol.wire-list { counter-reset: n; }
+.wire-list li { position: relative; padding-left: 14px; overflow-wrap: anywhere; }
+.wire-list li::before { content: "·"; position: absolute; left: 0; top: 0; color: var(--ink); font-weight: 700; }
+ol.wire-list li { padding-left: 24px; counter-increment: n; }
+ol.wire-list li::before { content: counter(n); font: 500 12px/1.9 var(--mono); }
+.wire-list strong, .wire-panel p strong { color: var(--ink); font-weight: 500; }
+.note { padding: 12px 14px; font-size: 14px; line-height: 1.55; color: var(--graphite); }
+.note strong { color: var(--ink); font-weight: 500; }
+
+.mcp-tabs { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 10px; background: var(--side); border: 1px solid var(--line); margin-bottom: 10px; }
+.mcp-tabs[hidden] { display: none; }
+.mcp-tabs button { border: 0; background: transparent; color: var(--graphite); font: 500 12px/1 var(--sans); padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+.mcp-tabs button[aria-selected="true"] { background: var(--ink); color: var(--canvas); }
+.cmd { display: flex; gap: 10px; align-items: stretch; }
+.cmd pre { flex: 1; min-width: 0; margin: 0; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.6 var(--mono); color: var(--ink); }
+.cmd pre code { font-size: inherit; }
+.cmd.rows pre { white-space: pre; overflow-x: auto; tab-size: 10; -moz-tab-size: 10; }
+.cmd button { flex: none; padding: 0 16px; min-height: 44px; }
+.code-lbl { display: block; margin: 16px 0 6px; font: 500 12px/1.4 var(--sans); color: var(--graphite); }
+.tpl-name { margin: 14px 0 6px; font: 500 12px/1.4 var(--mono); color: var(--graphite); }
+.js .tpl-name { display: none; }
+.copy-status { color: var(--graphite); font-size: 13px; min-height: 20px; margin-top: 6px; }
+.alinks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 12px; font-size: 14px; }
+.alinks a { text-underline-offset: 3px; }
+
+/* Column table */
+.cols { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.55; }
+.cols caption { text-align: left; padding-bottom: 12px; color: var(--graphite); font-size: 14px; }
+.cols th, .cols td { text-align: left; vertical-align: top; padding: 12px 16px 12px 0; border-top: 1px solid var(--line); }
+.cols thead th { border-top: 0; font: 500 11px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); }
+.cols tbody th { font-weight: 500; white-space: nowrap; }
+.cols td { color: var(--graphite); overflow-wrap: anywhere; }
+.cols td code { color: var(--ink); }
+.rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px clamp(24px, 4vw, 56px); margin-top: 28px; padding-top: 6px; border-top: 1px solid var(--line); }
+.rules h4 { font: 500 15px/1.4 var(--sans); margin: 20px 0 6px; }
+.rules p { margin: 0 0 10px; color: var(--graphite); font-size: 14px; line-height: 1.6; }
+.rules code { color: var(--ink); }
+
+/* Footer */
+footer { border-top: 1px solid var(--line); padding: 56px 0 96px; }
+.fcols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding: 28px 30px; }
+.fcols .label { display: block; margin: 0 0 14px; }
+.fcols ul { list-style: none; margin: 0; padding: 0; }
+.fcols li { margin: 0 0 8px; }
+.fcols a { color: var(--ink); text-decoration: none; font-size: 14px; }
+.fcols a:hover { color: var(--accent); text-decoration: underline; }
+.fmark { margin: 0 0 clamp(28px, 4vw, 56px); font: 400 clamp(64px, 17vw, 280px)/.9 var(--serif); letter-spacing: -.04em; white-space: nowrap; }
+
+/* Motion: reveals and the hero trail. Everything is visible without JavaScript and with reduced motion. */
+.lines .l { display: block; overflow: hidden; padding-bottom: .14em; margin-bottom: -.14em; }
+.lines .l > span { display: inline-block; }
+.lr { display: inline-flex; white-space: pre; }
+.lr-c { display: inline-block; overflow: hidden; height: 1.25em; line-height: 1.25; vertical-align: top; }
+.lr-t { display: block; position: relative; }
+.lr-t::after { content: attr(data-c); position: absolute; left: 0; top: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .js .fade { opacity: 0; transform: translateY(24px); transition: opacity var(--dur-slow) var(--ease-out) var(--d, 0s), transform var(--dur-slow) var(--ease-out) var(--d, 0s); }
+  .js .fade.in { opacity: 1; transform: none; }
+  .js .lines .l > span { transform: translateY(112%); transition: transform var(--dur-slow) var(--ease-out); }
+  .js .lines .l:nth-child(2) > span { transition-delay: .09s; }
+  .js .lines.in .l > span { transform: none; }
+  .lr-t { transition: transform var(--dur-med) var(--ease-out); transition-delay: calc(var(--i) * 30ms); }
+  a:hover .lr-t, a:focus-visible .lr-t { transform: translateY(-100%); }
+  .htrail .tl { stroke-dasharray: 1; animation: tl-draw 3.2s var(--ease-out) .3s both; }
+  .htrail .nd { animation: nd-in .5s var(--ease-out) both; animation-delay: calc(.3s + var(--k) * .42s); }
+  .htrail .bg { animation: nd-in 1.6s ease both; }
+  @keyframes tl-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes nd-in { from { opacity: 0; } to { opacity: 1; } }
+}
+
+@media (min-width: 1200px) {
+  .hbody { padding-bottom: clamp(96px, 13vh, 132px); }
+  .hfoot { position: absolute; right: var(--pad); bottom: 96px; padding: 0; text-align: right; }
+}
+@media (max-width: 899px) {
+  nav.top { display: block; }
+  .htop, .rail { display: none; }
+  .hbody { padding-top: 8px; }
+  .hero { justify-content: space-between; }
+  .htrail { position: static; display: block; flex: none; margin: 64px auto 0; width: min(80vw, 38vh); transform: none; }
+  .shead { grid-template-columns: 1fr; gap: 18px; }
+  h2.lines .l + .l { padding-left: 0; }
+  .wire-panel, .see, .rules { grid-template-columns: 1fr; }
+  .panel-shot { justify-self: start; }
+  .hfoot { padding-bottom: 40px; }
+  footer { padding-bottom: 48px; }
+}
+@media (max-width: 680px) {
+  .cta-doors { grid-template-columns: 1fr; max-width: 400px; }
+  .fcols { grid-template-columns: 1fr; gap: 20px; }
+  .card-head { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .mk { width: 22px; height: 22px; margin: -11px 0 0 -11px; font-size: 11px; box-shadow: 0 0 0 2px #fafafa; }
+  .cols thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .cols tr { display: block; padding: 12px 0; border-top: 1px solid var(--line); }
+  .cols tbody th, .cols td { display: block; padding: 0; border: 0; white-space: normal; }
+  .cols td + td { margin-top: 4px; }
+}
+@media (max-width: 480px) {
+  .cmd { flex-direction: column; }
+  .cmd button { padding: 10px 16px; }
+}
+</style>
+</head>
+<body>
+
+<nav class="top" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="Undercurrent home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="#151515" stroke="#3a3a3a"/>
+        <path d="M6 13c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke="#fafafa" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M6 20c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke="#fafafa" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>Undercurrent</span>
+    </a>
+    <a class="btn btn-p" href="../map/">Open Map →</a>
+  </div>
+</nav>
+
+<div class="htop">
+  <a class="brand" href="../" aria-label="Undercurrent home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="#151515" stroke="#3a3a3a"/>
+      <path d="M6 13c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke="#fafafa" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M6 20c3-3 5-3 8 0s5 3 8 0 3-2 4-2" fill="none" stroke="#fafafa" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <span class="fade">Undercurrent</span>
+  </a>
+  <div class="hmenu">
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="hnav">Menu</button>
+    <nav aria-label="Sections">
+      <ul class="hnav" id="hnav">
+        <li class="fade" style="--d:0.20s"><a href="../">Home</a></li>
+        <li class="fade" style="--d:0.27s"><a href="../map/">Map</a></li>
+        <li class="fade" style="--d:0.34s"><a href="#see">What you see</a></li>
+        <li class="fade" style="--d:0.41s"><a href="#log">Replay a log</a></li>
+        <li class="fade" style="--d:0.48s"><a href="#hook">Wire it in</a></li>
+        <li class="fade" style="--d:0.55s"><a href="#live">Watch it live</a></li>
+        <li class="fade" style="--d:0.62s"><a href="../docs/">Docs</a></li>
+      </ul>
+    </nav>
+  </div>
+</div>
+<div class="rail">
+  <span class="sec fade" id="secLabel" style="--d:.9s" aria-hidden="true" hidden><i></i><b></b></span>
+</div>
+
+<main>
+<header class="hero" id="top">
+  <svg class="htrail" viewBox="0 0 640 640" aria-hidden="true">
+    <defs>
+      <pattern id="pg" width="22" height="19" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.5" fill="#a8a8a8"/><circle cx="15" cy="13.5" r="1.5" fill="#a8a8a8"/></pattern>
+      <pattern id="po" width="22" height="19" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.7" fill="#df8743"/><circle cx="15" cy="13.5" r="1.7" fill="#e5b183"/></pattern>
+      <pattern id="pb" width="22" height="19" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.7" fill="#6c93c3"/><circle cx="15" cy="13.5" r="1.7" fill="#4a82c9"/></pattern>
+      <radialGradient id="fd"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <mask id="mk"><circle cx="320" cy="320" r="320" fill="url(#fd)"/></mask>
+    </defs>
+    <g class="bg" mask="url(#mk)">
+      <rect width="640" height="640" fill="url(#pg)" opacity=".5"/>
+      <ellipse cx="455" cy="170" rx="150" ry="110" fill="#0c0c0c"/><ellipse cx="455" cy="170" rx="150" ry="110" fill="url(#po)" opacity=".8"/>
+      <ellipse cx="150" cy="455" rx="120" ry="95" fill="#0c0c0c"/><ellipse cx="150" cy="455" rx="120" ry="95" fill="url(#pb)" opacity=".8"/>
+    </g>
+    <polyline class="tl" pathLength="1" points="452,548 330,372 152,430 300,322 510,150 430,318 398,326 258,322 352,268"/>
+    <g class="nd" style="--k:0"><circle cx="452" cy="548" r="7"/><text x="452" y="532">4</text></g>
+    <g class="nd" style="--k:1"><circle cx="330" cy="372" r="7"/><text x="330" y="356">6</text></g>
+    <g class="nd" style="--k:2"><circle cx="152" cy="430" r="7"/><text x="152" y="414">8</text></g>
+    <g class="nd" style="--k:3"><circle cx="300" cy="322" r="7"/><text x="288" y="308">10</text></g>
+    <g class="nd" style="--k:4"><circle cx="510" cy="150" r="7"/><text x="510" y="134">12</text></g>
+    <g class="nd" style="--k:5"><circle cx="430" cy="318" r="7"/><text x="442" y="304">14</text></g>
+    <g class="nd" style="--k:6"><circle cx="398" cy="326" r="7"/><text x="394" y="350">16</text></g>
+    <g class="nd" style="--k:7"><circle cx="258" cy="322" r="7"/><text x="246" y="346">18</text></g>
+    <g class="nd" style="--k:7.6"><circle cx="352" cy="268" r="7"/><text x="352" y="252">18</text></g>
+  </svg>
+  <div class="hbody">
+    <h1 class="lines"><span class="l"><span>See where your</span></span><span class="l"><span class="m">research loop has been.</span></span></h1>
+    <p class="one fade" style="--d:.4s">An autoresearch loop is an agent that edits code, runs an experiment, keeps or discards the change, and repeats. Undercurrent draws one run of that loop on its map of arXiv papers: the papers each step borrowed from, and what each step did to the metric.</p>
+    <div class="cta-doors fade" style="--d:.7s">
+      <a class="door-btn primary" href="../map/?loop=nanogpt-val-bpb">
+        <span class="db-text">
+          <span class="db-title">Open a demo run</span>
+          <span class="db-sub">18 steps, loaded on the map</span>
+        </span>
+        <span class="db-arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="door-btn secondary" href="#hook">
+        <span class="db-text">
+          <span class="db-title">Wire it into your loop</span>
+          <span class="db-sub">A hook for program.md</span>
+        </span>
+        <span class="db-arrow" aria-hidden="true">↓</span>
+      </a>
+    </div>
+  </div>
+  <div class="hfoot fade" style="--d:.95s">Hooks for karpathy/autoresearch · pi-autoresearch · autokernel</div>
+</header>
+
+<section class="light" id="see" data-section="01|What you see">
+  <div class="wrap">
+    <div class="shead">
+      <div>
+        <div class="kicker fade"><i>01</i>What you see</div>
+        <h2 class="lines"><span class="l"><span>One run,</span></span><span class="l"><span class="m">three views.</span></span></h2>
+      </div>
+      <p class="lead fade">This is a screenshot of the map page with a built-in demo run loaded. A run is the list of experiments one loop made, in order. Each experiment is a step.</p>
+    </div>
+    <figure class="frame fade">
+      <a href="../map/?loop=nanogpt-val-bpb" aria-label="Open this demo run on the map">
+        <img src="autoresearch-trace.webp" width="1680" height="1050" alt="The Undercurrent map with a demo run loaded. An orange line joins nine numbered dots on the map of papers. On the right, a panel titled nanoGPT val_bpb (demo, 18 steps) shows a small step chart falling from 1.0042 to 0.9618 and a list of steps marked keep, discard or crash.">
+      </a>
+      <span class="mk" style="left:60%;top:36%" aria-hidden="true">1</span>
+      <span class="mk" style="left:72.6%;top:25%" aria-hidden="true">2</span>
+      <span class="mk" style="left:72.6%;top:62%" aria-hidden="true">3</span>
+    </figure>
+    <div class="see">
+      <ol class="calls">
+        <li class="fade"><span class="n" aria-hidden="true">1</span><div>
+          <h3>The trail on the map</h3>
+          <p>Every paper a step cites becomes a dot, placed where that paper sits on the map. The number on the dot is the step that first cited it. An orange line joins the dots in step order.</p>
+          <p>A dot is orange when its step was kept and grey otherwise. A cited paper that is not on the map gets no dot.</p>
+        </div></li>
+        <li class="fade"><span class="n" aria-hidden="true">2</span><div>
+          <h3>The metric chart</h3>
+          <p>One mark per step. Orange dots are kept steps, grey dots are the other steps that produced a number, and a small cross is a crash.</p>
+          <p>The dashed line is the baseline: the first step with a number. The orange line is the best result so far. The labels show the baseline, the best value and whether lower or higher is better.</p>
+        </div></li>
+        <li class="fade"><span class="n" aria-hidden="true">3</span><div>
+          <h3>The step ledger</h3>
+          <p>Every step in order: step number, status, metric, memory in GB, commit and your description.</p>
+          <p>Each cited paper is a button. Click it to open that paper on the map. If the paper is not on the map, the button opens it on arXiv.</p>
+        </div></li>
+      </ol>
+      <figure class="frame panel-shot fade">
+        <img src="autoresearch-panel.webp" width="564" height="1350" loading="lazy" alt="The run panel at full size. Top: buttons Load another, Zoom to trail, Select papers and Close. Then the run title, the metric name val_bpb with lower is better, the chart, and a summary: 18 steps (10 keep, 6 discard, 2 crash), baseline 1.0042, best 0.9618, 9 of 9 arXiv IDs on map. Below: the step ledger, starting with step 1, keep, 1.0042, 44.2 GB, commit a100b1.">
+      </figure>
+    </div>
+    <p class="cap fade">Above the chart: <strong>Zoom to trail</strong> fits the trail on screen, <strong>Select papers</strong> turns the trail's papers into a selection, and <strong>Load another</strong> opens the Loop trace dialog again.</p>
+  </div>
+</section>
+
+<section id="log" data-section="02|Replay a log">
+  <div class="wrap">
+    <div class="shead">
+      <div>
+        <div class="kicker fade"><i>02</i>Replay a log</div>
+        <h2 class="lines"><span class="l"><span>Drop in the log</span></span><span class="l"><span class="m">you already have.</span></span></h2>
+      </div>
+      <p class="lead fade">If your loop writes one row per experiment to a file such as <code>results.tsv</code>, the map can read it as it is. No account, no setup.</p>
+    </div>
+
+    <div class="card light fade">
+      <div class="card-head"><h3>Load a log</h3><span>TSV, CSV, JSON or JSONL</span></div>
+      <div class="wire-panel">
+        <div>
+          <ol class="wire-list">
+            <li>Open the <a href="../map/">map</a> and click <strong>Loop trace</strong> in the sidebar.</li>
+            <li>Choose a file, drop it on the box, or paste the text. The file picker accepts <code>.tsv</code>, <code>.csv</code>, <code>.jsonl</code>, <code>.json</code> and <code>.txt</code>.</li>
+            <li>Give the run a title if you want one, then click <strong>Visualize trace</strong>.</li>
+          </ol>
+          <p class="note well"><strong>Your log is not uploaded.</strong> JavaScript in your browser parses it. To place the cited papers, the page downloads public lookup files from Undercurrent, one per arXiv year and month.</p>
+          <p>The trail needs citations. A log with no arXiv IDs still gets the chart and the ledger, but no trail.</p>
+        </div>
+        <div>
+          <span class="code-lbl" style="margin-top:0">A five-row example, tab-separated. Paste it into Loop trace to try it.</span>
+          <div class="cmd rows">
+            <pre class="well" tabindex="0" aria-label="Example results.tsv"><code id="exTsv">commit	val_bpb	memory_gb	status	description
+a100b1	1.0042	44.2	keep	baseline 124M GPT-2 5-min run with AdamW + cosine decay
+a100b3	1.0014	44.5	discard	increase learning rate 2x without warmup adjustment
+a100b4	0.9931	43.8	keep	add QK-Norm stability on attention logits [arXiv:2602.05006]
+a100b7	0.0000	80.0	crash	OOM at microbatch 64 with full sequence packing
+a100b8	0.9852	46.4	keep	RoPE base frequency tuning + context schedule [arXiv:2402.13753]</code></pre>
+            <button class="btn btn-p" type="button" data-copy="exTsv" data-said="Example log copied">Copy</button>
+          </div>
+          <div class="copy-status" role="status" aria-live="polite"></div>
+          <p>The parser reads this as 5 steps: 3 keep, 1 discard, 1 crash. Baseline 1.0042, best 0.9852, lower is better, two cited papers.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card light fade">
+      <div class="card-head"><h3>Columns the parser accepts</h3><span>From radar/loop_graph.js</span></div>
+      <table class="cols">
+        <caption>Column names are matched without regard to case. Spaces and hyphens count as underscores. Only the metric is needed for the chart; every other column is optional. Extra columns are ignored.</caption>
+        <thead><tr><th scope="col">Field</th><th scope="col">Accepted column names</th><th scope="col">Notes</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Metric</th><td><code>val_bpb</code>, <code>bpb</code>, <code>metric</code>, <code>metric_value</code>, <code>val_loss</code>, <code>loss</code>, <code>score</code>, <code>tflops</code>, <code>tflop_s</code>, <code>tok_s</code>, <code>tokens_per_sec</code>, <code>throughput</code>, <code>acc</code>, <code>accuracy</code>, <code>ms</code>, <code>latency_ms</code>, <code>err</code>, <code>error</code>, <code>ppl</code>, <code>perplexity</code>, <code>pass_at_1</code>, <code>speedup</code></td><td>The number the loop is trying to improve. If none of these names is present, the first other column that holds a number is used.</td></tr>
+          <tr><th scope="row">Status</th><td><code>status</code>, <code>outcome</code>, <code>result</code>, <code>decision</code>, <code>state</code></td><td>Read as keep, discard or crash. See the status words below.</td></tr>
+          <tr><th scope="row">Description</th><td><code>description</code>, <code>desc</code>, <code>notes</code>, <code>note</code>, <code>summary</code>, <code>change</code>, <code>hypothesis</code>, <code>message</code>, <code>msg</code></td><td>What the step changed. Paper citations are read from this text.</td></tr>
+          <tr><th scope="row">Papers</th><td><code>arxiv_ids</code>, <code>arxiv</code>, <code>papers</code>, <code>refs</code>, <code>citations</code>, <code>provenance</code>, <code>paper_ids</code></td><td>A separate place for arXiv IDs, if you do not want them in the description.</td></tr>
+          <tr><th scope="row">Commit</th><td><code>commit</code>, <code>sha</code>, <code>git_sha</code>, <code>hash</code>, <code>rev</code>, <code>revision</code>, <code>id</code></td><td>The ledger shows the first 8 characters.</td></tr>
+          <tr><th scope="row">Memory</th><td><code>memory_gb</code>, <code>mem_gb</code>, <code>vram_gb</code>, <code>peak_memory_gb</code>, <code>memory</code>, <code>vram</code></td><td>Shown in the ledger as GB.</td></tr>
+          <tr><th scope="row">Step</th><td><code>step</code>, <code>step_num</code>, <code>iter</code>, <code>iteration</code>, <code>idx</code>, <code>index</code>, <code>run</code></td><td>The step number. Without it, rows are numbered in file order from 1.</td></tr>
+        </tbody>
+      </table>
+      <div class="rules">
+        <div>
+          <h4>File shape</h4>
+          <p>If the first line contains a tab the file is read as TSV, otherwise as CSV. Text that starts with <code>[</code> or <code>{</code> is read as a JSON array of steps, as one JSON object per line (JSONL), or as one object with a <code>steps</code> array.</p>
+          <p>A TSV or CSV file with no header row is read as <code>commit</code>, <code>val_bpb</code>, <code>memory_gb</code>, <code>status</code>, <code>description</code>, in that order.</p>
+          <h4>Status words</h4>
+          <p><strong>keep:</strong> <code>keep</code>, <code>kept</code>, <code>baseline</code>, <code>pass</code>, <code>passed</code>, <code>accept</code>, <code>accepted</code>, <code>win</code>, <code>improved</code>, <code>best</code>, <code>ok</code>.</p>
+          <p><strong>discard:</strong> <code>discard</code>, <code>discarded</code>, <code>revert</code>, <code>reverted</code>, <code>reject</code>, <code>rejected</code>, <code>regressed</code>, <code>drop</code>, <code>dropped</code>, <code>worse</code>.</p>
+          <p><strong>crash:</strong> <code>crash</code>, <code>crashed</code>, <code>oom</code>, <code>error</code>, <code>err</code>, <code>fail</code>, <code>failed</code>, <code>timeout</code>, <code>nan</code>, <code>diverge</code>, <code>diverged</code>. A crash row with a metric of 0 is treated as having no metric.</p>
+          <p>An empty status on the first row counts as keep. Any other word is shown as <code>other</code>.</p>
+        </div>
+        <div>
+          <h4>How to cite a paper</h4>
+          <p>Write the arXiv ID in the description or in the papers column. The form the hooks below use is <code>[arXiv:2602.05006]</code>. The parser also reads <code>arXiv:2602.05006</code>, an <code>arxiv.org/abs/</code> or <code>arxiv.org/pdf/</code> link, a <code>10.48550/arXiv.</code> DOI, and a bare ID such as <code>2602.05006</code>. A version suffix such as <code>v2</code> is dropped. A step can cite more than one paper.</p>
+          <h4>Which way is better</h4>
+          <p>The direction is read from the metric's name.</p>
+          <p><strong>Lower is better</strong> when the name contains <code>bpb</code>, <code>loss</code>, <code>ms</code>, <code>latency</code>, <code>err</code>, <code>error</code>, <code>ppl</code>, <code>perplexity</code>, <code>wer</code>, <code>cer</code>, <code>rmse</code>, <code>mae</code>, <code>mse</code>, <code>nll</code>, <code>time</code>, <code>sec</code> or <code>cost</code>.</p>
+          <p><strong>Higher is better</strong> when it contains <code>acc</code>, <code>accuracy</code>, <code>tflop</code>, <code>tok_s</code>, <code>tok/s</code>, <code>throughput</code>, <code>score</code>, <code>f1</code>, <code>bleu</code>, <code>rouge</code>, <code>pass</code>, <code>auc</code>, <code>reward</code>, <code>speedup</code>, <code>gb_s</code>, <code>bw</code> or <code>band</code>.</p>
+          <p>The lower-is-better list is checked first, and a name that matches neither list is read as lower is better. So <code>tokens_per_sec</code> is read as lower is better, because it contains <code>sec</code>. Name that column <code>tok_s</code> or <code>throughput</code> instead.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="hook" data-section="03|Give the loop evidence">
+  <div class="wrap">
+    <div class="shead">
+      <div>
+        <div class="kicker fade"><i>03</i>Give the loop evidence</div>
+        <h2 class="lines"><span class="l"><span>Tell the loop when</span></span><span class="l"><span class="m">to read papers.</span></span></h2>
+      </div>
+      <p class="lead fade">The trail only shows papers your loop cites. This hook tells the loop when to look for papers, and to write down the ones it borrows from.</p>
+    </div>
+    <div class="card light fade">
+      <div class="card-head"><h3>The program.md hook</h3><span>Remote MCP, no install</span></div>
+      <div class="wire-panel">
+        <div>
+          <p>MCP (Model Context Protocol) is how a coding agent calls outside tools. Undercurrent runs an MCP server at <code>https://undercurrent.sh/api/mcp/</code>, with no login or API key.</p>
+          <p>The tool the hook calls is <code>find_experiment_evidence</code>. It returns ranked papers for an experiment goal. Its arguments are:</p>
+          <ul class="wire-list">
+            <li><strong><code>goal</code></strong> (required): what the experiment is trying to do.</li>
+            <li><strong><code>bottleneck</code></strong>: what is holding it back.</li>
+            <li><strong><code>tried</code></strong>: ideas the loop has already tested.</li>
+            <li><strong><code>seed_ids</code></strong>: arXiv IDs to start from.</li>
+            <li><strong><code>require_code</code></strong>: true or false.</li>
+            <li><strong><code>limit</code></strong>: how many papers to return, 1 to 30. The default is 8.</li>
+          </ul>
+          <p>The same server has <code>novelty_check</code>, which searches arXiv for work that overlaps an idea, and <code>compare</code>, which sets two topics side by side.</p>
+          <div class="alinks">
+            <a class="btn btn-s" href="../docs/#autoresearch">Autoresearch docs →</a>
+            <a href="../docs/#tools">All tools</a>
+          </div>
+        </div>
+        <div>
+          <span class="code-lbl" style="margin-top:0">1. Connect your agent (Claude Code shown; <a href="../docs/#remote-mcp">Codex and Cursor are in the docs</a>)</span>
+          <div class="cmd">
+            <pre class="well"><code id="mcpCmd">claude mcp add --transport http undercurrent https://undercurrent.sh/api/mcp/</code></pre>
+            <button class="btn btn-s" type="button" data-copy="mcpCmd" data-said="MCP setup copied">Copy</button>
+          </div>
+          <div class="copy-status" role="status" aria-live="polite"></div>
+
+          <span class="code-lbl" id="tplLbl">2. Paste the hook for your framework into <code>program.md</code>, the loop's instruction file</span>
+          <div class="mcp-tabs" id="tplTabs" role="tablist" aria-labelledby="tplLbl" hidden>
+            <button type="button" role="tab" id="tab-karpathy" aria-controls="tpl-karpathy" aria-selected="true">karpathy/autoresearch</button>
+            <button type="button" role="tab" id="tab-pi" aria-controls="tpl-pi" aria-selected="false" tabindex="-1">pi-autoresearch</button>
+            <button type="button" role="tab" id="tab-autokernel" aria-controls="tpl-autokernel" aria-selected="false" tabindex="-1">autokernel</button>
+          </div>
+          <div class="tpl" id="tpl-karpathy" role="tabpanel" aria-labelledby="tab-karpathy">
+            <p class="tpl-name">karpathy/autoresearch</p>
+            <div class="cmd"><pre class="well"><code id="code-karpathy">## Scheduled Paradigm Shift (Undercurrent MCP)
+MCP server: https://undercurrent.sh/api/mcp/
+
+Every 10 iterations (or after 3 consecutive discards), call:
+  find_experiment_evidence(query="&lt;current bottleneck&gt;", limit=6)
+Review 2-3 returned papers (preferring those with code links or high citation percentile).
+Pick ONE concrete mechanism to test in train.py, and include its [arXiv:YYMM.NNNNN]
+tag in the results.tsv description column so Undercurrent can plot provenance.</code></pre>
+              <button class="btn btn-p" type="button" data-copy="code-karpathy" data-said="karpathy/autoresearch hook copied">Copy</button></div>
+          </div>
+          <div class="tpl" id="tpl-pi" role="tabpanel" aria-labelledby="tab-pi">
+            <p class="tpl-name">pi-autoresearch</p>
+            <div class="cmd"><pre class="well"><code id="code-pi">## Research Evidence Hook (Undercurrent MCP)
+mcp_url: https://undercurrent.sh/api/mcp/
+
+- On plateau (&gt;= 3 non-improving steps): invoke `find_experiment_evidence` with
+  the active bottleneck and target metric.
+- Cite borrowed mechanisms as `[arXiv:YYMM.NNNNN]` in each run step note.
+- Local live map: when running `radar.serve` on localhost:8765, call
+  `start_run` -&gt; `log_step` (with `arxiv_ids`) -&gt; `open_trace`.</code></pre>
+              <button class="btn btn-p" type="button" data-copy="code-pi" data-said="pi-autoresearch hook copied">Copy</button></div>
+          </div>
+          <div class="tpl" id="tpl-autokernel" role="tabpanel" aria-labelledby="tab-autokernel">
+            <p class="tpl-name">autokernel</p>
+            <div class="cmd"><pre class="well"><code id="code-autokernel">## Kernel Optimization Paradigm Shift (Undercurrent MCP)
+Server: https://undercurrent.sh/api/mcp/
+
+When roofline utilization plateaus across 4 kernel candidates:
+1. Call `find_experiment_evidence` for the limiting factor (e.g. "fused W4A16 GEMM" or "async warp attention").
+2. Implement one candidate change per step and record `[arXiv:YYMM.NNNNN]` in the TSV/JSONL description.
+3. Drop your results.tsv into https://undercurrent.sh/map/ -&gt; Loop trace (100% browser-local, never uploaded).</code></pre>
+              <button class="btn btn-p" type="button" data-copy="code-autokernel" data-said="autokernel hook copied">Copy</button></div>
+          </div>
+          <div class="copy-status" id="tplStatus" role="status" aria-live="polite"></div>
+          <p>These are the same three snippets the map shows under <strong>Loop trace</strong>.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="live" data-section="04|Watch it live, locally">
+  <div class="wrap">
+    <div class="shead">
+      <div>
+        <div class="kicker fade"><i>04</i>Watch it live, locally</div>
+        <h2 class="lines"><span class="l"><span>Watch the run</span></span><span class="l"><span class="m">while it happens.</span></span></h2>
+      </div>
+      <p class="lead fade">On undercurrent.sh a trace is a replay of a log you load. To see steps arrive as the loop runs, run Undercurrent on your own machine.</p>
+    </div>
+    <div class="card light fade">
+      <div class="card-head"><h3>Three tool calls</h3><span>Local server on localhost:8765</span></div>
+      <div class="wire-panel">
+        <div>
+          <p>The local server adds tools that the remote server does not have. Your agent calls them in this order:</p>
+          <ol class="wire-list">
+            <li><strong><code>start_run(name, goal, metric, direction)</code></strong> starts a run. It returns an <code>experiment_id</code> and a <code>trace_url</code> of the form <code>http://localhost:8765/?run=&lt;experiment_id&gt;</code>. <code>direction</code> is optional: <code>min</code>, <code>max</code>, <code>lower</code> or <code>higher</code>.</li>
+            <li><strong><code>open_trace(experiment_id)</code></strong> opens the trace in the local map tab you have open.</li>
+            <li><strong><code>log_step(experiment_id, step, status, description, metric, arxiv_ids)</code></strong> records one step, after each experiment. Calling it again with the same step number updates that step. <code>metric</code> and <code>arxiv_ids</code> are optional, and so are <code>files_touched</code> and <code>finish</code>.</li>
+          </ol>
+          <p>While the run is active, the trace reloads every 5 seconds. Runs are stored in <code>data/workbench.duckdb</code> on your machine.</p>
+          <p class="note well"><code>?run=</code> links work on the local server only. The local server also needs a paper database built on your machine. The docs list what it needs.</p>
+          <div class="alinks">
+            <a class="btn btn-p" href="../docs/#local-setup">Local setup in the docs →</a>
+            <a href="../docs/#local-agent">Live run tracking</a>
+            <a href="https://github.com/Exorust/undercurrent" target="_blank" rel="noopener">GitHub repo</a>
+          </div>
+        </div>
+        <div>
+          <span class="code-lbl" style="margin-top:0">1. Clone and start the local server</span>
+          <div class="cmd">
+            <pre class="well"><code id="localRunCmd">git clone https://github.com/Exorust/undercurrent.git &amp;&amp; cd undercurrent
+python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m radar.serve</code></pre>
+            <button class="btn btn-s" type="button" data-copy="localRunCmd" data-said="Local run commands copied">Copy</button>
+          </div>
+          <div class="copy-status" role="status" aria-live="polite"></div>
+
+          <span class="code-lbl">2. Connect your coding agent to the local server (Claude Code shown)</span>
+          <div class="cmd">
+            <pre class="well"><code id="localMcpCmd">claude mcp add --transport http undercurrent-local http://localhost:8765/mcp</code></pre>
+            <button class="btn btn-p" type="button" data-copy="localMcpCmd" data-said="Local MCP command copied">Copy</button>
+          </div>
+          <div class="copy-status" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="light" id="try" data-section="05|Try it">
+  <div class="wrap">
+    <div class="shead">
+      <div>
+        <div class="kicker fade"><i>05</i>Try it</div>
+        <h2 class="lines"><span class="l"><span>Open a demo run</span></span><span class="l"><span class="m">on the map.</span></span></h2>
+      </div>
+      <p class="lead fade">Two sample logs ship with the map. Each link opens the map with the run already loaded. The map downloads about 8 MB and works best on a laptop.</p>
+    </div>
+    <div class="cta-doors fade" style="margin-bottom:clamp(32px,4vw,56px)">
+      <a class="door-btn primary" href="../map/?loop=nanogpt-val-bpb">
+        <span class="db-text">
+          <span class="db-title">nanoGPT val_bpb</span>
+          <span class="db-sub">Demo, 18 steps, lower is better</span>
+        </span>
+        <span class="db-arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="door-btn secondary" href="../map/?loop=metal-kernel-tflops">
+        <span class="db-text">
+          <span class="db-title">Apple Silicon Metal kernel</span>
+          <span class="db-sub">Demo, 14 steps, higher is better</span>
+        </span>
+        <span class="db-arrow" aria-hidden="true">→</span>
+      </a>
+    </div>
+    <figure class="frame fade">
+      <a href="../map/?loop=metal-kernel-tflops" aria-label="Open the Apple Silicon Metal kernel demo run on the map">
+        <img src="autoresearch-trace-kernel.webp" width="1680" height="1050" loading="lazy" alt="The second demo run on the map. An orange line joins six numbered dots. The panel on the right is titled Apple Silicon Metal kernel (demo, 14 steps), with the metric tflops, higher is better, and a step chart rising from 8.42 to 19.72.">
+      </a>
+    </figure>
+    <p class="cap">The second demo run. Its metric is <code>tflops</code>, so the chart climbs instead of falling.</p>
+  </div>
+</section>
+</main>
+
+<footer data-section="">
+  <div class="wrap">
+    <p class="fmark lines" aria-hidden="true"><span class="l"><span>Undercurrent</span></span></p>
+    <div class="tile fcols">
+      <div>
+        <span class="label">Undercurrent</span>
+        <ul>
+          <li><a href="../">Home</a></li>
+          <li><a href="../map/">Open Map</a></li>
+          <li><a href="../docs/">Setup &amp; Docs</a></li>
+          <li><a href="../llms.txt">llms.txt</a></li>
+        </ul>
+      </div>
+      <div>
+        <span class="label">On this page</span>
+        <ul>
+          <li><a href="#see">What you see</a></li>
+          <li><a href="#log">Replay a log</a></li>
+          <li><a href="#hook">Give the loop evidence</a></li>
+          <li><a href="#live">Watch it live, locally</a></li>
+        </ul>
+      </div>
+      <div>
+        <span class="label">Source</span>
+        <ul>
+          <li><a href="https://github.com/Exorust/undercurrent" target="_blank" rel="noopener">Source code</a></li>
+          <li><a href="https://github.com/Exorust/undercurrent/blob/main/radar/loop_graph.js" target="_blank" rel="noopener">The log parser</a></li>
+          <li><a href="https://arxiv.org" target="_blank" rel="noopener">arXiv</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var all = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
+
+  /* 1. Reveals: the hero comes in at once, the rest when scrolled into view. */
+  requestAnimationFrame(function () { requestAnimationFrame(function () { all('.hero .lines, .hero .fade, .htop .fade, .rail .fade').forEach(function (el) { el.classList.add('in'); }); }); });
+  var revealEls = all('.fade, .lines').filter(function (el) { return !el.closest('.hero, .htop, .rail'); });
+  var showAll = function () { revealEls.forEach(function (el) { el.classList.add('in'); }); };
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, {rootMargin: '0px 0px -8% 0px'});
+    revealEls.forEach(function (el) { io.observe(el); });
+    if (navigator.webdriver) setTimeout(showAll, 1000);   // crawlers and screenshot tools do not scroll
+  } else showAll();
+
+  /* 2. Copy buttons: data-copy names the element to copy; the next .copy-status says what happened. */
+  all('[data-copy]').forEach(function (btn) {
+    var timer;
+    btn.addEventListener('click', async function () {
+      var st = btn.closest('.tpl') ? document.getElementById('tplStatus') : btn.parentNode.nextElementSibling;
+      try {
+        await navigator.clipboard.writeText(document.getElementById(btn.getAttribute('data-copy')).textContent);
+        btn.textContent = 'Copied';
+        if (st) st.textContent = btn.getAttribute('data-said');
+        clearTimeout(timer);
+        timer = setTimeout(function () { btn.textContent = 'Copy'; }, 2000);
+      } catch (e) {
+        if (st) st.textContent = 'Could not copy. Select and copy manually.';
+      }
+    });
+  });
+
+  /* 3. Hook tabs: without JavaScript all three snippets are shown, one under the other. */
+  var tabs = all('#tplTabs [role=tab]');
+  function setTab(n, focus) {
+    tabs.forEach(function (b, i) {
+      b.setAttribute('aria-selected', String(i === n)); b.tabIndex = i === n ? 0 : -1;
+      document.getElementById(b.getAttribute('aria-controls')).hidden = i !== n;
+    });
+    document.getElementById('tplStatus').textContent = '';
+    if (focus) tabs[n].focus();
+  }
+  tabs.forEach(function (b, i) {
+    b.addEventListener('click', function () { setTab(i); });
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); setTab((i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length, true); }
+    });
+  });
+  document.getElementById('tplTabs').hidden = false; setTab(0);
+
+  /* 4. Menu: after the hero the links fold into a "Menu" button. Letters of a menu link roll on hover. */
+  all('.hnav a').forEach(function (a) {
+    var text = a.textContent, wrap = document.createElement('span');
+    wrap.className = 'lr'; wrap.setAttribute('aria-hidden', 'true');
+    Array.from(text).forEach(function (ch, i) {
+      var c = document.createElement('span'), t = document.createElement('span');
+      c.className = 'lr-c'; t.className = 'lr-t'; t.textContent = ch; t.setAttribute('data-c', ch); t.style.setProperty('--i', i);
+      c.appendChild(t); wrap.appendChild(c);
+    });
+    a.setAttribute('aria-label', text); a.textContent = ''; a.appendChild(wrap);
+  });
+  var hmenu = document.querySelector('.hmenu'), menuBtn = document.querySelector('.menu-btn');
+  function setMenu(open) { hmenu.classList.toggle('open', open); menuBtn.setAttribute('aria-expanded', String(open)); }
+  menuBtn.addEventListener('click', function () { setMenu(!hmenu.classList.contains('open')); });
+  document.addEventListener('click', function (e) { if (!hmenu.contains(e.target) || e.target.closest('a')) setMenu(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+
+  /* 5. Section label in the frame, once per frame while scrolling. */
+  var secs = all('[data-section]').map(function (el) { var p = el.getAttribute('data-section').split('|'); return {el: el, n: p[0], t: p[1] || ''}; });
+  var secLabel = document.getElementById('secLabel'), secKey = null, ticking = false;
+  function update() {
+    ticking = false;
+    var vh = window.innerHeight, cur = null, k;
+    document.body.classList.toggle('past-hero', window.scrollY > vh * 0.6);
+    for (k = 0; k < secs.length; k++) if (secs[k].el.getBoundingClientRect().top <= vh * 0.55) cur = secs[k];
+    var key = cur ? cur.n + cur.t : '';
+    if (key !== secKey) { secKey = key; secLabel.hidden = !key; secLabel.firstElementChild.textContent = cur ? cur.n : ''; secLabel.lastElementChild.textContent = cur ? cur.t : ''; }
+  }
+  function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
+  window.addEventListener('scroll', onScroll, {passive: true});
+  window.addEventListener('resize', onScroll);
+  onScroll();
+})();
+</script>
+</body>
+</html>
