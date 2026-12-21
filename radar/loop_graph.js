@@ -572,7 +572,7 @@
           'MCP server: https://undercurrent.sh/api/mcp/',
           '',
           'Every 10 iterations (or after 3 consecutive discards), call:',
-          '  find_experiment_evidence(query="<current bottleneck>", limit=6)',
+          '  find_experiment_evidence(goal="<experiment goal>", bottleneck="<current bottleneck>", limit=6)',
           'Review 2-3 returned papers (preferring those with code links or high citation percentile).',
           'Pick ONE concrete mechanism to test in train.py, and include its [arXiv:YYMM.NNNNN]',
           'tag in the results.tsv description column so Undercurrent can plot provenance.'

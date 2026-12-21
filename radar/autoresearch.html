@@ -452,7 +452,7 @@ a100b8	0.9852	46.4	keep	RoPE base frequency tuning + context schedule [arXiv:240
 MCP server: https://undercurrent.sh/api/mcp/
 
 Every 10 iterations (or after 3 consecutive discards), call:
-  find_experiment_evidence(query="&lt;current bottleneck&gt;", limit=6)
+  find_experiment_evidence(goal="&lt;experiment goal&gt;", bottleneck="&lt;current bottleneck&gt;", limit=6)
 Review 2-3 returned papers (preferring those with code links or high citation percentile).
 Pick ONE concrete mechanism to test in train.py, and include its [arXiv:YYMM.NNNNN]
 tag in the results.tsv description column so Undercurrent can plot provenance.</code></pre>
